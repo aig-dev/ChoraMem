@@ -15,8 +15,8 @@ type processingQuerier interface {
 
 // StageProcessingControl persists desired state only. It cannot acknowledge
 // remote Worker/Index revocation, and does not provide permission to execute.
-// This process-local entry trusts its caller to establish controller authority;
-// it is deliberately not exposed by either public transport yet.
+// This store entry trusts the authorized Set coordinator. Public transports
+// establish controller authority before staging, then confirm the Index barrier.
 func (store *Store) StageProcessingControl(ctx context.Context, control processing.Control) (processing.State, error) {
 	if err := processing.Validate(control); err != nil {
 		return processing.State{}, err

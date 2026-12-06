@@ -23,7 +23,7 @@ type Control struct {
 }
 
 // State distinguishes a durable intent from a fully applied external barrier.
-// Staging alone never advances AppliedGeneration. No confirmation path exists yet.
+// Staging alone never advances AppliedGeneration; confirmation follows the Index barrier.
 type State struct {
 	Control
 	AppliedGeneration uint64
