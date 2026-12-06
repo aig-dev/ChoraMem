@@ -1,6 +1,6 @@
 # 公共处理控制
 
-2026-12-06：公共控制、可信来源初次接纳、持久 Job 快照、Core 选择／写入与投影资格已实现。Worker 新 RPC 与逐次模型回查已通过限定验收；Index 回查、产品 CONTROL 消费及全进程组合仍在实施，本阶段不能宣称完整受控模型流程已可用。部署必须使用兼容的 Core、Worker 和 Index 固定版本。
+2026-12-06：公共控制、可信来源初次接纳、持久 Job 快照、Core 选择／写入与投影资格、Worker 与外部 Index 逐次回查已通过实际多进程允许／撤回／重启／重授验收。Core 两种数据库及独立干净导出发布门通过；部署必须固定兼容的 Core、Worker 和 Index。产品账号授权、来源资格服务和受控 Harness 仍由调用方完成。[验收范围](evidence/2026-12-06-controlled-memory-integration.md)
 
 ## 公开接口与权威
 
@@ -77,4 +77,4 @@ Select 冻结并返回完整 `MemoryContext.processing`。排名时不合格的 
 
 Core 正向存储与公共生命周期合同已通过双数据库测试。Worker 新 RPC 已接线 trusted tenant／快照，在每个模型 lane 与实际 Responses 请求前访问只读 CheckProcessing；SDK 内部重试关闭，拒绝不走 fallback，旧方法拒绝。示例 Harness 仍不支持受控 Context。Worker 配置与限定证据见 [参考 Worker](../worker/python/README.md) 和 [逐次资格验收](evidence/2026-12-06-qualified-worker.md)。
 
-Index 到 Core 的资格回查和产品 CONTROL 消费尚待接线，完整跨进程允许／撤回／重启／重授验收在后续阶段完成。账号统一授权 API 与界面不能提前标记生效。前阶段证据保留：[来源与任务](evidence/2026-12-06-qualified-memory-lifecycle.md)。
+外部 Index 到 Core 的检查及调用方 CONTROL 消费已在合成隔离环境接通，两个 Core 数据库均通过实际多进程验收。此结果不代表某个产品的账号授权／界面、来源真源校验及全部模型出口已接通；未登记模式不能替代产品用户的明确同意。前阶段证据保留：[来源与任务](evidence/2026-12-06-qualified-memory-lifecycle.md)。
