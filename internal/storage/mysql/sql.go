@@ -169,7 +169,9 @@ func (tx *transaction) Commit(ctx context.Context) error {
 	tx.done = true
 	tx.mu.Unlock()
 	commitErr := tx.tx.Commit()
-	releaseErr := tx.releaseLocks(ctx)
+	cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	releaseErr := tx.releaseLocks(cleanupCtx)
 	closeErr := tx.connection.Close()
 	return errors.Join(commitErr, releaseErr, closeErr)
 }
@@ -183,7 +185,9 @@ func (tx *transaction) Rollback(ctx context.Context) error {
 	tx.done = true
 	tx.mu.Unlock()
 	rollbackErr := tx.tx.Rollback()
-	releaseErr := tx.releaseLocks(ctx)
+	cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	releaseErr := tx.releaseLocks(cleanupCtx)
 	closeErr := tx.connection.Close()
 	return errors.Join(rollbackErr, releaseErr, closeErr)
 }
@@ -196,18 +200,24 @@ func (tx *transaction) releaseLocks(ctx context.Context) error {
 	}
 	tx.locks = nil
 	tx.mu.Unlock()
-	var result error
 	for _, name := range locks {
 		var released sql.NullInt64
-		if err := tx.connection.QueryRowContext(ctx, "SELECT RELEASE_LOCK(?)", name).Scan(&released); err != nil {
-			result = errors.Join(result, err)
-			continue
+		err := tx.connection.QueryRowContext(ctx, "SELECT RELEASE_LOCK(?)", name).Scan(&released)
+		if err == nil && (!released.Valid || released.Int64 != 1) {
+			err = fmt.Errorf("release MySQL named lock %s", name)
 		}
-		if !released.Valid || released.Int64 != 1 {
-			result = errors.Join(result, fmt.Errorf("release MySQL named lock %s", name))
+		if err != nil {
+			// Conn.Close alone returns the physical connection to the pool.
+			// A failed/uncertain release must instead drop the session, which
+			// releases every remaining connection-scoped lock on the server.
+			discardErr := tx.connection.Raw(func(any) error { return driver.ErrBadConn })
+			if errors.Is(discardErr, driver.ErrBadConn) || errors.Is(discardErr, sql.ErrConnDone) {
+				discardErr = nil
+			}
+			return errors.Join(err, discardErr)
 		}
 	}
-	return result
+	return nil
 }
 
 type commandTag struct{ rowsAffected int64 }

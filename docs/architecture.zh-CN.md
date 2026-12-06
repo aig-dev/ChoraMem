@@ -316,7 +316,7 @@ Select 的顺序是：
 
 `internal/core/processing` 与 `CoreStore.StageProcessingControl` / `ReadProcessingControl` 管理产品无关的 controller intent。唯一新表 `processing_controls` 保存 byte-exact `controller_ref`、正数 signed-BIGINT 范围内的 generation、enabled 意图和 applied_generation。controller ref 沿用 Core 的 384 UTF-8 字节上限，另拒绝空白和控制字符。它不是内容访问凭证；将来公共入口必须单独验证认证租户与控制者权威。
 
-Stage 只接受较新 generation；同代同态重放返回原状态，同代冲突拒绝，晚到旧命令返回较新状态且不修改。Stage 与最终事实提交使用同一 controller 锁；MySQL 首次登记先通过唯一键 materialize 再做 current locking read，避免不同控制者因空记录 gap lock 相互死锁。两种 Adapter 的行为相同，失败返回空结果并回滚，重复迁移与重新连接保留状态。
+Stage 只接受较新 generation；同代同态重放返回原状态，同代冲突拒绝，晚到旧命令返回较新状态且不修改。Stage 与最终事实提交使用同一 controller 锁；MySQL 首次登记先通过唯一键 materialize 再做 current locking read，避免不同控制者因空记录 gap lock 相互死锁。两种 Adapter 的行为相同；明确的事务失败返回空结果并回滚，重复迁移与重新连接保留状态。网络中丢失 COMMIT 回执仍属于结果不确定，调用者必须按同一 generation 重读／重放。MySQL 在事务结束后用脱离请求取消、限时 5 秒的 context 释放 named locks；任一释放结果无法确认时丢弃物理连接，禁止把仍持锁连接放回池。
 
 **当前没有公共控制 RPC、SDK 方法或 confirmation 路径，applied_generation 始终为 0。** 记录 `enabled=true` 不代表已获得处理资格。未登记的独立调用者保持现行协议；一旦登记，现有协议没有 generation 和来源依赖，故新的 Select / ConsolidateWindow 拒绝为 `processing.ErrContextRequired`，两种传输映射为 FailedPrecondition。后续 intent 变成 enabled 也不能恢复旧入口；控制记录不可通过删除退回旧模式。
 
