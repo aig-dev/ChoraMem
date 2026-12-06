@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/binary"
 	"errors"
-	"github.com/aig-dev/ChoraMem/internal/core/processing"
+	"github.com/aig-dev/ChoraMem/processing"
 )
 
 type processingQuerier interface {

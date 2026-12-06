@@ -3,6 +3,7 @@ package processing
 import (
 	"context"
 	"github.com/aig-dev/ChoraMem/memoryindex"
+	"github.com/aig-dev/ChoraMem/processing"
 )
 
 // GuardLegacySearch checks every semantic query, including secondary lanes.
@@ -21,7 +22,7 @@ type legacySearch struct {
 
 func (index *legacySearch) Search(ctx context.Context, query memoryindex.Query) ([]memoryindex.Candidate, error) {
 	if index.admit == nil {
-		return nil, ErrContextRequired
+		return nil, processing.ErrContextRequired
 	}
 	if err := index.admit(ctx, query.Scope.TenantRef); err != nil {
 		return nil, err

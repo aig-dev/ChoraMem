@@ -6,6 +6,7 @@ package memoryindex
 import (
 	"context"
 	"errors"
+	"github.com/aig-dev/ChoraMem/processing"
 )
 
 // Kind identifies the only canonical document kinds accepted by the index.
@@ -27,17 +28,19 @@ type Scope struct {
 
 // Document is the complete provider-neutral projection of one canonical item.
 type Document struct {
-	Kind  Kind
-	Ref   string
-	Scope Scope
-	Text  string
+	Kind       Kind
+	Ref        string
+	Scope      Scope
+	Text       string
+	Processing *processing.Snapshot
 }
 
 // Query asks a provider for an ordered, bounded candidate set in one owner lane.
 type Query struct {
-	Scope Scope
-	Text  string
-	Limit int
+	Scope      Scope
+	Text       string
+	Limit      int
+	Processing *processing.Snapshot
 }
 
 // Candidate contains no similarity score or write authority.
@@ -57,3 +60,9 @@ type Index interface {
 }
 
 var ErrUnavailable = errors.New("MemoryIndex projection is unavailable")
+
+// ProcessingController acknowledges only an Index-local committed barrier.
+// Core must separately confirm its own current generation.
+type ProcessingController interface {
+	ApplyProcessingControl(context.Context, processing.Control) (processing.Control, error)
+}

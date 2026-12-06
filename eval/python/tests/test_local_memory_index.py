@@ -177,7 +177,7 @@ def test_search_ranks_all_scoped_chunks_before_applying_limit() -> None:
     provider._chunks = lambda text: [text]
     provider._log = lambda _record: None
     provider.collection = Collection()
-    request = index_pb.SearchRequest(
+    request = index_pb.SearchQualifiedRequest(
         query=index_pb.Query(
             scope=index_pb.Scope(
                 tenant_ref="tenant",
@@ -189,7 +189,7 @@ def test_search_ranks_all_scoped_chunks_before_applying_limit() -> None:
         )
     )
 
-    response = provider.Search(request, object())
+    response = provider.SearchQualified(request, object())
 
     assert provider.collection.includes == [["metadatas", "embeddings"]]
     assert [candidate.ref for candidate in response.candidates] == [
@@ -341,3 +341,20 @@ def test_real_index_retrieves_long_episode_tail_and_replaces_chunks(real_index) 
         )
     )
     assert provider.collection.count() == 1
+
+
+def test_eval_provider_rejects_controlled_input_before_model_or_mutation():
+    from memory_core_eval.local_memory_index import ChromaMiniLMIndex
+    from processing.v1 import processing_pb2
+    class Aborted(Exception): pass
+    class Context:
+        def abort(self, code, detail):
+            assert code == grpc.StatusCode.FAILED_PRECONDITION
+            raise Aborted(detail)
+    provider = ChromaMiniLMIndex.__new__(ChromaMiniLMIndex)
+    provider._token = ""
+    value = processing_pb2.Snapshot(requester_ref="tenant")
+    with pytest.raises(Aborted):
+        provider.SearchQualified(index_pb.SearchQualifiedRequest(query=index_pb.Query(processing=value)), Context())
+    with pytest.raises(Aborted):
+        provider.UpsertQualified(index_pb.UpsertQualifiedRequest(documents=[index_pb.Document(processing=value)]), Context())

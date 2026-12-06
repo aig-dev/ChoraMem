@@ -2,10 +2,16 @@ syntax = "proto3";
 
 package memoryindex.v1;
 
+import "processing/v1/processing.proto";
+
 option go_package = "github.com/aig-dev/ChoraMem/gen/memoryindex/v1;memoryindexv1";
 
 // MemoryIndex is a disposable semantic candidate projection.
 service MemoryIndex {
+  // Qualified methods never fall back to legacy methods on old servers.
+  rpc SearchQualified(SearchQualifiedRequest) returns (SearchQualifiedResponse);
+  rpc UpsertQualified(UpsertQualifiedRequest) returns (UpsertQualifiedResponse);
+  rpc ApplyProcessingControl(ApplyProcessingControlRequest) returns (ApplyProcessingControlResponse);
   rpc Search(SearchRequest) returns (SearchResponse);
   rpc Upsert(UpsertRequest) returns (UpsertResponse);
   rpc Delete(DeleteRequest) returns (DeleteResponse);
@@ -30,12 +36,14 @@ message Document {
   string ref = 2;
   Scope scope = 3;
   string text = 4;
+  processing.v1.Snapshot processing = 5;
 }
 
 message Query {
   Scope scope = 1;
   string text = 2;
   int32 limit = 3;
+  processing.v1.Snapshot processing = 4;
 }
 
 message Candidate {
@@ -67,3 +75,17 @@ message DeleteResponse {}
 message ResetRequest {}
 
 message ResetResponse {}
+
+message ApplyProcessingControlRequest {
+  processing.v1.Control control = 1;
+}
+
+message ApplyProcessingControlResponse {
+  // The committed current intent, possibly newer than the request.
+  processing.v1.Control control = 1;
+}
+
+message SearchQualifiedRequest { Query query = 1; }
+message SearchQualifiedResponse { repeated Candidate candidates = 1; }
+message UpsertQualifiedRequest { repeated Document documents = 1; }
+message UpsertQualifiedResponse {}

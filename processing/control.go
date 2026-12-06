@@ -3,9 +3,9 @@ package processing
 
 import (
 	"errors"
-	"github.com/aig-dev/ChoraMem/internal/core/ledger"
 	"math"
 	"unicode"
+	"unicode/utf8"
 )
 
 var (
@@ -32,7 +32,7 @@ type State struct {
 // ValidControllerRef uses Core's existing cross-adapter identity byte bound.
 // Whitespace and controls cannot masquerade as distinct control principals.
 func ValidControllerRef(ref string) bool {
-	if !ledger.ValidStableRef(ref) {
+	if ref == "" || len(ref) > MaxStableRefBytes || !utf8.ValidString(ref) {
 		return false
 	}
 	for _, value := range ref {

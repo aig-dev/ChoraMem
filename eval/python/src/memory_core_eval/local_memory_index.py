@@ -288,6 +288,20 @@ class ChromaMiniLMIndex(index_rpc.MemoryIndexServicer):
     def _chunks(self, text: str) -> list[str]:
         return chunk_text(self._tokenizer, text)
 
+    def UpsertQualified(self, request: Any, context: grpc.ServicerContext) -> Any:
+        self._authorize(context)
+        if any(document.HasField("processing") for document in request.documents):
+            context.abort(grpc.StatusCode.FAILED_PRECONDITION, "eval index does not support controlled processing")
+        self.Upsert(request, context)
+        return index_pb.UpsertQualifiedResponse()
+
+    def SearchQualified(self, request: Any, context: grpc.ServicerContext) -> Any:
+        self._authorize(context)
+        if request.query.HasField("processing"):
+            context.abort(grpc.StatusCode.FAILED_PRECONDITION, "eval index does not support controlled processing")
+        response = self.Search(request, context)
+        return index_pb.SearchQualifiedResponse(candidates=response.candidates)
+
     def Upsert(self, request: Any, context: grpc.ServicerContext) -> Any:
         self._authorize(context)
         started = time.perf_counter()

@@ -314,7 +314,7 @@ Select 的顺序是：
 
 ## 受控处理的接入边界（内部基础，2026-12-06）
 
-`internal/core/processing` 与 `CoreStore.StageProcessingControl` / `ReadProcessingControl` 管理产品无关的 controller intent。唯一新表 `processing_controls` 保存 byte-exact `controller_ref`、正数 signed-BIGINT 范围内的 generation、enabled 意图和 applied_generation。controller ref 沿用 Core 的 384 UTF-8 字节上限，另拒绝空白和控制字符。它不是内容访问凭证；将来公共入口必须单独验证认证租户与控制者权威。
+公共中立类型包 `processing` 与 `CoreStore.StageProcessingControl` / `ReadProcessingControl` 管理产品无关的 controller intent。唯一新表 `processing_controls` 保存 byte-exact `controller_ref`、正数 signed-BIGINT 范围内的 generation、enabled 意图和 applied_generation。controller ref 沿用 Core 的 384 UTF-8 字节上限，另拒绝空白和控制字符。它不是内容访问凭证；将来公共入口必须单独验证认证租户与控制者权威。
 
 Stage 只接受较新 generation；同代同态重放返回原状态，同代冲突拒绝，晚到旧命令返回较新状态且不修改。Stage 与最终事实提交使用同一 controller 锁；MySQL 首次登记先通过唯一键 materialize 再做 current locking read，避免不同控制者因空记录 gap lock 相互死锁。两种 Adapter 的行为相同；明确的事务失败返回空结果并回滚，重复迁移与重新连接保留状态。网络中丢失 COMMIT 回执仍属于结果不确定，调用者必须按同一 generation 重读／重放。MySQL 在事务结束后用脱离请求取消、限时 5 秒的 context 释放 named locks；任一释放结果无法确认时丢弃物理连接，禁止把仍持锁连接放回池。
 
@@ -324,6 +324,6 @@ Stage 只接受较新 generation；同代同态重放返回原状态，同代冲
 
 Select 的 Index I/O 在 input-read 结束之后、最终 controller / run / owner 锁之前；Consolidate 的 Index / Worker I/O 也不持有这些锁或关系库事务。最终写入先取得 controller 锁，再重读当前控制记录，登记已经提交时拒绝迟到 Context、Memory、receipt 与投影 enqueue。并发的首次同 run 请求可能重复可丢弃的查询，但 canonical 结果仍只冻结一次；已冻结请求重放不再调用 Index。
 
-这不是完整的跨进程撤回：它只关闭本租户旧调用，不证明跨控制者来源依赖完整；已经放行的 Worker 内部后续模型 lane 和远端在途 Index UPSERT 还没有独立的 generation 屏障。因此绝不能把 Stage 当成 applied acknowledgement。接下来必须补齐可信来源 anchors、每次操作的 generation snapshots、持久队列、Worker 每次模型调用、Index 每批 embedding 与最终写入的资格检查，再开放带认证的公共控制及精确确认协议。保留已完成记忆和未来重新授权的合法复用，不能通过重新启用复活旧无上下文工作。
+这不是完整的跨进程撤回：它只关闭本租户旧调用，不证明跨控制者来源依赖完整；已经放行的 Worker 内部后续模型 lane 仍无逐次 generation 检查。Index 协议和 Chorai sidecar 已补独立屏障（见 [Index 合同](memory-index.zh-CN.md)），但 Core 尚未传播来源／任务快照或完成 Index 确认接线。因此绝不能把 Stage 当成 applied acknowledgement。接下来必须补齐可信来源 anchors、每次操作的 generation snapshots、持久队列、Worker 每次模型调用、Index 每批 embedding 与最终写入的资格检查，再开放带认证的公共控制及精确确认协议。保留已完成记忆和未来重新授权的合法复用，不能通过重新启用复活旧无上下文工作。
 
 本批验证与限定范围见 [处理控制证据](evidence/2026-12-06-processing-control.md)。

@@ -9,7 +9,9 @@ import (
 	"time"
 
 	memoryindexv1 "github.com/aig-dev/ChoraMem/gen/memoryindex/v1"
+	processingv1 "github.com/aig-dev/ChoraMem/gen/processing/v1"
 	"github.com/aig-dev/ChoraMem/memoryindex"
+	"github.com/aig-dev/ChoraMem/processing"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/metadata"
@@ -63,9 +65,16 @@ func (client *Client) Search(ctx context.Context, query memoryindex.Query) ([]me
 		return nil, err
 	}
 	defer cancel()
-	response, err := client.generated.Search(callContext, &memoryindexv1.SearchRequest{Query: queryMessage(query)})
+	message, err := queryMessage(query)
 	if err != nil {
 		return nil, err
+	}
+	response, err := client.generated.SearchQualified(callContext, &memoryindexv1.SearchQualifiedRequest{Query: message})
+	if err != nil {
+		return nil, err
+	}
+	if response == nil {
+		return nil, memoryindex.ErrUnavailable
 	}
 	candidates := make([]memoryindex.Candidate, 0, len(response.GetCandidates()))
 	for _, candidate := range response.GetCandidates() {
@@ -85,14 +94,18 @@ func (client *Client) Upsert(ctx context.Context, documents []memoryindex.Docume
 		return err
 	}
 	defer cancel()
-	request := &memoryindexv1.UpsertRequest{Documents: make([]*memoryindexv1.Document, 0, len(documents))}
+	request := &memoryindexv1.UpsertQualifiedRequest{Documents: make([]*memoryindexv1.Document, 0, len(documents))}
 	for _, document := range documents {
+		permission, err := snapshotMessage(document.Scope, document.Processing)
+		if err != nil {
+			return err
+		}
 		request.Documents = append(request.Documents, &memoryindexv1.Document{
 			Kind: kindToMessage(document.Kind), Ref: document.Ref,
-			Scope: scopeMessage(document.Scope), Text: document.Text,
+			Scope: scopeMessage(document.Scope), Text: document.Text, Processing: permission,
 		})
 	}
-	_, err = client.generated.Upsert(callContext, request)
+	_, err = client.generated.UpsertQualified(callContext, request)
 	return err
 }
 
@@ -141,8 +154,39 @@ func (client *Client) callContext(ctx context.Context) (context.Context, context
 	return callContext, cancel, nil
 }
 
-func queryMessage(query memoryindex.Query) *memoryindexv1.Query {
-	return &memoryindexv1.Query{Scope: scopeMessage(query.Scope), Text: query.Text, Limit: int32(query.Limit)}
+func queryMessage(query memoryindex.Query) (*memoryindexv1.Query, error) {
+	permission, err := snapshotMessage(query.Scope, query.Processing)
+	if err != nil {
+		return nil, err
+	}
+	return &memoryindexv1.Query{Scope: scopeMessage(query.Scope), Text: query.Text, Limit: int32(query.Limit), Processing: permission}, nil
+}
+func snapshotMessage(scope memoryindex.Scope, snapshot *processing.Snapshot) (*processingv1.Snapshot, error) {
+	if snapshot != nil && snapshot.RequesterRef != scope.TenantRef {
+		return nil, processing.ErrInvalidSnapshot
+	}
+	return processing.ToProto(snapshot)
+}
+
+func (client *Client) ApplyProcessingControl(ctx context.Context, control processing.Control) (processing.Control, error) {
+	if err := processing.Validate(control); err != nil {
+		return processing.Control{}, err
+	}
+	callContext, cancel, err := client.callContext(ctx)
+	if err != nil {
+		return processing.Control{}, err
+	}
+	defer cancel()
+	response, err := client.generated.ApplyProcessingControl(callContext, &memoryindexv1.ApplyProcessingControlRequest{Control: &processingv1.Control{ControllerRef: control.ControllerRef, Generation: control.Generation, Enabled: control.Enabled}})
+	if err != nil {
+		return processing.Control{}, err
+	}
+	current := response.GetControl()
+	result := processing.Control{ControllerRef: current.GetControllerRef(), Generation: current.GetGeneration(), Enabled: current.GetEnabled()}
+	if processing.Validate(result) != nil || result.ControllerRef != control.ControllerRef || result.Generation < control.Generation || result.Generation == control.Generation && result.Enabled != control.Enabled {
+		return processing.Control{}, memoryindex.ErrUnavailable
+	}
+	return result, nil
 }
 
 func scopeMessage(scope memoryindex.Scope) *memoryindexv1.Scope {

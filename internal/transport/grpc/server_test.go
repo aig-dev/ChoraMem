@@ -10,7 +10,7 @@ import (
 	memoryv1 "github.com/aig-dev/ChoraMem/gen/memory/v1"
 	"github.com/aig-dev/ChoraMem/internal/core/fault"
 	"github.com/aig-dev/ChoraMem/internal/core/ledger"
-	"github.com/aig-dev/ChoraMem/internal/core/processing"
+	"github.com/aig-dev/ChoraMem/processing"
 	"github.com/aig-dev/ChoraMem/internal/core/selection"
 	"github.com/aig-dev/ChoraMem/internal/transport/auth"
 	"google.golang.org/grpc/codes"

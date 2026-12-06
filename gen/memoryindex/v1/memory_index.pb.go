@@ -7,6 +7,7 @@
 package memoryindexv1
 
 import (
+	v1 "github.com/aig-dev/ChoraMem/gen/processing/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -139,6 +140,7 @@ type Document struct {
 	Ref           string                 `protobuf:"bytes,2,opt,name=ref,proto3" json:"ref,omitempty"`
 	Scope         *Scope                 `protobuf:"bytes,3,opt,name=scope,proto3" json:"scope,omitempty"`
 	Text          string                 `protobuf:"bytes,4,opt,name=text,proto3" json:"text,omitempty"`
+	Processing    *v1.Snapshot           `protobuf:"bytes,5,opt,name=processing,proto3" json:"processing,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -201,11 +203,19 @@ func (x *Document) GetText() string {
 	return ""
 }
 
+func (x *Document) GetProcessing() *v1.Snapshot {
+	if x != nil {
+		return x.Processing
+	}
+	return nil
+}
+
 type Query struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Scope         *Scope                 `protobuf:"bytes,1,opt,name=scope,proto3" json:"scope,omitempty"`
 	Text          string                 `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
 	Limit         int32                  `protobuf:"varint,3,opt,name=limit,proto3" json:"limit,omitempty"`
+	Processing    *v1.Snapshot           `protobuf:"bytes,4,opt,name=processing,proto3" json:"processing,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -259,6 +269,13 @@ func (x *Query) GetLimit() int32 {
 		return x.Limit
 	}
 	return 0
+}
+
+func (x *Query) GetProcessing() *v1.Snapshot {
+	if x != nil {
+		return x.Processing
+	}
+	return nil
 }
 
 type Candidate struct {
@@ -641,25 +658,288 @@ func (*ResetResponse) Descriptor() ([]byte, []int) {
 	return file_memoryindex_v1_memory_index_proto_rawDescGZIP(), []int{11}
 }
 
+type ApplyProcessingControlRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Control       *v1.Control            `protobuf:"bytes,1,opt,name=control,proto3" json:"control,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ApplyProcessingControlRequest) Reset() {
+	*x = ApplyProcessingControlRequest{}
+	mi := &file_memoryindex_v1_memory_index_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ApplyProcessingControlRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ApplyProcessingControlRequest) ProtoMessage() {}
+
+func (x *ApplyProcessingControlRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_memoryindex_v1_memory_index_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ApplyProcessingControlRequest.ProtoReflect.Descriptor instead.
+func (*ApplyProcessingControlRequest) Descriptor() ([]byte, []int) {
+	return file_memoryindex_v1_memory_index_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *ApplyProcessingControlRequest) GetControl() *v1.Control {
+	if x != nil {
+		return x.Control
+	}
+	return nil
+}
+
+type ApplyProcessingControlResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The committed current intent, possibly newer than the request.
+	Control       *v1.Control `protobuf:"bytes,1,opt,name=control,proto3" json:"control,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ApplyProcessingControlResponse) Reset() {
+	*x = ApplyProcessingControlResponse{}
+	mi := &file_memoryindex_v1_memory_index_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ApplyProcessingControlResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ApplyProcessingControlResponse) ProtoMessage() {}
+
+func (x *ApplyProcessingControlResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_memoryindex_v1_memory_index_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ApplyProcessingControlResponse.ProtoReflect.Descriptor instead.
+func (*ApplyProcessingControlResponse) Descriptor() ([]byte, []int) {
+	return file_memoryindex_v1_memory_index_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *ApplyProcessingControlResponse) GetControl() *v1.Control {
+	if x != nil {
+		return x.Control
+	}
+	return nil
+}
+
+type SearchQualifiedRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Query         *Query                 `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SearchQualifiedRequest) Reset() {
+	*x = SearchQualifiedRequest{}
+	mi := &file_memoryindex_v1_memory_index_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SearchQualifiedRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SearchQualifiedRequest) ProtoMessage() {}
+
+func (x *SearchQualifiedRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_memoryindex_v1_memory_index_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SearchQualifiedRequest.ProtoReflect.Descriptor instead.
+func (*SearchQualifiedRequest) Descriptor() ([]byte, []int) {
+	return file_memoryindex_v1_memory_index_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *SearchQualifiedRequest) GetQuery() *Query {
+	if x != nil {
+		return x.Query
+	}
+	return nil
+}
+
+type SearchQualifiedResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Candidates    []*Candidate           `protobuf:"bytes,1,rep,name=candidates,proto3" json:"candidates,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SearchQualifiedResponse) Reset() {
+	*x = SearchQualifiedResponse{}
+	mi := &file_memoryindex_v1_memory_index_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SearchQualifiedResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SearchQualifiedResponse) ProtoMessage() {}
+
+func (x *SearchQualifiedResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_memoryindex_v1_memory_index_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SearchQualifiedResponse.ProtoReflect.Descriptor instead.
+func (*SearchQualifiedResponse) Descriptor() ([]byte, []int) {
+	return file_memoryindex_v1_memory_index_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *SearchQualifiedResponse) GetCandidates() []*Candidate {
+	if x != nil {
+		return x.Candidates
+	}
+	return nil
+}
+
+type UpsertQualifiedRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Documents     []*Document            `protobuf:"bytes,1,rep,name=documents,proto3" json:"documents,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpsertQualifiedRequest) Reset() {
+	*x = UpsertQualifiedRequest{}
+	mi := &file_memoryindex_v1_memory_index_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpsertQualifiedRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpsertQualifiedRequest) ProtoMessage() {}
+
+func (x *UpsertQualifiedRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_memoryindex_v1_memory_index_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpsertQualifiedRequest.ProtoReflect.Descriptor instead.
+func (*UpsertQualifiedRequest) Descriptor() ([]byte, []int) {
+	return file_memoryindex_v1_memory_index_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *UpsertQualifiedRequest) GetDocuments() []*Document {
+	if x != nil {
+		return x.Documents
+	}
+	return nil
+}
+
+type UpsertQualifiedResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpsertQualifiedResponse) Reset() {
+	*x = UpsertQualifiedResponse{}
+	mi := &file_memoryindex_v1_memory_index_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpsertQualifiedResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpsertQualifiedResponse) ProtoMessage() {}
+
+func (x *UpsertQualifiedResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_memoryindex_v1_memory_index_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpsertQualifiedResponse.ProtoReflect.Descriptor instead.
+func (*UpsertQualifiedResponse) Descriptor() ([]byte, []int) {
+	return file_memoryindex_v1_memory_index_proto_rawDescGZIP(), []int{17}
+}
+
 var File_memoryindex_v1_memory_index_proto protoreflect.FileDescriptor
 
 const file_memoryindex_v1_memory_index_proto_rawDesc = "" +
 	"\n" +
-	"!memoryindex/v1/memory_index.proto\x12\x0ememoryindex.v1\"n\n" +
+	"!memoryindex/v1/memory_index.proto\x12\x0ememoryindex.v1\x1a\x1eprocessing/v1/processing.proto\"n\n" +
 	"\x05Scope\x12\x1d\n" +
 	"\n" +
 	"tenant_ref\x18\x01 \x01(\tR\ttenantRef\x12\x1b\n" +
 	"\tagent_ref\x18\x02 \x01(\tR\bagentRef\x12)\n" +
-	"\x10relationship_ref\x18\x03 \x01(\tR\x0frelationshipRef\"\x8d\x01\n" +
+	"\x10relationship_ref\x18\x03 \x01(\tR\x0frelationshipRef\"\xc6\x01\n" +
 	"\bDocument\x12.\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\x1a.memoryindex.v1.MemoryKindR\x04kind\x12\x10\n" +
 	"\x03ref\x18\x02 \x01(\tR\x03ref\x12+\n" +
 	"\x05scope\x18\x03 \x01(\v2\x15.memoryindex.v1.ScopeR\x05scope\x12\x12\n" +
-	"\x04text\x18\x04 \x01(\tR\x04text\"^\n" +
+	"\x04text\x18\x04 \x01(\tR\x04text\x127\n" +
+	"\n" +
+	"processing\x18\x05 \x01(\v2\x17.processing.v1.SnapshotR\n" +
+	"processing\"\x97\x01\n" +
 	"\x05Query\x12+\n" +
 	"\x05scope\x18\x01 \x01(\v2\x15.memoryindex.v1.ScopeR\x05scope\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12\x14\n" +
-	"\x05limit\x18\x03 \x01(\x05R\x05limit\"M\n" +
+	"\x05limit\x18\x03 \x01(\x05R\x05limit\x127\n" +
+	"\n" +
+	"processing\x18\x04 \x01(\v2\x17.processing.v1.SnapshotR\n" +
+	"processing\"M\n" +
 	"\tCandidate\x12.\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\x1a.memoryindex.v1.MemoryKindR\x04kind\x12\x10\n" +
 	"\x03ref\x18\x02 \x01(\tR\x03ref\"<\n" +
@@ -679,14 +959,30 @@ const file_memoryindex_v1_memory_index_proto_rawDesc = "" +
 	"candidates\"\x10\n" +
 	"\x0eDeleteResponse\"\x0e\n" +
 	"\fResetRequest\"\x0f\n" +
-	"\rResetResponse*}\n" +
+	"\rResetResponse\"Q\n" +
+	"\x1dApplyProcessingControlRequest\x120\n" +
+	"\acontrol\x18\x01 \x01(\v2\x16.processing.v1.ControlR\acontrol\"R\n" +
+	"\x1eApplyProcessingControlResponse\x120\n" +
+	"\acontrol\x18\x01 \x01(\v2\x16.processing.v1.ControlR\acontrol\"E\n" +
+	"\x16SearchQualifiedRequest\x12+\n" +
+	"\x05query\x18\x01 \x01(\v2\x15.memoryindex.v1.QueryR\x05query\"T\n" +
+	"\x17SearchQualifiedResponse\x129\n" +
+	"\n" +
+	"candidates\x18\x01 \x03(\v2\x19.memoryindex.v1.CandidateR\n" +
+	"candidates\"P\n" +
+	"\x16UpsertQualifiedRequest\x126\n" +
+	"\tdocuments\x18\x01 \x03(\v2\x18.memoryindex.v1.DocumentR\tdocuments\"\x19\n" +
+	"\x17UpsertQualifiedResponse*}\n" +
 	"\n" +
 	"MemoryKind\x12\x1b\n" +
 	"\x17MEMORY_KIND_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13MEMORY_KIND_EPISODE\x10\x01\x12\x1c\n" +
 	"\x18MEMORY_KIND_RECOLLECTION\x10\x02\x12\x1b\n" +
-	"\x17MEMORY_KIND_DISPOSITION\x10\x032\xae\x02\n" +
-	"\vMemoryIndex\x12G\n" +
+	"\x17MEMORY_KIND_DISPOSITION\x10\x032\xef\x04\n" +
+	"\vMemoryIndex\x12b\n" +
+	"\x0fSearchQualified\x12&.memoryindex.v1.SearchQualifiedRequest\x1a'.memoryindex.v1.SearchQualifiedResponse\x12b\n" +
+	"\x0fUpsertQualified\x12&.memoryindex.v1.UpsertQualifiedRequest\x1a'.memoryindex.v1.UpsertQualifiedResponse\x12w\n" +
+	"\x16ApplyProcessingControl\x12-.memoryindex.v1.ApplyProcessingControlRequest\x1a..memoryindex.v1.ApplyProcessingControlResponse\x12G\n" +
 	"\x06Search\x12\x1d.memoryindex.v1.SearchRequest\x1a\x1e.memoryindex.v1.SearchResponse\x12G\n" +
 	"\x06Upsert\x12\x1d.memoryindex.v1.UpsertRequest\x1a\x1e.memoryindex.v1.UpsertResponse\x12G\n" +
 	"\x06Delete\x12\x1d.memoryindex.v1.DeleteRequest\x1a\x1e.memoryindex.v1.DeleteResponse\x12D\n" +
@@ -705,45 +1001,66 @@ func file_memoryindex_v1_memory_index_proto_rawDescGZIP() []byte {
 }
 
 var file_memoryindex_v1_memory_index_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_memoryindex_v1_memory_index_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
+var file_memoryindex_v1_memory_index_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_memoryindex_v1_memory_index_proto_goTypes = []any{
-	(MemoryKind)(0),        // 0: memoryindex.v1.MemoryKind
-	(*Scope)(nil),          // 1: memoryindex.v1.Scope
-	(*Document)(nil),       // 2: memoryindex.v1.Document
-	(*Query)(nil),          // 3: memoryindex.v1.Query
-	(*Candidate)(nil),      // 4: memoryindex.v1.Candidate
-	(*SearchRequest)(nil),  // 5: memoryindex.v1.SearchRequest
-	(*SearchResponse)(nil), // 6: memoryindex.v1.SearchResponse
-	(*UpsertRequest)(nil),  // 7: memoryindex.v1.UpsertRequest
-	(*UpsertResponse)(nil), // 8: memoryindex.v1.UpsertResponse
-	(*DeleteRequest)(nil),  // 9: memoryindex.v1.DeleteRequest
-	(*DeleteResponse)(nil), // 10: memoryindex.v1.DeleteResponse
-	(*ResetRequest)(nil),   // 11: memoryindex.v1.ResetRequest
-	(*ResetResponse)(nil),  // 12: memoryindex.v1.ResetResponse
+	(MemoryKind)(0),                        // 0: memoryindex.v1.MemoryKind
+	(*Scope)(nil),                          // 1: memoryindex.v1.Scope
+	(*Document)(nil),                       // 2: memoryindex.v1.Document
+	(*Query)(nil),                          // 3: memoryindex.v1.Query
+	(*Candidate)(nil),                      // 4: memoryindex.v1.Candidate
+	(*SearchRequest)(nil),                  // 5: memoryindex.v1.SearchRequest
+	(*SearchResponse)(nil),                 // 6: memoryindex.v1.SearchResponse
+	(*UpsertRequest)(nil),                  // 7: memoryindex.v1.UpsertRequest
+	(*UpsertResponse)(nil),                 // 8: memoryindex.v1.UpsertResponse
+	(*DeleteRequest)(nil),                  // 9: memoryindex.v1.DeleteRequest
+	(*DeleteResponse)(nil),                 // 10: memoryindex.v1.DeleteResponse
+	(*ResetRequest)(nil),                   // 11: memoryindex.v1.ResetRequest
+	(*ResetResponse)(nil),                  // 12: memoryindex.v1.ResetResponse
+	(*ApplyProcessingControlRequest)(nil),  // 13: memoryindex.v1.ApplyProcessingControlRequest
+	(*ApplyProcessingControlResponse)(nil), // 14: memoryindex.v1.ApplyProcessingControlResponse
+	(*SearchQualifiedRequest)(nil),         // 15: memoryindex.v1.SearchQualifiedRequest
+	(*SearchQualifiedResponse)(nil),        // 16: memoryindex.v1.SearchQualifiedResponse
+	(*UpsertQualifiedRequest)(nil),         // 17: memoryindex.v1.UpsertQualifiedRequest
+	(*UpsertQualifiedResponse)(nil),        // 18: memoryindex.v1.UpsertQualifiedResponse
+	(*v1.Snapshot)(nil),                    // 19: processing.v1.Snapshot
+	(*v1.Control)(nil),                     // 20: processing.v1.Control
 }
 var file_memoryindex_v1_memory_index_proto_depIdxs = []int32{
 	0,  // 0: memoryindex.v1.Document.kind:type_name -> memoryindex.v1.MemoryKind
 	1,  // 1: memoryindex.v1.Document.scope:type_name -> memoryindex.v1.Scope
-	1,  // 2: memoryindex.v1.Query.scope:type_name -> memoryindex.v1.Scope
-	0,  // 3: memoryindex.v1.Candidate.kind:type_name -> memoryindex.v1.MemoryKind
-	3,  // 4: memoryindex.v1.SearchRequest.query:type_name -> memoryindex.v1.Query
-	4,  // 5: memoryindex.v1.SearchResponse.candidates:type_name -> memoryindex.v1.Candidate
-	2,  // 6: memoryindex.v1.UpsertRequest.documents:type_name -> memoryindex.v1.Document
-	1,  // 7: memoryindex.v1.DeleteRequest.scope:type_name -> memoryindex.v1.Scope
-	4,  // 8: memoryindex.v1.DeleteRequest.candidates:type_name -> memoryindex.v1.Candidate
-	5,  // 9: memoryindex.v1.MemoryIndex.Search:input_type -> memoryindex.v1.SearchRequest
-	7,  // 10: memoryindex.v1.MemoryIndex.Upsert:input_type -> memoryindex.v1.UpsertRequest
-	9,  // 11: memoryindex.v1.MemoryIndex.Delete:input_type -> memoryindex.v1.DeleteRequest
-	11, // 12: memoryindex.v1.MemoryIndex.Reset:input_type -> memoryindex.v1.ResetRequest
-	6,  // 13: memoryindex.v1.MemoryIndex.Search:output_type -> memoryindex.v1.SearchResponse
-	8,  // 14: memoryindex.v1.MemoryIndex.Upsert:output_type -> memoryindex.v1.UpsertResponse
-	10, // 15: memoryindex.v1.MemoryIndex.Delete:output_type -> memoryindex.v1.DeleteResponse
-	12, // 16: memoryindex.v1.MemoryIndex.Reset:output_type -> memoryindex.v1.ResetResponse
-	13, // [13:17] is the sub-list for method output_type
-	9,  // [9:13] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	19, // 2: memoryindex.v1.Document.processing:type_name -> processing.v1.Snapshot
+	1,  // 3: memoryindex.v1.Query.scope:type_name -> memoryindex.v1.Scope
+	19, // 4: memoryindex.v1.Query.processing:type_name -> processing.v1.Snapshot
+	0,  // 5: memoryindex.v1.Candidate.kind:type_name -> memoryindex.v1.MemoryKind
+	3,  // 6: memoryindex.v1.SearchRequest.query:type_name -> memoryindex.v1.Query
+	4,  // 7: memoryindex.v1.SearchResponse.candidates:type_name -> memoryindex.v1.Candidate
+	2,  // 8: memoryindex.v1.UpsertRequest.documents:type_name -> memoryindex.v1.Document
+	1,  // 9: memoryindex.v1.DeleteRequest.scope:type_name -> memoryindex.v1.Scope
+	4,  // 10: memoryindex.v1.DeleteRequest.candidates:type_name -> memoryindex.v1.Candidate
+	20, // 11: memoryindex.v1.ApplyProcessingControlRequest.control:type_name -> processing.v1.Control
+	20, // 12: memoryindex.v1.ApplyProcessingControlResponse.control:type_name -> processing.v1.Control
+	3,  // 13: memoryindex.v1.SearchQualifiedRequest.query:type_name -> memoryindex.v1.Query
+	4,  // 14: memoryindex.v1.SearchQualifiedResponse.candidates:type_name -> memoryindex.v1.Candidate
+	2,  // 15: memoryindex.v1.UpsertQualifiedRequest.documents:type_name -> memoryindex.v1.Document
+	15, // 16: memoryindex.v1.MemoryIndex.SearchQualified:input_type -> memoryindex.v1.SearchQualifiedRequest
+	17, // 17: memoryindex.v1.MemoryIndex.UpsertQualified:input_type -> memoryindex.v1.UpsertQualifiedRequest
+	13, // 18: memoryindex.v1.MemoryIndex.ApplyProcessingControl:input_type -> memoryindex.v1.ApplyProcessingControlRequest
+	5,  // 19: memoryindex.v1.MemoryIndex.Search:input_type -> memoryindex.v1.SearchRequest
+	7,  // 20: memoryindex.v1.MemoryIndex.Upsert:input_type -> memoryindex.v1.UpsertRequest
+	9,  // 21: memoryindex.v1.MemoryIndex.Delete:input_type -> memoryindex.v1.DeleteRequest
+	11, // 22: memoryindex.v1.MemoryIndex.Reset:input_type -> memoryindex.v1.ResetRequest
+	16, // 23: memoryindex.v1.MemoryIndex.SearchQualified:output_type -> memoryindex.v1.SearchQualifiedResponse
+	18, // 24: memoryindex.v1.MemoryIndex.UpsertQualified:output_type -> memoryindex.v1.UpsertQualifiedResponse
+	14, // 25: memoryindex.v1.MemoryIndex.ApplyProcessingControl:output_type -> memoryindex.v1.ApplyProcessingControlResponse
+	6,  // 26: memoryindex.v1.MemoryIndex.Search:output_type -> memoryindex.v1.SearchResponse
+	8,  // 27: memoryindex.v1.MemoryIndex.Upsert:output_type -> memoryindex.v1.UpsertResponse
+	10, // 28: memoryindex.v1.MemoryIndex.Delete:output_type -> memoryindex.v1.DeleteResponse
+	12, // 29: memoryindex.v1.MemoryIndex.Reset:output_type -> memoryindex.v1.ResetResponse
+	23, // [23:30] is the sub-list for method output_type
+	16, // [16:23] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_memoryindex_v1_memory_index_proto_init() }
@@ -757,7 +1074,7 @@ func file_memoryindex_v1_memory_index_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_memoryindex_v1_memory_index_proto_rawDesc), len(file_memoryindex_v1_memory_index_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   12,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

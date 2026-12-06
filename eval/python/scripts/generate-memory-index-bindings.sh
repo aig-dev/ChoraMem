@@ -10,4 +10,5 @@ python -m grpc_tools.protoc \
 	-I "$core_dir/api" \
 	--python_out="$output_dir" \
 	--grpc_python_out="$output_dir" \
-	"$core_dir/api/memoryindex/v1/memory_index.proto"
+	"$core_dir/api/memoryindex/v1/memory_index.proto" \
+	"$core_dir/api/processing/v1/processing.proto"

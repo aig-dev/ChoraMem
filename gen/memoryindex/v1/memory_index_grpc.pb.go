@@ -19,10 +19,13 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	MemoryIndex_Search_FullMethodName = "/memoryindex.v1.MemoryIndex/Search"
-	MemoryIndex_Upsert_FullMethodName = "/memoryindex.v1.MemoryIndex/Upsert"
-	MemoryIndex_Delete_FullMethodName = "/memoryindex.v1.MemoryIndex/Delete"
-	MemoryIndex_Reset_FullMethodName  = "/memoryindex.v1.MemoryIndex/Reset"
+	MemoryIndex_SearchQualified_FullMethodName        = "/memoryindex.v1.MemoryIndex/SearchQualified"
+	MemoryIndex_UpsertQualified_FullMethodName        = "/memoryindex.v1.MemoryIndex/UpsertQualified"
+	MemoryIndex_ApplyProcessingControl_FullMethodName = "/memoryindex.v1.MemoryIndex/ApplyProcessingControl"
+	MemoryIndex_Search_FullMethodName                 = "/memoryindex.v1.MemoryIndex/Search"
+	MemoryIndex_Upsert_FullMethodName                 = "/memoryindex.v1.MemoryIndex/Upsert"
+	MemoryIndex_Delete_FullMethodName                 = "/memoryindex.v1.MemoryIndex/Delete"
+	MemoryIndex_Reset_FullMethodName                  = "/memoryindex.v1.MemoryIndex/Reset"
 )
 
 // MemoryIndexClient is the client API for MemoryIndex service.
@@ -31,6 +34,10 @@ const (
 //
 // MemoryIndex is a disposable semantic candidate projection.
 type MemoryIndexClient interface {
+	// Qualified methods never fall back to legacy methods on old servers.
+	SearchQualified(ctx context.Context, in *SearchQualifiedRequest, opts ...grpc.CallOption) (*SearchQualifiedResponse, error)
+	UpsertQualified(ctx context.Context, in *UpsertQualifiedRequest, opts ...grpc.CallOption) (*UpsertQualifiedResponse, error)
+	ApplyProcessingControl(ctx context.Context, in *ApplyProcessingControlRequest, opts ...grpc.CallOption) (*ApplyProcessingControlResponse, error)
 	Search(ctx context.Context, in *SearchRequest, opts ...grpc.CallOption) (*SearchResponse, error)
 	Upsert(ctx context.Context, in *UpsertRequest, opts ...grpc.CallOption) (*UpsertResponse, error)
 	Delete(ctx context.Context, in *DeleteRequest, opts ...grpc.CallOption) (*DeleteResponse, error)
@@ -43,6 +50,36 @@ type memoryIndexClient struct {
 
 func NewMemoryIndexClient(cc grpc.ClientConnInterface) MemoryIndexClient {
 	return &memoryIndexClient{cc}
+}
+
+func (c *memoryIndexClient) SearchQualified(ctx context.Context, in *SearchQualifiedRequest, opts ...grpc.CallOption) (*SearchQualifiedResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SearchQualifiedResponse)
+	err := c.cc.Invoke(ctx, MemoryIndex_SearchQualified_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *memoryIndexClient) UpsertQualified(ctx context.Context, in *UpsertQualifiedRequest, opts ...grpc.CallOption) (*UpsertQualifiedResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UpsertQualifiedResponse)
+	err := c.cc.Invoke(ctx, MemoryIndex_UpsertQualified_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *memoryIndexClient) ApplyProcessingControl(ctx context.Context, in *ApplyProcessingControlRequest, opts ...grpc.CallOption) (*ApplyProcessingControlResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ApplyProcessingControlResponse)
+	err := c.cc.Invoke(ctx, MemoryIndex_ApplyProcessingControl_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (c *memoryIndexClient) Search(ctx context.Context, in *SearchRequest, opts ...grpc.CallOption) (*SearchResponse, error) {
@@ -91,6 +128,10 @@ func (c *memoryIndexClient) Reset(ctx context.Context, in *ResetRequest, opts ..
 //
 // MemoryIndex is a disposable semantic candidate projection.
 type MemoryIndexServer interface {
+	// Qualified methods never fall back to legacy methods on old servers.
+	SearchQualified(context.Context, *SearchQualifiedRequest) (*SearchQualifiedResponse, error)
+	UpsertQualified(context.Context, *UpsertQualifiedRequest) (*UpsertQualifiedResponse, error)
+	ApplyProcessingControl(context.Context, *ApplyProcessingControlRequest) (*ApplyProcessingControlResponse, error)
 	Search(context.Context, *SearchRequest) (*SearchResponse, error)
 	Upsert(context.Context, *UpsertRequest) (*UpsertResponse, error)
 	Delete(context.Context, *DeleteRequest) (*DeleteResponse, error)
@@ -105,6 +146,15 @@ type MemoryIndexServer interface {
 // pointer dereference when methods are called.
 type UnimplementedMemoryIndexServer struct{}
 
+func (UnimplementedMemoryIndexServer) SearchQualified(context.Context, *SearchQualifiedRequest) (*SearchQualifiedResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SearchQualified not implemented")
+}
+func (UnimplementedMemoryIndexServer) UpsertQualified(context.Context, *UpsertQualifiedRequest) (*UpsertQualifiedResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpsertQualified not implemented")
+}
+func (UnimplementedMemoryIndexServer) ApplyProcessingControl(context.Context, *ApplyProcessingControlRequest) (*ApplyProcessingControlResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ApplyProcessingControl not implemented")
+}
 func (UnimplementedMemoryIndexServer) Search(context.Context, *SearchRequest) (*SearchResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Search not implemented")
 }
@@ -136,6 +186,60 @@ func RegisterMemoryIndexServer(s grpc.ServiceRegistrar, srv MemoryIndexServer) {
 		t.testEmbeddedByValue()
 	}
 	s.RegisterService(&MemoryIndex_ServiceDesc, srv)
+}
+
+func _MemoryIndex_SearchQualified_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SearchQualifiedRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MemoryIndexServer).SearchQualified(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MemoryIndex_SearchQualified_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MemoryIndexServer).SearchQualified(ctx, req.(*SearchQualifiedRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MemoryIndex_UpsertQualified_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpsertQualifiedRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MemoryIndexServer).UpsertQualified(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MemoryIndex_UpsertQualified_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MemoryIndexServer).UpsertQualified(ctx, req.(*UpsertQualifiedRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MemoryIndex_ApplyProcessingControl_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ApplyProcessingControlRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MemoryIndexServer).ApplyProcessingControl(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MemoryIndex_ApplyProcessingControl_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MemoryIndexServer).ApplyProcessingControl(ctx, req.(*ApplyProcessingControlRequest))
+	}
+	return interceptor(ctx, in, info, handler)
 }
 
 func _MemoryIndex_Search_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
@@ -217,6 +321,18 @@ var MemoryIndex_ServiceDesc = grpc.ServiceDesc{
 	ServiceName: "memoryindex.v1.MemoryIndex",
 	HandlerType: (*MemoryIndexServer)(nil),
 	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "SearchQualified",
+			Handler:    _MemoryIndex_SearchQualified_Handler,
+		},
+		{
+			MethodName: "UpsertQualified",
+			Handler:    _MemoryIndex_UpsertQualified_Handler,
+		},
+		{
+			MethodName: "ApplyProcessingControl",
+			Handler:    _MemoryIndex_ApplyProcessingControl_Handler,
+		},
 		{
 			MethodName: "Search",
 			Handler:    _MemoryIndex_Search_Handler,

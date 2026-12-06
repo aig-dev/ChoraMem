@@ -4,7 +4,7 @@ import (
 	"context"
 	"github.com/aig-dev/ChoraMem/internal/core/consolidation"
 	"github.com/aig-dev/ChoraMem/internal/core/ledger"
-	"github.com/aig-dev/ChoraMem/internal/core/processing"
+	"github.com/aig-dev/ChoraMem/processing"
 	"github.com/aig-dev/ChoraMem/internal/storage/contracttest"
 	"github.com/aig-dev/ChoraMem/internal/storage/postgres"
 	"github.com/aig-dev/ChoraMem/memoryindex"

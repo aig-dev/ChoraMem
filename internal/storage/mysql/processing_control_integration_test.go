@@ -3,7 +3,7 @@ package mysql_test
 import (
 	"context"
 	"database/sql"
-	"github.com/aig-dev/ChoraMem/internal/core/processing"
+	"github.com/aig-dev/ChoraMem/processing"
 	"github.com/aig-dev/ChoraMem/internal/storage/contracttest"
 	storemysql "github.com/aig-dev/ChoraMem/internal/storage/mysql"
 	"os"

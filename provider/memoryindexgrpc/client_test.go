@@ -13,8 +13,8 @@ import (
 )
 
 func TestClientUsesGeneratedProtobufSearchAndPreservesCandidateOrder(t *testing.T) {
-	generated := &fakeGeneratedClient{search: func(ctx context.Context, request *memoryindexv1.SearchRequest) (*memoryindexv1.SearchResponse, error) {
-		want := &memoryindexv1.SearchRequest{Query: &memoryindexv1.Query{
+	generated := &fakeGeneratedClient{search: func(ctx context.Context, request *memoryindexv1.SearchQualifiedRequest) (*memoryindexv1.SearchQualifiedResponse, error) {
+		want := &memoryindexv1.SearchQualifiedRequest{Query: &memoryindexv1.Query{
 			Scope: &memoryindexv1.Scope{
 				TenantRef: "tenant-1", AgentRef: "agent-1", RelationshipRef: "relationship-1",
 			},
@@ -30,7 +30,7 @@ func TestClientUsesGeneratedProtobufSearchAndPreservesCandidateOrder(t *testing.
 		if deadline, ok := ctx.Deadline(); !ok || time.Until(deadline) > time.Second {
 			t.Fatalf("deadline = %v, %v; want configured timeout", deadline, ok)
 		}
-		return &memoryindexv1.SearchResponse{Candidates: []*memoryindexv1.Candidate{
+		return &memoryindexv1.SearchQualifiedResponse{Candidates: []*memoryindexv1.Candidate{
 			{Kind: memoryindexv1.MemoryKind_MEMORY_KIND_EPISODE, Ref: "episode-2"},
 			{Kind: memoryindexv1.MemoryKind_MEMORY_KIND_DISPOSITION, Ref: "disposition-version-1"},
 		}}, nil
@@ -89,19 +89,20 @@ func TestClientMapsAllProjectionMutationsToGeneratedMessages(t *testing.T) {
 }
 
 type fakeGeneratedClient struct {
-	search     func(context.Context, *memoryindexv1.SearchRequest) (*memoryindexv1.SearchResponse, error)
-	upsert     *memoryindexv1.UpsertRequest
+	memoryindexv1.MemoryIndexClient
+	search     func(context.Context, *memoryindexv1.SearchQualifiedRequest) (*memoryindexv1.SearchQualifiedResponse, error)
+	upsert     *memoryindexv1.UpsertQualifiedRequest
 	delete     *memoryindexv1.DeleteRequest
 	resetCalls int
 }
 
-func (client *fakeGeneratedClient) Search(ctx context.Context, request *memoryindexv1.SearchRequest, _ ...grpc.CallOption) (*memoryindexv1.SearchResponse, error) {
+func (client *fakeGeneratedClient) SearchQualified(ctx context.Context, request *memoryindexv1.SearchQualifiedRequest, _ ...grpc.CallOption) (*memoryindexv1.SearchQualifiedResponse, error) {
 	return client.search(ctx, request)
 }
 
-func (client *fakeGeneratedClient) Upsert(_ context.Context, request *memoryindexv1.UpsertRequest, _ ...grpc.CallOption) (*memoryindexv1.UpsertResponse, error) {
+func (client *fakeGeneratedClient) UpsertQualified(_ context.Context, request *memoryindexv1.UpsertQualifiedRequest, _ ...grpc.CallOption) (*memoryindexv1.UpsertQualifiedResponse, error) {
 	client.upsert = request
-	return &memoryindexv1.UpsertResponse{}, nil
+	return &memoryindexv1.UpsertQualifiedResponse{}, nil
 }
 
 func (client *fakeGeneratedClient) Delete(_ context.Context, request *memoryindexv1.DeleteRequest, _ ...grpc.CallOption) (*memoryindexv1.DeleteResponse, error) {

@@ -13,7 +13,7 @@ type Index interface {
 }
 ```
 
-唯一 document kinds 是 `EPISODE`、`RECOLLECTION`、`DISPOSITION`。Document 只有 `{kind, ref, owner scope, text}`，Search response 只有有序 `{kind, ref}`。distance、similarity、confidence、strength 与 Provider-specific metadata 都不能跨过 port。
+唯一 document kinds 是 `EPISODE`、`RECOLLECTION`、`DISPOSITION`。Document 为 `{kind, ref, owner scope, text}`，另可携带不进入模型正文的处理快照，Search response 只有有序 `{kind, ref}`。distance、similarity、confidence、strength 与 Provider-specific metadata 都不能跨过 port。
 
 独立进程实现权威 `memoryindex.v1.MemoryIndex` Protobuf service。协议位于 `api/memoryindex/v1/memory_index.proto`，generated Go/gRPC bindings 位于 `gen/memoryindex/v1`，Core client Adapter 位于 `provider/memoryindexgrpc`。共享 token 使用 metadata `x-agent-rpc-token`，每次 RPC 使用调用方配置的 timeout。
 
@@ -73,4 +73,8 @@ memoryd 只在配置 Provider 时启动独立 `Projector`。UPSERT 执行时从�
 
 Index 搜索位于关系库输入读取结束后、权威 snapshot 或最终提交锁之前，避免状态回查消耗另一条连接时阻塞单连接池。候选仍由 Core 真源重取验证，授权拒绝不会使迟到结果继续提交。
 
-本批**没有**给外部 Index 增加控制协议或写入事务屏障：在登记前已经获得文档的远端 UPSERT 仍可能稍后完成。Core 的 applied_generation 保持 0，不能对调用方报告跨服务撤回已生效。后续协议必须携带精确来源控制者及代次，并在 embedding 的每次调用和实际 Index 写入处校验；仅检查 Core 的队列或在内存中缓存一次允许都不足以完成该合同。详见 [控制接入边界](architecture.zh-CN.md#受控处理的接入边界内部基础2026-12-06)。
+Index 公共协议现增加 `ApplyProcessingControl`、`SearchQualified`、`UpsertQualified`。Go client 对全部 Search/Upsert 使用新方法，旧服务不支持时直接失败，禁止降级到旧 RPC。`Query`/`Document` 的可选 `processing.v1.Snapshot` 分开保存来源 anchors 与当次 grants；root requester 与每份来源的控制者都必须有代次，冲突、缺失或超过 64 KiB 身份字节预算时整次拒绝。快照不是读取权限。
+
+Chorai pgvector sidecar 已实现独立控制表和最终写入事务屏障：按 controller 排序取事务锁，使用当前代次检查后才写向量；同一锁上的控制确认阻断迟到写入。每批 MiniMax 和每个 OpenAI HTTP 请求都重新检查本地控制及外部资格回调；网络等待没有数据库锁。OpenAI SDK 内部重试关闭，其包装的拒绝异常也不能触发 fallback。来源控制者撤回同样约束其他 requester，重新授权不能放行旧快照。DELETE、Reset 清理向量而不删除控制记录。新方法与旧服务 token 鉴权共用可信服务边界；控制 authority 仍由调用方 Core 公共入口负责。
+
+Core 当前仍缺公共控制确认、来源持久化、队列快照和 Worker 逐次检查；applied_generation 保持 0。生产 sidecar 的可信资格回调尚待接入，受控请求在未配置时拒绝。本阶段只能报告 Index 自身的正向／撤回路径通过，不能报告整个 Memory 链路已启用。详见 [控制接入边界](architecture.zh-CN.md#受控处理的接入边界内部基础2026-12-06)。

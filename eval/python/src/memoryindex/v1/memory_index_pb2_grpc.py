@@ -35,6 +35,21 @@ class MemoryIndexStub(object):
         Args:
             channel: A grpc.Channel.
         """
+        self.SearchQualified = channel.unary_unary(
+                '/memoryindex.v1.MemoryIndex/SearchQualified',
+                request_serializer=memoryindex_dot_v1_dot_memory__index__pb2.SearchQualifiedRequest.SerializeToString,
+                response_deserializer=memoryindex_dot_v1_dot_memory__index__pb2.SearchQualifiedResponse.FromString,
+                _registered_method=True)
+        self.UpsertQualified = channel.unary_unary(
+                '/memoryindex.v1.MemoryIndex/UpsertQualified',
+                request_serializer=memoryindex_dot_v1_dot_memory__index__pb2.UpsertQualifiedRequest.SerializeToString,
+                response_deserializer=memoryindex_dot_v1_dot_memory__index__pb2.UpsertQualifiedResponse.FromString,
+                _registered_method=True)
+        self.ApplyProcessingControl = channel.unary_unary(
+                '/memoryindex.v1.MemoryIndex/ApplyProcessingControl',
+                request_serializer=memoryindex_dot_v1_dot_memory__index__pb2.ApplyProcessingControlRequest.SerializeToString,
+                response_deserializer=memoryindex_dot_v1_dot_memory__index__pb2.ApplyProcessingControlResponse.FromString,
+                _registered_method=True)
         self.Search = channel.unary_unary(
                 '/memoryindex.v1.MemoryIndex/Search',
                 request_serializer=memoryindex_dot_v1_dot_memory__index__pb2.SearchRequest.SerializeToString,
@@ -60,6 +75,25 @@ class MemoryIndexStub(object):
 class MemoryIndexServicer(object):
     """MemoryIndex is a disposable semantic candidate projection.
     """
+
+    def SearchQualified(self, request, context):
+        """Qualified methods never fall back to legacy methods on old servers.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def UpsertQualified(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def ApplyProcessingControl(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
 
     def Search(self, request, context):
         """Missing associated documentation comment in .proto file."""
@@ -88,6 +122,21 @@ class MemoryIndexServicer(object):
 
 def add_MemoryIndexServicer_to_server(servicer, server):
     rpc_method_handlers = {
+            'SearchQualified': grpc.unary_unary_rpc_method_handler(
+                    servicer.SearchQualified,
+                    request_deserializer=memoryindex_dot_v1_dot_memory__index__pb2.SearchQualifiedRequest.FromString,
+                    response_serializer=memoryindex_dot_v1_dot_memory__index__pb2.SearchQualifiedResponse.SerializeToString,
+            ),
+            'UpsertQualified': grpc.unary_unary_rpc_method_handler(
+                    servicer.UpsertQualified,
+                    request_deserializer=memoryindex_dot_v1_dot_memory__index__pb2.UpsertQualifiedRequest.FromString,
+                    response_serializer=memoryindex_dot_v1_dot_memory__index__pb2.UpsertQualifiedResponse.SerializeToString,
+            ),
+            'ApplyProcessingControl': grpc.unary_unary_rpc_method_handler(
+                    servicer.ApplyProcessingControl,
+                    request_deserializer=memoryindex_dot_v1_dot_memory__index__pb2.ApplyProcessingControlRequest.FromString,
+                    response_serializer=memoryindex_dot_v1_dot_memory__index__pb2.ApplyProcessingControlResponse.SerializeToString,
+            ),
             'Search': grpc.unary_unary_rpc_method_handler(
                     servicer.Search,
                     request_deserializer=memoryindex_dot_v1_dot_memory__index__pb2.SearchRequest.FromString,
@@ -119,6 +168,87 @@ def add_MemoryIndexServicer_to_server(servicer, server):
 class MemoryIndex(object):
     """MemoryIndex is a disposable semantic candidate projection.
     """
+
+    @staticmethod
+    def SearchQualified(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/memoryindex.v1.MemoryIndex/SearchQualified',
+            memoryindex_dot_v1_dot_memory__index__pb2.SearchQualifiedRequest.SerializeToString,
+            memoryindex_dot_v1_dot_memory__index__pb2.SearchQualifiedResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def UpsertQualified(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/memoryindex.v1.MemoryIndex/UpsertQualified',
+            memoryindex_dot_v1_dot_memory__index__pb2.UpsertQualifiedRequest.SerializeToString,
+            memoryindex_dot_v1_dot_memory__index__pb2.UpsertQualifiedResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ApplyProcessingControl(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/memoryindex.v1.MemoryIndex/ApplyProcessingControl',
+            memoryindex_dot_v1_dot_memory__index__pb2.ApplyProcessingControlRequest.SerializeToString,
+            memoryindex_dot_v1_dot_memory__index__pb2.ApplyProcessingControlResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
 
     @staticmethod
     def Search(request,

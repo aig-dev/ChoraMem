@@ -9,7 +9,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/aig-dev/ChoraMem/internal/core/processing"
+	"github.com/aig-dev/ChoraMem/processing"
 	"github.com/aig-dev/ChoraMem/internal/storage"
 )
 

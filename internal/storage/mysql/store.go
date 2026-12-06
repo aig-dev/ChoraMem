@@ -14,7 +14,7 @@ import (
 
 	"github.com/aig-dev/ChoraMem/internal/core/fault"
 	"github.com/aig-dev/ChoraMem/internal/core/ledger"
-	"github.com/aig-dev/ChoraMem/internal/core/processing"
+	processingguard "github.com/aig-dev/ChoraMem/internal/core/processing"
 	"github.com/aig-dev/ChoraMem/internal/core/selection"
 	corestorage "github.com/aig-dev/ChoraMem/internal/storage"
 	"github.com/aig-dev/ChoraMem/memoryindex"
@@ -38,7 +38,7 @@ type Option func(*Store)
 // always rehydrates returned refs from MySQL before activation.
 func WithMemoryIndex(index memoryindex.Index) Option {
 	return func(store *Store) {
-		store.memoryIndex = processing.GuardLegacySearch(index, store.requireLegacyProcessing)
+		store.memoryIndex = processingguard.GuardLegacySearch(index, store.requireLegacyProcessing)
 	}
 }
 

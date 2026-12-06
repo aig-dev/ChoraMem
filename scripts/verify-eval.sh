@@ -27,6 +27,9 @@ diff -u \
 	"$core_dir/eval/python/src/memoryindex/v1/memory_index_pb2_grpc.py" \
 	"$eval_tmp_dir/generated/memoryindex/v1/memory_index_pb2_grpc.py"
 
+diff -u "$core_dir/eval/python/src/processing/v1/processing_pb2.py" "$eval_tmp_dir/generated/processing/v1/processing_pb2.py"
+diff -u "$core_dir/eval/python/src/processing/v1/processing_pb2_grpc.py" "$eval_tmp_dir/generated/processing/v1/processing_pb2_grpc.py"
+
 (
 	cd "$core_dir/eval/python"
 	python -m pytest -q -p no:cacheprovider

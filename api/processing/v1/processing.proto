@@ -1,0 +1,33 @@
+syntax = "proto3";
+package processing.v1;
+option go_package = "github.com/aig-dev/ChoraMem/gen/processing/v1;processingv1";
+
+// Control is an authenticated controller's monotonic processing intent.
+message Control {
+  string controller_ref = 1;
+  uint64 generation = 2;
+  bool enabled = 3;
+}
+
+// Grant freezes a generation for one operation, never for permanent ownership.
+message Grant {
+  string controller_ref = 1;
+  uint64 generation = 2;
+}
+
+// Source is trusted immutable provenance. It grants no content access itself.
+message Source {
+  string controller_ref = 1;
+  string source_ref = 2;
+}
+
+// Snapshot includes the requester and every controller of actually used input.
+// Required refs are UTF-8 and at most 384 bytes; generations are 1..MaxInt64.
+// Before deduplication, identity bytes plus 8 bytes per grant must fit 64 KiB.
+// Every source controller and the requester require a matching grant. Conflicting
+// grants reject the entire operation. A retry cannot refresh these generations.
+message Snapshot {
+  string requester_ref = 1;
+  repeated Grant grants = 2;
+  repeated Source sources = 3;
+}

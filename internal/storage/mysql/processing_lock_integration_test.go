@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aig-dev/ChoraMem/internal/core/processing"
+	"github.com/aig-dev/ChoraMem/processing"
 	mysqldriver "github.com/go-sql-driver/mysql"
 )
 
