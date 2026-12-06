@@ -57,3 +57,13 @@ def test_settings_reject_non_positive_input_budget() -> None:
                 "MEMORY_WORKER_MAX_INPUT_BYTES": "0",
             }
         )
+
+
+def test_processing_check_configuration_is_validated_and_secret_is_not_repr():
+    environment={"MEMORY_WORKER_OPENAI_MODEL":"test-model", "MEMORY_WORKER_CORE_URL":"http://memoryd:8080", "MEMORY_WORKER_PROCESSING_CHECKER_TOKEN":"private-checker-token-at-least-32-bytes", "MEMORY_WORKER_PROCESSING_CHECK_TIMEOUT_SECONDS":"0.5"}
+    settings=Settings.from_environment(environment)
+    assert settings.core_url=="http://memoryd:8080" and settings.processing_check_timeout==.5
+    assert settings.processing_checker() is not None
+    assert environment['MEMORY_WORKER_PROCESSING_CHECKER_TOKEN'] not in repr(settings)
+    for invalid in [{"MEMORY_WORKER_CORE_URL":""},{"MEMORY_WORKER_PROCESSING_CHECKER_TOKEN":""},{"MEMORY_WORKER_PROCESSING_CHECK_TIMEOUT_SECONDS":"nan"},{"MEMORY_WORKER_CORE_URL":"https://user:password@host"}]:
+        with pytest.raises(ValueError):Settings.from_environment(environment|invalid)

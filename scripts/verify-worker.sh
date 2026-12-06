@@ -35,7 +35,7 @@ python3 -m venv "$worker_tmp_dir/venv"
 PATH="$worker_tmp_dir/venv/bin:$PATH"
 export PATH PYTHONDONTWRITEBYTECODE=1
 unset OPENAI_API_KEY
-python -m pip install --disable-pip-version-check --quiet "$worker_stage[test,codegen]"
+python -m pip install --disable-pip-version-check --quiet "$worker_stage[test,codegen,openai]"
 
 generated="$worker_tmp_dir/generated"
 "$core_dir/worker/python/scripts/generate-bindings.sh" "$generated"
@@ -45,6 +45,9 @@ diff -u \
 diff -u \
 	"$core_dir/worker/python/src/memory_core_worker/v1/inference_pb2_grpc.py" \
 	"$generated/memory_core_worker/v1/inference_pb2_grpc.py"
+
+diff -u "$core_dir/worker/python/src/processing/v1/processing_pb2.py" "$generated/processing/v1/processing_pb2.py"
+diff -u "$core_dir/worker/python/src/processing/v1/processing_pb2_grpc.py" "$generated/processing/v1/processing_pb2_grpc.py"
 
 (
 	cd "$worker_stage"
@@ -96,7 +99,7 @@ smoke_address=$(cat "$smoke_address_file")
 (
 	cd "$core_dir"
 	MEMORY_TEST_INFERENCE_GRPC_ADDR="$smoke_address" \
-		go test -count=1 -run 'TestPythonWorker(Process|SourceMaterial)Contract' ./internal/inference/grpcworker
+		go test -count=1 -run 'TestPythonWorker(Process|SourceMaterial|Qualified)Contract' ./internal/inference/grpcworker
 )
 kill "$worker_pid" >/dev/null 2>&1 || true
 wait "$worker_pid" >/dev/null 2>&1 || true

@@ -13,7 +13,8 @@ cleanup() {
 }
 trap cleanup EXIT HUP INT TERM
 
-mkdir -p "$proto_tmp/memory_core_worker/v1" "$output_dir"
+mkdir -p "$proto_tmp/memory_core_worker/v1" "$proto_tmp/processing/v1" "$output_dir"
+cp "$core_dir/api/processing/v1/processing.proto" "$proto_tmp/processing/v1/processing.proto"
 cp "$core_dir/api/memory/inference/v1/inference.proto" \
 	"$proto_tmp/memory_core_worker/v1/inference.proto"
 
@@ -21,4 +22,5 @@ cp "$core_dir/api/memory/inference/v1/inference.proto" \
 	-I "$proto_tmp" \
 	--python_out "$output_dir" \
 	--grpc_python_out "$output_dir" \
-	"$proto_tmp/memory_core_worker/v1/inference.proto"
+	"$proto_tmp/memory_core_worker/v1/inference.proto" \
+	"$proto_tmp/processing/v1/processing.proto"

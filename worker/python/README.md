@@ -1,7 +1,7 @@
 # Memory Core 参考推理 Worker
 
 这是 `memory.inference.v1.InferenceWorker` 的独立 Python 参考实现。每个
-`ProcessConsolidationWindow` 仍是一个无状态 RPC。普通旧请求只调用一次统一 tagged-text
+`ProcessConsolidationWindowQualified` 是一个无状态 RPC。旧无资格方法明确拒绝。普通窗口只调用一次统一 tagged-text
 模型；具有完整跨 session 因果配对的窗口可增加一次 focused Disposition formation，缺失的
 feedback 和 Recollection 各可增加一次后备，因此调用上限为四次，全部发生在后台。
 
@@ -24,7 +24,7 @@ Worker 是无状态文本处理器：
 - 输出格式错误或引用越界时，由 Core 将结果安全地视为 no-op。
 
 协议中的真实服务名是 `InferenceWorker`，RPC 为
-`ProcessConsolidationWindow`。模型返回零个或多个以下文本块；没有可靠变化时可返回单 token
+`ProcessConsolidationWindowQualified`。模型返回零个或多个以下文本块；没有可靠变化时可返回单 token
 `NO_CHANGE`，参考 Worker 会将它确定性归一为空文本再交给 Core：
 
 ```text
@@ -302,3 +302,16 @@ docker run --rm -p 8082:8082 \
 ```
 
 容器只运行推理 Worker，不包含数据库驱动，也不包含 Memory Core 的状态机。
+
+
+## 每次外部尝试的处理资格
+
+新 RPC 携带可信 `tenant_ref`、可选 `processing` 和原正文 request。元数据不进入 prompt／遥测；Core 一律调用新方法，旧 Worker 不支持时失败，不回退。参考 Worker 的旧方法返回 Unimplemented。
+
+配置 `MEMORY_WORKER_CORE_URL`（Core 的 HTTP base URL）、`MEMORY_WORKER_PROCESSING_CHECKER_TOKEN`（对应 Core 的专用只读 token，至少 32 字节）及可选 `MEMORY_WORKER_PROCESSING_CHECK_TIMEOUT_SECONDS`（默认 5 秒）。URL／token 必须同时配置；缺少配置时新 RPC 拒绝处理，包括未登记独立租户。Compose 连接 `http://memoryd:8080`，只转交检查凭据，不转交用户 JWT 写权限。
+
+每个实际模型 lane 与 OpenAI Responses 请求前重新调用 Core CheckProcessing。重试／后备步骤不复用上次允许；请求为空快照时仍回查，因而执行中首次登记也能阻止后续步骤。授权拒绝和不可用保持独立错误，不转为模型失败或备用调用。取消不再进入模型；请求退出后继承上下文的延迟子任务也不能继续。
+
+Responses SDK（包括注入的 client）明确使用 `max_retries=0`。失败由 Core 现有持久 Job 重试并重新检查原快照；自定义 TextModel 的每次 complete 必须至多一次外部尝试，不能内藏重试或 fallback。HTTP checker 无重定向、无应用层重试、无允许缓存；响应必须是有界、完整的成功空消息。资格检查只有元数据，不传正文。
+
+本次离线证据覆盖真实 SDK 模拟 HTTP、撤回／首次登记后的下一 lane／重试拒绝、并发隔离和 Go→Python 新协议。完整 Core＋Index＋Worker 的跨进程控制确认在后续组合门禁中验证；这不是产品统一授权已经生效的证明。

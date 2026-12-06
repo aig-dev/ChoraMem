@@ -326,6 +326,6 @@ Stage 只接受较新 generation；同代同态重放返回原状态，同代冲
 
 完成的 Recollection／Seed 版本保存不可变来源闭包；新任务可按当前资格复用完成结果，但旧 raw Episode 仍须首次 admission。Select 排除不合格的原文匹配与 EpisodeEvidence，保留来源身份用于证明已完成结果，冻结 `MemoryContext.processing`。冻结 Context 的读取不等于获准再次外发。持久投影操作保留原快照；独立结果重建可取得当前代次，raw 重建不能刷新，DELETE 可继续。
 
-CheckProcessing 在单次语句快照核对全部控制者，在无事务状态下查询来源 authority，再重新检查；无允许缓存。来源 anchors 不授予读取权限。Core 的完整来源／任务存储与公共生命周期已通过两种数据库验收，但实际旧 Worker 明确拒绝带 processing 的请求，Worker 每次模型调用、Index 的 Core 回查和 Chorai CONTROL 消费仍待接线，尚不能宣称完整跨进程撤回和正向模型流程。
+CheckProcessing 在单次语句快照核对全部控制者，在无事务状态下查询来源 authority，再重新检查；无允许缓存。来源 anchors 不授予读取权限。Core 的完整来源／任务存储与公共生命周期已通过两种数据库验收，Worker 新 qualified RPC 传播可信租户与快照，每个 lane／实际 Responses 请求重新只读检查且 SDK 重试关闭，旧方法明确拒绝；Index 的 Core 回查和 Chorai CONTROL 消费仍待接线，尚不能宣称完整跨进程撤回和正向模型流程。
 
-证据按阶段保留：[处理控制基础](evidence/2026-12-06-processing-control.md)、[公开控制](evidence/2026-12-06-public-processing-control.md)、[来源与任务](evidence/2026-12-06-qualified-memory-lifecycle.md)。
+证据按阶段保留：[处理控制基础](evidence/2026-12-06-processing-control.md)、[公开控制](evidence/2026-12-06-public-processing-control.md)、[来源与任务](evidence/2026-12-06-qualified-memory-lifecycle.md)、[Worker 逐次资格](evidence/2026-12-06-qualified-worker.md)。

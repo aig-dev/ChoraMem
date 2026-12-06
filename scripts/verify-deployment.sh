@@ -91,6 +91,11 @@ for name, expected in {
 }.items():
     if memoryd_environment.get(name) != expected:
         raise SystemExit(f"{name} was not forwarded")
+worker_environment = services["worker"]["environment"]
+if worker_environment.get("MEMORY_WORKER_CORE_URL") != "http://memoryd:8080":
+    raise SystemExit("Worker must check its own Core endpoint")
+if worker_environment.get("MEMORY_WORKER_PROCESSING_CHECKER_TOKEN") != memoryd_environment.get("MEMORYD_PROCESSING_CHECKER_TOKEN"):
+    raise SystemExit("Worker must receive only the dedicated read-only checker token")
 if memoryd_environment.get("MEMORYD_JWT_AUDIENCE") != "memory-core":
     raise SystemExit("memoryd JWT audience was not forwarded")
 PY

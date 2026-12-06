@@ -4,7 +4,7 @@ from dataclasses import FrozenInstanceError
 
 import pytest
 
-from memory_core_worker.service import InferenceService
+from qualified_fixture import InferenceService, qualified_request
 from memory_core_worker.source_materials import RecollectionMaterial, recollection_materials
 from memory_core_worker.v1 import inference_pb2
 
@@ -360,7 +360,7 @@ async def test_default_service_model_input_ignores_optional_evidence() -> None:
     first = _RecordingModel()
     second = _RecordingModel()
 
-    await InferenceService(first).ProcessConsolidationWindow(legacy_request, None)
-    await InferenceService(second).ProcessConsolidationWindow(typed_request, None)
+    await InferenceService(first).ProcessConsolidationWindowQualified(qualified_request(legacy_request), None)
+    await InferenceService(second).ProcessConsolidationWindowQualified(qualified_request(typed_request), None)
 
     assert first.calls == second.calls

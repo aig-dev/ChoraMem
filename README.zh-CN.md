@@ -67,7 +67,7 @@ ChoraMem 脱胎于 Chorai，独立拥有公共协议和记忆状态。Go `memory
 cp .env.example .env
 ```
 
-将 `.env` 中的数据库密码、JWT 配置、模型名称与 API Key 设置为部署环境的值，然后启动服务。
+将 `.env` 中的数据库密码、JWT 配置、独立 processing checker token、模型名称与 API Key 设置为部署环境的值，然后启动服务。
 
 ```bash
 docker compose up --build -d

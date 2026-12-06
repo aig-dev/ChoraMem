@@ -7,6 +7,7 @@ import sys
 import grpc
 
 from memory_core_worker.service import InferenceService
+from memory_core_worker.processing import ProcessingDenied
 from memory_core_worker.source_materials import recollection_materials
 from memory_core_worker.v1 import inference_pb2, inference_pb2_grpc
 
@@ -30,13 +31,23 @@ class SmokeTextModel:
         return _TAGGED_TEXT
 
 
+class FixtureChecker:
+    async def check(self, tenant, snapshot):
+        if tenant != "owner": raise ProcessingDenied()
+        if snapshot is not None:
+            if snapshot.requester_ref != tenant or [(g.controller_ref,g.generation) for g in snapshot.grants] != [("owner",1)] or [(s.controller_ref,s.source_ref) for s in snapshot.sources] != [("owner","source")]:
+                raise ProcessingDenied()
+
+
 class FixtureInferenceService(inference_pb2_grpc.InferenceWorkerServicer):
     def __init__(self) -> None:
-        self._default = InferenceService(SmokeTextModel())
+        self._default = InferenceService(SmokeTextModel(),checker=FixtureChecker())
 
-    async def ProcessConsolidationWindow(self, request, context):
-        if request.job_ref != "job-python-source-material":
-            return await self._default.ProcessConsolidationWindow(request, context)
+    async def ProcessConsolidationWindowQualified(self, qualified, context):
+        if qualified.request.job_ref != "job-python-source-material":
+            return await self._default.ProcessConsolidationWindowQualified(qualified, context)
+        await FixtureChecker().check(qualified.tenant_ref,qualified.processing if qualified.HasField("processing") else None)
+        request=qualified.request
 
         materials = recollection_materials(request)
         if len(materials) != 1:
@@ -51,7 +62,7 @@ class FixtureInferenceService(inference_pb2_grpc.InferenceWorkerServicer):
             or "Outcome 不可成为新记忆 Basis。" in material.context_text
         ):
             raise RuntimeError("typed source material crossed its intended boundary")
-        return inference_pb2.TaggedTextResponse(
+        return inference_pb2.ProcessConsolidationWindowQualifiedResponse(
             tagged_text=material.bind_recollection("用户喜欢茶。")
         )
 

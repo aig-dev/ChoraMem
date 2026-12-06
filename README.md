@@ -75,7 +75,7 @@ The reference deployment uses Docker Compose, PostgreSQL, and the Python Worker.
 cp .env.example .env
 ```
 
-Set the database password, JWT configuration, model name, and API key in `.env`, then start the services.
+Set the database password, JWT configuration, a separate processing checker token, model name, and API key in `.env`, then start the services.
 
 ```bash
 docker compose up --build -d

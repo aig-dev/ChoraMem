@@ -68,9 +68,9 @@ func TestGeneratedConnectSurfaceHasOnlyFrozenMemoryProcedures(t *testing.T) {
 	}
 }
 
-func TestGeneratedInternalInferenceServiceHasOnlyFrozenRPC(t *testing.T) {
+func TestGeneratedInternalInferenceServiceHasOnlyFrozenRPCs(t *testing.T) {
 	got := methodNames(inferencev1.InferenceWorker_ServiceDesc.Methods)
-	want := []string{"ProcessConsolidationWindow"}
+	want := []string{"ProcessConsolidationWindowQualified", "ProcessConsolidationWindow"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("generated InferenceWorker RPCs = %v, want exactly %v", got, want)
 	}
@@ -121,10 +121,10 @@ func TestPublicMemoryCoreHasOnlyFrozenRPCs(t *testing.T) {
 	}
 }
 
-func TestInferenceWorkerHasOneRPCAndTextOnlyResponse(t *testing.T) {
+func TestInferenceWorkerHasQualifiedRPCAndTextOnlyResponse(t *testing.T) {
 	proto := readModuleFile(t, "api", "memory", "inference", "v1", "inference.proto")
 
-	if got, want := rpcSignatures(proto), []rpcSignature{{
+	if got, want := rpcSignatures(proto), []rpcSignature{{"ProcessConsolidationWindowQualified", "ProcessConsolidationWindowQualifiedRequest", "ProcessConsolidationWindowQualifiedResponse"}, {
 		"ProcessConsolidationWindow",
 		"ProcessConsolidationWindowRequest",
 		"TaggedTextResponse",

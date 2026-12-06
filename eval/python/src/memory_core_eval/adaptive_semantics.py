@@ -17,6 +17,11 @@ async def run(args):
     import grpc
     from memory_core_worker.service import InferenceService, build_model_input
     from memory_core_worker.v1 import inference_pb2 as pb, inference_pb2_grpc as rpc
+    from memory_core_worker.processing import ProcessingDenied
+
+    class FixtureChecker:
+        async def check(self, tenant, snapshot):
+            if tenant != "eval-adaptive-diagnostic" or snapshot is not None: raise ProcessingDenied()
 
     args.output.mkdir(parents=True, exist_ok=False)
     spec = importlib.util.spec_from_file_location("adaptive_fixture_input", args.fixtures)
@@ -55,13 +60,13 @@ async def run(args):
                 return await model.complete(instructions="", input_text=text, max_output_tokens=args.max_output_tokens)
 
         server = grpc.aio.server()
-        rpc.add_InferenceWorkerServicer_to_server(InferenceService(Model()), server)
+        rpc.add_InferenceWorkerServicer_to_server(InferenceService(Model(), checker=FixtureChecker()), server)
         port = server.add_insecure_port("127.0.0.1:0")
         await server.start()
         channel = grpc.aio.insecure_channel(f"127.0.0.1:{port}")
         try:
-            response = await rpc.InferenceWorkerStub(channel).ProcessConsolidationWindow(pb.ProcessConsolidationWindowRequest(
-                window_text=case.window, allowed_target_refs=case.targets, allowed_basis_refs=case.basis), timeout=args.rpc_timeout)
+            response = await rpc.InferenceWorkerStub(channel).ProcessConsolidationWindowQualified(pb.ProcessConsolidationWindowQualifiedRequest(tenant_ref="eval-adaptive-diagnostic", request=pb.ProcessConsolidationWindowRequest(
+                window_text=case.window, allowed_target_refs=case.targets, allowed_basis_refs=case.basis)), timeout=args.rpc_timeout)
             record["output"] = response.tagged_text
             lines = response.tagged_text.splitlines()
             actual = [(lines[i+1], lines[i+5]) for i, line in enumerate(lines) if line == "TARGET"]

@@ -8,7 +8,6 @@ import (
 
 	inferencev1 "github.com/aig-dev/ChoraMem/gen/memory/inference/v1"
 	"github.com/aig-dev/ChoraMem/internal/core/consolidation"
-	"github.com/aig-dev/ChoraMem/processing"
 	"google.golang.org/grpc"
 )
 
@@ -16,7 +15,7 @@ var _ consolidation.Worker = New(nil)
 
 func TestWorkerMapsRequestAndReturnsTaggedTextUnchanged(t *testing.T) {
 	ctx := context.WithValue(context.Background(), contextKey{}, "context-marker")
-	request := consolidation.WorkerRequest{
+	request := consolidation.WorkerRequest{TenantRef: "owner",
 		JobRef:            "job:formation/17",
 		WindowText:        "EPISODE episode:1\n\u7528\u6237\u5e0c\u671b\u5148\u770b\u6700\u5c0f\u6a21\u578b",
 		AllowedTargetRefs: []string{"NEW_RECOLLECTION", "seed:existing@2"},
@@ -87,7 +86,7 @@ func TestWorkerReturnsClientError(t *testing.T) {
 	rpcErr := errors.New("inference unavailable")
 	client := &recordingClient{err: rpcErr}
 
-	got, err := New(client).ProcessConsolidationWindow(context.Background(), consolidation.WorkerRequest{})
+	got, err := New(client).ProcessConsolidationWindow(context.Background(), consolidation.WorkerRequest{TenantRef: "owner"})
 	if err != rpcErr {
 		t.Fatalf("ProcessConsolidationWindow() error = %v, want original error %v", err, rpcErr)
 	}
@@ -99,7 +98,7 @@ func TestWorkerReturnsClientError(t *testing.T) {
 func TestWorkerPreservesMissingOptionalEvidence(t *testing.T) {
 	client := &recordingClient{response: &inferencev1.TaggedTextResponse{}}
 
-	_, err := New(client).ProcessConsolidationWindow(context.Background(), consolidation.WorkerRequest{
+	_, err := New(client).ProcessConsolidationWindow(context.Background(), consolidation.WorkerRequest{TenantRef: "owner",
 		JobRef: "legacy-job", WindowText: "legacy window",
 	})
 
@@ -112,7 +111,7 @@ func TestWorkerPreservesMissingOptionalEvidence(t *testing.T) {
 }
 
 func TestWorkerRejectsNilResponse(t *testing.T) {
-	got, err := New(&recordingClient{}).ProcessConsolidationWindow(context.Background(), consolidation.WorkerRequest{})
+	got, err := New(&recordingClient{}).ProcessConsolidationWindow(context.Background(), consolidation.WorkerRequest{TenantRef: "owner"})
 	if err == nil {
 		t.Fatal("ProcessConsolidationWindow() error = nil, want nil-response error")
 	}
@@ -122,7 +121,7 @@ func TestWorkerRejectsNilResponse(t *testing.T) {
 }
 
 func TestWorkerRejectsNilClient(t *testing.T) {
-	got, err := New(nil).ProcessConsolidationWindow(context.Background(), consolidation.WorkerRequest{})
+	got, err := New(nil).ProcessConsolidationWindow(context.Background(), consolidation.WorkerRequest{TenantRef: "owner"})
 	if err == nil {
 		t.Fatal("ProcessConsolidationWindow() error = nil, want nil-client error")
 	}
@@ -154,12 +153,13 @@ func (client *recordingClient) ProcessConsolidationWindow(
 	return client.response, client.err
 }
 
-func TestControlledRequestCannotUseUnqualifiedWorker(t *testing.T) {
-	client := &recordingClient{response: &inferencev1.TaggedTextResponse{TaggedText: "NO_CHANGE"}}
-	_, err := New(client).ProcessConsolidationWindow(context.Background(), consolidation.WorkerRequest{
-		TenantRef: "owner", Processing: &processing.Snapshot{RequesterRef: "owner", Grants: []processing.Grant{{ControllerRef: "owner", Generation: 1}}, Sources: []processing.Source{{ControllerRef: "owner", SourceRef: "source"}}},
-	})
-	if err == nil || client.callCount != 0 {
-		t.Fatalf("controlled request reached unqualified Worker: calls=%d error=%v", client.callCount, err)
+func (client *recordingClient) ProcessConsolidationWindowQualified(ctx context.Context, request *inferencev1.ProcessConsolidationWindowQualifiedRequest, options ...grpc.CallOption) (*inferencev1.ProcessConsolidationWindowQualifiedResponse, error) {
+	client.callCount++
+	client.ctx = ctx
+	client.request = request.GetRequest()
+	client.options = options
+	if client.response == nil {
+		return nil, client.err
 	}
+	return &inferencev1.ProcessConsolidationWindowQualifiedResponse{TaggedText: client.response.GetTaggedText()}, client.err
 }

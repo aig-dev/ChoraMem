@@ -5,7 +5,8 @@ import time
 
 import pytest
 
-from memory_core_worker.service import InferenceService
+from qualified_fixture import InferenceService, qualified_request
+
 from memory_core_worker.telemetry import LangfuseTelemetry
 from memory_core_worker.v1.inference_pb2 import ProcessConsolidationWindowRequest
 
@@ -22,10 +23,10 @@ async def test_concurrent_window_traces_are_isolated_and_contain_no_private_text
     telemetry = LangfuseTelemetry("http://localhost:3001", "public", "secret", "model", sender=batches.append)
     service = InferenceService(Model(), telemetry=telemetry)
     await asyncio.gather(*[
-        service.ProcessConsolidationWindow(ProcessConsolidationWindowRequest(
+        service.ProcessConsolidationWindowQualified(qualified_request(ProcessConsolidationWindowRequest(
             job_ref=f"private-job-{index}", window_text="private source text",
             allowed_basis_refs=["private-basis"], allowed_target_refs=["private-target"],
-        ), None) for index in range(2)
+        )), None) for index in range(2)
     ])
     telemetry.close()
     assert len(batches) == 2
@@ -49,8 +50,8 @@ async def test_telemetry_failure_does_not_change_worker_result(caplog):
     def broken(batch):
         raise RuntimeError("private exporter credentials")
     telemetry = LangfuseTelemetry("http://localhost:3001", "public", "secret", "model", sender=broken)
-    result = await InferenceService(Model(), telemetry=telemetry).ProcessConsolidationWindow(
-        ProcessConsolidationWindowRequest(job_ref="job", window_text="source"), None,
+    result = await InferenceService(Model(), telemetry=telemetry).ProcessConsolidationWindowQualified(
+        qualified_request(ProcessConsolidationWindowRequest(job_ref="job", window_text="source")), None,
     )
     assert result.tagged_text == ""
     telemetry.close()
@@ -66,8 +67,8 @@ async def test_model_failure_is_recorded_without_raw_exception():
     batches = []
     telemetry = LangfuseTelemetry("http://localhost:3001", "public", "secret", "model", sender=batches.append)
     with pytest.raises(RuntimeError, match="may be retried"):
-        await InferenceService(Broken(), telemetry=telemetry).ProcessConsolidationWindow(
-            ProcessConsolidationWindowRequest(job_ref="job", window_text="source"), None,
+        await InferenceService(Broken(), telemetry=telemetry).ProcessConsolidationWindowQualified(
+            qualified_request(ProcessConsolidationWindowRequest(job_ref="job", window_text="source")), None,
         )
     telemetry.close()
     assert "private provider error" not in json.dumps(batches)
@@ -87,8 +88,8 @@ async def test_slow_export_cannot_consume_inference_deadline_and_shutdown_is_bou
         release.wait(2)
     telemetry = LangfuseTelemetry("http://localhost:3001", "public", "secret", "model", sender=slow)
     try:
-        result = await asyncio.wait_for(InferenceService(Model(), telemetry=telemetry).ProcessConsolidationWindow(
-            ProcessConsolidationWindowRequest(job_ref="job", window_text="source"), None,
+        result = await asyncio.wait_for(InferenceService(Model(), telemetry=telemetry).ProcessConsolidationWindowQualified(
+            qualified_request(ProcessConsolidationWindowRequest(job_ref="job", window_text="source")), None,
         ), timeout=0.05)
         assert result.tagged_text == ""
         started = time.monotonic()
@@ -109,7 +110,7 @@ async def test_export_backlog_is_bounded_and_drops_do_not_fail_rpc(caplog):
     service = InferenceService(Model(), telemetry=telemetry)
     try:
         results = await asyncio.wait_for(asyncio.gather(*[
-            service.ProcessConsolidationWindow(ProcessConsolidationWindowRequest(job_ref=str(index), window_text="source"), None)
+            service.ProcessConsolidationWindowQualified(qualified_request(ProcessConsolidationWindowRequest(job_ref=str(index), window_text="source")), None)
             for index in range(64)
         ]), timeout=1)
         assert all(result.tagged_text == "" for result in results)

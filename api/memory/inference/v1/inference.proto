@@ -2,10 +2,15 @@ syntax = "proto3";
 
 package memory.inference.v1;
 
+import "processing/v1/processing.proto";
+
 option go_package = "github.com/aig-dev/ChoraMem/gen/memory/inference/v1;inferencev1";
 
 // InferenceWorker is an internal, stateless text-processing boundary.
 service InferenceWorker {
+  // All Core requests use this version-fenced method; never fall back.
+  rpc ProcessConsolidationWindowQualified(ProcessConsolidationWindowQualifiedRequest) returns (ProcessConsolidationWindowQualifiedResponse);
+  // Retained only to fail old callers explicitly; reference Worker refuses it.
   rpc ProcessConsolidationWindow(ProcessConsolidationWindowRequest) returns (TaggedTextResponse);
 }
 
@@ -60,5 +65,15 @@ message EvidenceRecollection {
 // TaggedTextResponse is intentionally shallow so weaker models need not emit JSON.
 // Workers should return an empty no-op rather than exceed 64 KiB.
 message TaggedTextResponse {
+  string tagged_text = 1;
+}
+
+// Trusted metadata stays outside the model-visible request.
+message ProcessConsolidationWindowQualifiedRequest {
+  string tenant_ref = 1;
+  .processing.v1.Snapshot processing = 2;
+  ProcessConsolidationWindowRequest request = 3;
+}
+message ProcessConsolidationWindowQualifiedResponse {
   string tagged_text = 1;
 }

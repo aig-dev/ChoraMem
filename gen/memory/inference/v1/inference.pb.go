@@ -7,6 +7,7 @@
 package inferencev1
 
 import (
+	v1 "github.com/aig-dev/ChoraMem/gen/processing/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -495,11 +496,116 @@ func (x *TaggedTextResponse) GetTaggedText() string {
 	return ""
 }
 
+// Trusted metadata stays outside the model-visible request.
+type ProcessConsolidationWindowQualifiedRequest struct {
+	state         protoimpl.MessageState             `protogen:"open.v1"`
+	TenantRef     string                             `protobuf:"bytes,1,opt,name=tenant_ref,json=tenantRef,proto3" json:"tenant_ref,omitempty"`
+	Processing    *v1.Snapshot                       `protobuf:"bytes,2,opt,name=processing,proto3" json:"processing,omitempty"`
+	Request       *ProcessConsolidationWindowRequest `protobuf:"bytes,3,opt,name=request,proto3" json:"request,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProcessConsolidationWindowQualifiedRequest) Reset() {
+	*x = ProcessConsolidationWindowQualifiedRequest{}
+	mi := &file_memory_inference_v1_inference_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProcessConsolidationWindowQualifiedRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProcessConsolidationWindowQualifiedRequest) ProtoMessage() {}
+
+func (x *ProcessConsolidationWindowQualifiedRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_memory_inference_v1_inference_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProcessConsolidationWindowQualifiedRequest.ProtoReflect.Descriptor instead.
+func (*ProcessConsolidationWindowQualifiedRequest) Descriptor() ([]byte, []int) {
+	return file_memory_inference_v1_inference_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *ProcessConsolidationWindowQualifiedRequest) GetTenantRef() string {
+	if x != nil {
+		return x.TenantRef
+	}
+	return ""
+}
+
+func (x *ProcessConsolidationWindowQualifiedRequest) GetProcessing() *v1.Snapshot {
+	if x != nil {
+		return x.Processing
+	}
+	return nil
+}
+
+func (x *ProcessConsolidationWindowQualifiedRequest) GetRequest() *ProcessConsolidationWindowRequest {
+	if x != nil {
+		return x.Request
+	}
+	return nil
+}
+
+type ProcessConsolidationWindowQualifiedResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TaggedText    string                 `protobuf:"bytes,1,opt,name=tagged_text,json=taggedText,proto3" json:"tagged_text,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProcessConsolidationWindowQualifiedResponse) Reset() {
+	*x = ProcessConsolidationWindowQualifiedResponse{}
+	mi := &file_memory_inference_v1_inference_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProcessConsolidationWindowQualifiedResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProcessConsolidationWindowQualifiedResponse) ProtoMessage() {}
+
+func (x *ProcessConsolidationWindowQualifiedResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_memory_inference_v1_inference_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProcessConsolidationWindowQualifiedResponse.ProtoReflect.Descriptor instead.
+func (*ProcessConsolidationWindowQualifiedResponse) Descriptor() ([]byte, []int) {
+	return file_memory_inference_v1_inference_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *ProcessConsolidationWindowQualifiedResponse) GetTaggedText() string {
+	if x != nil {
+		return x.TaggedText
+	}
+	return ""
+}
+
 var File_memory_inference_v1_inference_proto protoreflect.FileDescriptor
 
 const file_memory_inference_v1_inference_proto_rawDesc = "" +
 	"\n" +
-	"#memory/inference/v1/inference.proto\x12\x13memory.inference.v1\"\xfc\x01\n" +
+	"#memory/inference/v1/inference.proto\x12\x13memory.inference.v1\x1a\x1eprocessing/v1/processing.proto\"\xfc\x01\n" +
 	"!ProcessConsolidationWindowRequest\x12\x17\n" +
 	"\ajob_ref\x18\x01 \x01(\tR\x06jobRef\x12\x1f\n" +
 	"\vwindow_text\x18\x02 \x01(\tR\n" +
@@ -543,8 +649,19 @@ const file_memory_inference_v1_inference_proto_rawDesc = "" +
 	"\x04text\x18\x03 \x01(\tR\x04text\"5\n" +
 	"\x12TaggedTextResponse\x12\x1f\n" +
 	"\vtagged_text\x18\x01 \x01(\tR\n" +
-	"taggedText2\x90\x01\n" +
-	"\x0fInferenceWorker\x12}\n" +
+	"taggedText\"\xd6\x01\n" +
+	"*ProcessConsolidationWindowQualifiedRequest\x12\x1d\n" +
+	"\n" +
+	"tenant_ref\x18\x01 \x01(\tR\ttenantRef\x127\n" +
+	"\n" +
+	"processing\x18\x02 \x01(\v2\x17.processing.v1.SnapshotR\n" +
+	"processing\x12P\n" +
+	"\arequest\x18\x03 \x01(\v26.memory.inference.v1.ProcessConsolidationWindowRequestR\arequest\"N\n" +
+	"+ProcessConsolidationWindowQualifiedResponse\x12\x1f\n" +
+	"\vtagged_text\x18\x01 \x01(\tR\n" +
+	"taggedText2\xbb\x02\n" +
+	"\x0fInferenceWorker\x12\xa8\x01\n" +
+	"#ProcessConsolidationWindowQualified\x12?.memory.inference.v1.ProcessConsolidationWindowQualifiedRequest\x1a@.memory.inference.v1.ProcessConsolidationWindowQualifiedResponse\x12}\n" +
 	"\x1aProcessConsolidationWindow\x126.memory.inference.v1.ProcessConsolidationWindowRequest\x1a'.memory.inference.v1.TaggedTextResponseBAZ?github.com/aig-dev/ChoraMem/gen/memory/inference/v1;inferencev1b\x06proto3"
 
 var (
@@ -559,15 +676,18 @@ func file_memory_inference_v1_inference_proto_rawDescGZIP() []byte {
 	return file_memory_inference_v1_inference_proto_rawDescData
 }
 
-var file_memory_inference_v1_inference_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_memory_inference_v1_inference_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_memory_inference_v1_inference_proto_goTypes = []any{
-	(*ProcessConsolidationWindowRequest)(nil), // 0: memory.inference.v1.ProcessConsolidationWindowRequest
-	(*WindowEvidence)(nil),                    // 1: memory.inference.v1.WindowEvidence
-	(*EvidenceEpisode)(nil),                   // 2: memory.inference.v1.EvidenceEpisode
-	(*EvidenceSource)(nil),                    // 3: memory.inference.v1.EvidenceSource
-	(*EvidenceOutcome)(nil),                   // 4: memory.inference.v1.EvidenceOutcome
-	(*EvidenceRecollection)(nil),              // 5: memory.inference.v1.EvidenceRecollection
-	(*TaggedTextResponse)(nil),                // 6: memory.inference.v1.TaggedTextResponse
+	(*ProcessConsolidationWindowRequest)(nil),           // 0: memory.inference.v1.ProcessConsolidationWindowRequest
+	(*WindowEvidence)(nil),                              // 1: memory.inference.v1.WindowEvidence
+	(*EvidenceEpisode)(nil),                             // 2: memory.inference.v1.EvidenceEpisode
+	(*EvidenceSource)(nil),                              // 3: memory.inference.v1.EvidenceSource
+	(*EvidenceOutcome)(nil),                             // 4: memory.inference.v1.EvidenceOutcome
+	(*EvidenceRecollection)(nil),                        // 5: memory.inference.v1.EvidenceRecollection
+	(*TaggedTextResponse)(nil),                          // 6: memory.inference.v1.TaggedTextResponse
+	(*ProcessConsolidationWindowQualifiedRequest)(nil),  // 7: memory.inference.v1.ProcessConsolidationWindowQualifiedRequest
+	(*ProcessConsolidationWindowQualifiedResponse)(nil), // 8: memory.inference.v1.ProcessConsolidationWindowQualifiedResponse
+	(*v1.Snapshot)(nil),                                 // 9: processing.v1.Snapshot
 }
 var file_memory_inference_v1_inference_proto_depIdxs = []int32{
 	1, // 0: memory.inference.v1.ProcessConsolidationWindowRequest.evidence:type_name -> memory.inference.v1.WindowEvidence
@@ -575,13 +695,17 @@ var file_memory_inference_v1_inference_proto_depIdxs = []int32{
 	4, // 2: memory.inference.v1.WindowEvidence.outcomes:type_name -> memory.inference.v1.EvidenceOutcome
 	5, // 3: memory.inference.v1.WindowEvidence.recollections:type_name -> memory.inference.v1.EvidenceRecollection
 	3, // 4: memory.inference.v1.EvidenceEpisode.sources:type_name -> memory.inference.v1.EvidenceSource
-	0, // 5: memory.inference.v1.InferenceWorker.ProcessConsolidationWindow:input_type -> memory.inference.v1.ProcessConsolidationWindowRequest
-	6, // 6: memory.inference.v1.InferenceWorker.ProcessConsolidationWindow:output_type -> memory.inference.v1.TaggedTextResponse
-	6, // [6:7] is the sub-list for method output_type
-	5, // [5:6] is the sub-list for method input_type
-	5, // [5:5] is the sub-list for extension type_name
-	5, // [5:5] is the sub-list for extension extendee
-	0, // [0:5] is the sub-list for field type_name
+	9, // 5: memory.inference.v1.ProcessConsolidationWindowQualifiedRequest.processing:type_name -> processing.v1.Snapshot
+	0, // 6: memory.inference.v1.ProcessConsolidationWindowQualifiedRequest.request:type_name -> memory.inference.v1.ProcessConsolidationWindowRequest
+	7, // 7: memory.inference.v1.InferenceWorker.ProcessConsolidationWindowQualified:input_type -> memory.inference.v1.ProcessConsolidationWindowQualifiedRequest
+	0, // 8: memory.inference.v1.InferenceWorker.ProcessConsolidationWindow:input_type -> memory.inference.v1.ProcessConsolidationWindowRequest
+	8, // 9: memory.inference.v1.InferenceWorker.ProcessConsolidationWindowQualified:output_type -> memory.inference.v1.ProcessConsolidationWindowQualifiedResponse
+	6, // 10: memory.inference.v1.InferenceWorker.ProcessConsolidationWindow:output_type -> memory.inference.v1.TaggedTextResponse
+	9, // [9:11] is the sub-list for method output_type
+	7, // [7:9] is the sub-list for method input_type
+	7, // [7:7] is the sub-list for extension type_name
+	7, // [7:7] is the sub-list for extension extendee
+	0, // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_memory_inference_v1_inference_proto_init() }
@@ -595,7 +719,7 @@ func file_memory_inference_v1_inference_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_memory_inference_v1_inference_proto_rawDesc), len(file_memory_inference_v1_inference_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   7,
+			NumMessages:   9,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

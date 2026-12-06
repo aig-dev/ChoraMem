@@ -9,8 +9,11 @@ import (
 
 	inferencev1 "github.com/aig-dev/ChoraMem/gen/memory/inference/v1"
 	"github.com/aig-dev/ChoraMem/internal/core/consolidation"
+	"github.com/aig-dev/ChoraMem/processing"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/status"
 )
 
 func TestPythonWorkerProcessContract(t *testing.T) {
@@ -32,7 +35,7 @@ func TestPythonWorkerProcessContract(t *testing.T) {
 	defer cancel()
 	taggedText, err := New(inferencev1.NewInferenceWorkerClient(connection)).ProcessConsolidationWindow(
 		ctx,
-		consolidation.WorkerRequest{
+		consolidation.WorkerRequest{TenantRef: "owner",
 			JobRef:            "job-python-smoke",
 			WindowText:        "EPISODE episode-python-one\nSITUATION\n验证跨进程协议",
 			AllowedTargetRefs: []string{"NEW_RECOLLECTION"},
@@ -62,7 +65,7 @@ func TestPythonWorkerSourceMaterialContract(t *testing.T) {
 
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	taggedText, err := New(inferencev1.NewInferenceWorkerClient(connection)).ProcessConsolidationWindow(ctx, consolidation.WorkerRequest{
+	taggedText, err := New(inferencev1.NewInferenceWorkerClient(connection)).ProcessConsolidationWindow(ctx, consolidation.WorkerRequest{TenantRef: "owner",
 		JobRef: "job-python-source-material", WindowText: "legacy window remains unchanged",
 		AllowedTargetRefs: []string{consolidation.TargetNewRecollection},
 		AllowedBasisRefs:  []string{"episode-python-current", "episode-python-related", "episode-python-anchor"},
@@ -98,5 +101,32 @@ func TestPythonWorkerSourceMaterialContract(t *testing.T) {
 	}}
 	if !reflect.DeepEqual(changes, want) {
 		t.Fatalf("parsed source-bound change = %#v; want %#v (raw %q)", changes, want, taggedText)
+	}
+}
+
+func TestPythonWorkerQualifiedContract(t *testing.T) {
+	address := os.Getenv("MEMORY_TEST_INFERENCE_GRPC_ADDR")
+	if address == "" {
+		t.Skip("MEMORY_TEST_INFERENCE_GRPC_ADDR is not set")
+	}
+	connection, err := grpc.NewClient(address, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer connection.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	client := inferencev1.NewInferenceWorkerClient(connection)
+	request := consolidation.WorkerRequest{TenantRef: "owner", Processing: &processing.Snapshot{RequesterRef: "owner", Grants: []processing.Grant{{ControllerRef: "owner", Generation: 1}}, Sources: []processing.Source{{ControllerRef: "owner", SourceRef: "source"}}}, JobRef: "job-python-smoke", WindowText: "EPISODE episode-python-one\nSITUATION\n验证跨进程协议", AllowedTargetRefs: []string{"NEW_RECOLLECTION"}, AllowedBasisRefs: []string{"episode-python-one", "episode-python-two"}}
+	got, err := New(client).ProcessConsolidationWindow(ctx, request)
+	if err != nil || got == "" {
+		t.Fatalf("qualified Python Worker: %q %v", got, err)
+	}
+	request.Processing.Grants[0].Generation = 2
+	if _, err = New(client).ProcessConsolidationWindow(ctx, request); status.Code(err) != codes.FailedPrecondition {
+		t.Fatalf("stale Python Worker request: %v", err)
+	}
+	if _, err = client.ProcessConsolidationWindow(ctx, &inferencev1.ProcessConsolidationWindowRequest{}); status.Code(err) != codes.Unimplemented {
+		t.Fatalf("legacy Python Worker request: %v", err)
 	}
 }

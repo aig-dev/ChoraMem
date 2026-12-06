@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import grpc
 from collections.abc import Iterable
 
 from .disposition_materials import (
@@ -8,6 +9,7 @@ from .disposition_materials import (
     disposition_formation_material,
 )
 from .model import TextModel
+from .processing import ProcessingChecker, ProcessingDenied, ProcessingUnavailable, check_current_attempt, processing_scope
 from .telemetry import LangfuseTelemetry, record_diagnostic
 from .source_materials import RecollectionMaterial, recollection_materials
 from .v1 import inference_pb2, inference_pb2_grpc
@@ -220,25 +222,40 @@ class InferenceService(inference_pb2_grpc.InferenceWorkerServicer):
         *,
         max_model_input_bytes: int = DEFAULT_MAX_MODEL_INPUT_BYTES,
         telemetry: LangfuseTelemetry | None = None,
+        checker: ProcessingChecker | None = None,
     ) -> None:
         if max_model_input_bytes <= 0:
             raise ValueError("max_model_input_bytes must be positive")
         self._model = model
+        self._checker = checker
         self._max_model_input_bytes = max_model_input_bytes
         self._telemetry = telemetry
 
-    async def ProcessConsolidationWindow(
-        self,
-        request: inference_pb2.ProcessConsolidationWindowRequest,
-        context: object,
-    ) -> inference_pb2.TaggedTextResponse:
-        del context
-        if self._telemetry is None:
-            return await self._process_window(request)
-        async with self._telemetry.window(request) as window:
-            result = await self._process_window(request)
-            window.result_bytes = len(result.tagged_text.encode("utf-8"))
-            return result
+    async def ProcessConsolidationWindow(self, request, context):
+        if context is not None:
+            await context.abort(grpc.StatusCode.UNIMPLEMENTED, "use qualified Worker RPC")
+        raise ProcessingDenied()
+
+    async def ProcessConsolidationWindowQualified(self, request, context):
+        try:
+            if not request.HasField("request"):
+                raise ProcessingDenied()
+            snapshot=request.processing if request.HasField("processing") else None
+            with processing_scope(request.tenant_ref, snapshot, self._checker):
+                if self._checker is None:
+                    raise ProcessingUnavailable()
+                if self._telemetry is None:
+                    result=await self._process_window(request.request)
+                else:
+                    async with self._telemetry.window(request.request) as window:
+                        result=await self._process_window(request.request)
+                        window.result_bytes=len(result.tagged_text.encode("utf-8"))
+                return inference_pb2.ProcessConsolidationWindowQualifiedResponse(tagged_text=result.tagged_text)
+        except (ProcessingDenied, ProcessingUnavailable) as error:
+            if context is not None:
+                code=grpc.StatusCode.FAILED_PRECONDITION if isinstance(error,ProcessingDenied) else grpc.StatusCode.UNAVAILABLE
+                await context.abort(code, str(error))
+            raise
 
     async def _process_window(self, request):
         model_input = build_model_input(
@@ -333,12 +350,15 @@ class InferenceService(inference_pb2_grpc.InferenceWorkerServicer):
         return inference_pb2.TaggedTextResponse(tagged_text=tagged_text)
 
     async def _complete(self, model_input: str, lane: str) -> str:
+        await check_current_attempt()
         _diagnostic(lane, "requested")
         try:
             if self._telemetry is None:
                 response = await self._model.complete(model_input)
             else:
                 response = await self._telemetry.complete(self._model, model_input, lane)
+        except (ProcessingDenied, ProcessingUnavailable):
+            raise
         except Exception:
             _diagnostic(lane, "model_failure")
             # gRPC logs unexpected exceptions with their messages/tracebacks.

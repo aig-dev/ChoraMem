@@ -35,6 +35,11 @@ class InferenceWorkerStub(object):
         Args:
             channel: A grpc.Channel.
         """
+        self.ProcessConsolidationWindowQualified = channel.unary_unary(
+                '/memory.inference.v1.InferenceWorker/ProcessConsolidationWindowQualified',
+                request_serializer=memory__core__worker_dot_v1_dot_inference__pb2.ProcessConsolidationWindowQualifiedRequest.SerializeToString,
+                response_deserializer=memory__core__worker_dot_v1_dot_inference__pb2.ProcessConsolidationWindowQualifiedResponse.FromString,
+                _registered_method=True)
         self.ProcessConsolidationWindow = channel.unary_unary(
                 '/memory.inference.v1.InferenceWorker/ProcessConsolidationWindow',
                 request_serializer=memory__core__worker_dot_v1_dot_inference__pb2.ProcessConsolidationWindowRequest.SerializeToString,
@@ -46,8 +51,16 @@ class InferenceWorkerServicer(object):
     """InferenceWorker is an internal, stateless text-processing boundary.
     """
 
+    def ProcessConsolidationWindowQualified(self, request, context):
+        """All Core requests use this version-fenced method; never fall back.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
     def ProcessConsolidationWindow(self, request, context):
-        """Missing associated documentation comment in .proto file."""
+        """Retained only to fail old callers explicitly; reference Worker refuses it.
+        """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
@@ -55,6 +68,11 @@ class InferenceWorkerServicer(object):
 
 def add_InferenceWorkerServicer_to_server(servicer, server):
     rpc_method_handlers = {
+            'ProcessConsolidationWindowQualified': grpc.unary_unary_rpc_method_handler(
+                    servicer.ProcessConsolidationWindowQualified,
+                    request_deserializer=memory__core__worker_dot_v1_dot_inference__pb2.ProcessConsolidationWindowQualifiedRequest.FromString,
+                    response_serializer=memory__core__worker_dot_v1_dot_inference__pb2.ProcessConsolidationWindowQualifiedResponse.SerializeToString,
+            ),
             'ProcessConsolidationWindow': grpc.unary_unary_rpc_method_handler(
                     servicer.ProcessConsolidationWindow,
                     request_deserializer=memory__core__worker_dot_v1_dot_inference__pb2.ProcessConsolidationWindowRequest.FromString,
@@ -71,6 +89,33 @@ def add_InferenceWorkerServicer_to_server(servicer, server):
 class InferenceWorker(object):
     """InferenceWorker is an internal, stateless text-processing boundary.
     """
+
+    @staticmethod
+    def ProcessConsolidationWindowQualified(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/memory.inference.v1.InferenceWorker/ProcessConsolidationWindowQualified',
+            memory__core__worker_dot_v1_dot_inference__pb2.ProcessConsolidationWindowQualifiedRequest.SerializeToString,
+            memory__core__worker_dot_v1_dot_inference__pb2.ProcessConsolidationWindowQualifiedResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
 
     @staticmethod
     def ProcessConsolidationWindow(request,

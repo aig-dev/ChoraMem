@@ -19,7 +19,8 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	InferenceWorker_ProcessConsolidationWindow_FullMethodName = "/memory.inference.v1.InferenceWorker/ProcessConsolidationWindow"
+	InferenceWorker_ProcessConsolidationWindowQualified_FullMethodName = "/memory.inference.v1.InferenceWorker/ProcessConsolidationWindowQualified"
+	InferenceWorker_ProcessConsolidationWindow_FullMethodName          = "/memory.inference.v1.InferenceWorker/ProcessConsolidationWindow"
 )
 
 // InferenceWorkerClient is the client API for InferenceWorker service.
@@ -28,6 +29,9 @@ const (
 //
 // InferenceWorker is an internal, stateless text-processing boundary.
 type InferenceWorkerClient interface {
+	// All Core requests use this version-fenced method; never fall back.
+	ProcessConsolidationWindowQualified(ctx context.Context, in *ProcessConsolidationWindowQualifiedRequest, opts ...grpc.CallOption) (*ProcessConsolidationWindowQualifiedResponse, error)
+	// Retained only to fail old callers explicitly; reference Worker refuses it.
 	ProcessConsolidationWindow(ctx context.Context, in *ProcessConsolidationWindowRequest, opts ...grpc.CallOption) (*TaggedTextResponse, error)
 }
 
@@ -37,6 +41,16 @@ type inferenceWorkerClient struct {
 
 func NewInferenceWorkerClient(cc grpc.ClientConnInterface) InferenceWorkerClient {
 	return &inferenceWorkerClient{cc}
+}
+
+func (c *inferenceWorkerClient) ProcessConsolidationWindowQualified(ctx context.Context, in *ProcessConsolidationWindowQualifiedRequest, opts ...grpc.CallOption) (*ProcessConsolidationWindowQualifiedResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ProcessConsolidationWindowQualifiedResponse)
+	err := c.cc.Invoke(ctx, InferenceWorker_ProcessConsolidationWindowQualified_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (c *inferenceWorkerClient) ProcessConsolidationWindow(ctx context.Context, in *ProcessConsolidationWindowRequest, opts ...grpc.CallOption) (*TaggedTextResponse, error) {
@@ -55,6 +69,9 @@ func (c *inferenceWorkerClient) ProcessConsolidationWindow(ctx context.Context, 
 //
 // InferenceWorker is an internal, stateless text-processing boundary.
 type InferenceWorkerServer interface {
+	// All Core requests use this version-fenced method; never fall back.
+	ProcessConsolidationWindowQualified(context.Context, *ProcessConsolidationWindowQualifiedRequest) (*ProcessConsolidationWindowQualifiedResponse, error)
+	// Retained only to fail old callers explicitly; reference Worker refuses it.
 	ProcessConsolidationWindow(context.Context, *ProcessConsolidationWindowRequest) (*TaggedTextResponse, error)
 	mustEmbedUnimplementedInferenceWorkerServer()
 }
@@ -66,6 +83,9 @@ type InferenceWorkerServer interface {
 // pointer dereference when methods are called.
 type UnimplementedInferenceWorkerServer struct{}
 
+func (UnimplementedInferenceWorkerServer) ProcessConsolidationWindowQualified(context.Context, *ProcessConsolidationWindowQualifiedRequest) (*ProcessConsolidationWindowQualifiedResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ProcessConsolidationWindowQualified not implemented")
+}
 func (UnimplementedInferenceWorkerServer) ProcessConsolidationWindow(context.Context, *ProcessConsolidationWindowRequest) (*TaggedTextResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ProcessConsolidationWindow not implemented")
 }
@@ -88,6 +108,24 @@ func RegisterInferenceWorkerServer(s grpc.ServiceRegistrar, srv InferenceWorkerS
 		t.testEmbeddedByValue()
 	}
 	s.RegisterService(&InferenceWorker_ServiceDesc, srv)
+}
+
+func _InferenceWorker_ProcessConsolidationWindowQualified_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ProcessConsolidationWindowQualifiedRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(InferenceWorkerServer).ProcessConsolidationWindowQualified(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: InferenceWorker_ProcessConsolidationWindowQualified_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(InferenceWorkerServer).ProcessConsolidationWindowQualified(ctx, req.(*ProcessConsolidationWindowQualifiedRequest))
+	}
+	return interceptor(ctx, in, info, handler)
 }
 
 func _InferenceWorker_ProcessConsolidationWindow_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
@@ -115,6 +153,10 @@ var InferenceWorker_ServiceDesc = grpc.ServiceDesc{
 	ServiceName: "memory.inference.v1.InferenceWorker",
 	HandlerType: (*InferenceWorkerServer)(nil),
 	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "ProcessConsolidationWindowQualified",
+			Handler:    _InferenceWorker_ProcessConsolidationWindowQualified_Handler,
+		},
 		{
 			MethodName: "ProcessConsolidationWindow",
 			Handler:    _InferenceWorker_ProcessConsolidationWindow_Handler,

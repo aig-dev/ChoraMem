@@ -6,10 +6,11 @@ import logging
 import grpc
 import pytest
 
+from qualified_fixture import InferenceService, qualified_request
+
 from memory_core_worker.model import OpenAIResponsesTextModel
 from memory_core_worker.service import (
     MAX_TAGGED_TEXT_BYTES,
-    InferenceService,
     build_model_input,
 )
 from memory_core_worker.v1 import inference_pb2, inference_pb2_grpc
@@ -49,7 +50,7 @@ async def test_focused_call_checks_matching_primary_text_without_borrowing_autho
     )
     revised = "When overwhelmed, ask which consequence matters and wait for the answer."
     model = SequenceTextModel([primary, revised, "NO_CHANGE"])
-    result = await InferenceService(model).ProcessConsolidationWindow(request, None)
+    result = await InferenceService(model).ProcessConsolidationWindowQualified(qualified_request(request), None)
     focused = model.calls[1]
     assert "> " + proposed in focused
     assert "Which deadline has the biggest consequence?" in focused
@@ -95,7 +96,7 @@ async def test_primary_text_cannot_bias_another_group_or_smuggle_refs(corruption
     else:
         primary = primary.replace(proposed, proposed + " source-current-user")
     model = SequenceTextModel([primary, "NO_CHANGE", "NO_CHANGE"])
-    await InferenceService(model).ProcessConsolidationWindow(request, None)
+    await InferenceService(model).ProcessConsolidationWindowQualified(qualified_request(request), None)
     assert proposed not in model.calls[1]
     assert "Which deadline has the biggest consequence?" in model.calls[1]
     assert "That one question helped." in model.calls[1]
@@ -112,7 +113,7 @@ async def test_primary_episode_membership_is_enough_for_untrusted_text_only(outc
         + "\nBASIS\nepisode-current\nepisode-related" + outcome_refs
     )
     model = SequenceTextModel([primary, proposed, "NO_CHANGE"])
-    result = await InferenceService(model).ProcessConsolidationWindow(request, None)
+    result = await InferenceService(model).ProcessConsolidationWindowQualified(qualified_request(request), None)
     assert "> " + proposed in model.calls[1]
     assert "That one question helped." in model.calls[1]
     assert "That narrowed the noise immediately." in model.calls[1]
@@ -142,7 +143,7 @@ async def test_optional_primary_text_never_evicts_complete_formation_evidence():
         + "x" * 4096 + "\nBASIS\nepisode-current\nepisode-related\noutcome-current\noutcome-related"
     )
     model = SequenceTextModel([primary, "Ask which consequence matters before planning.", "NO_CHANGE"])
-    result = await InferenceService(model, max_model_input_bytes=cap).ProcessConsolidationWindow(request, None)
+    result = await InferenceService(model, max_model_input_bytes=cap).ProcessConsolidationWindowQualified(qualified_request(request), None)
     assert model.calls[1] == evidence_input
     assert "Ask which consequence matters" in result.tagged_text
     assert all(len(value.encode("utf-8")) <= cap for value in model.calls)
@@ -163,10 +164,10 @@ async def test_recorded_episode_can_use_new_outcome_but_cannot_reenact_twice():
         allowed_basis_refs=["episode-old", "outcome-new"],
     )
     model = SequenceTextModel([reenact, "NO_CHANGE"])
-    result = await InferenceService(model).ProcessConsolidationWindow(request, None)
+    result = await InferenceService(model).ProcessConsolidationWindowQualified(qualified_request(request), None)
     assert result.tagged_text == ""
     model = SequenceTextModel([inhibit])
-    result = await InferenceService(model).ProcessConsolidationWindow(request, None)
+    result = await InferenceService(model).ProcessConsolidationWindowQualified(qualified_request(request), None)
     assert result.tagged_text == inhibit
 
 
@@ -179,9 +180,9 @@ async def test_recorded_episode_hint_stays_inside_its_exact_target():
         "FEEDBACK_EPISODE episode-current"
     )
     reenact = "TARGET\nseed-current@1\nAPPLICATION\nRELATION\nCHANGE\nREENACT\nBASIS\nepisode-current"
-    result = await InferenceService(SequenceTextModel([reenact])).ProcessConsolidationWindow(
-        inference_pb2.ProcessConsolidationWindowRequest(window_text=window,
-            allowed_target_refs=["seed-current@1"], allowed_basis_refs=["episode-current"]), None,
+    result = await InferenceService(SequenceTextModel([reenact])).ProcessConsolidationWindowQualified(
+        qualified_request(inference_pb2.ProcessConsolidationWindowRequest(window_text=window,
+            allowed_target_refs=["seed-current@1"], allowed_basis_refs=["episode-current"])), None,
     )
     assert result.tagged_text == reenact
 
@@ -196,7 +197,7 @@ async def test_recovery_reaches_existing_direct_adapt_after_primary_no_change(al
         window += "\nELIGIBLE_DISPOSITION seed-current@1\nAPPLICATION RELATION\nTEXT 先给一个区分原因的测试。\nFEEDBACK_EPISODE episode-feedback"
     request = inference_pb2.ProcessConsolidationWindowRequest(window_text=window, allowed_target_refs=["seed-current@1"], allowed_basis_refs=["episode-direct", "episode-feedback"])
     model = SequenceTextModel(["NO_CHANGE", adapted])
-    response = await InferenceService(model).ProcessConsolidationWindow(request, None)
+    response = await InferenceService(model).ProcessConsolidationWindowQualified(qualified_request(request), None)
     assert response.tagged_text == adapted
     assert len(model.calls) == 2
 
@@ -208,7 +209,7 @@ async def test_direct_recovery_cannot_borrow_or_synthesize_authority(basis):
     window = "ELIGIBLE_ADAPTATION seed-current@1\nAPPLICATION RELATION\nTEXT Give a test first.\nDIRECT_EPISODE episode-direct\nELIGIBLE_ADAPTATION seed-other@1\nAPPLICATION RELATION\nTEXT Other tendency.\nDIRECT_EPISODE episode-other\nELIGIBLE_DISPOSITION seed-current@1\nAPPLICATION RELATION\nTEXT Give a test first.\nFEEDBACK_EPISODE episode-feedback\nFEEDBACK_OUTCOME outcome-feedback\nOUTCOME_EPISODE episode-feedback"
     bad = "TARGET\nseed-current@1\nAPPLICATION\nRELATION\nCHANGE\nADAPT\nAsk what was tried first.\nBASIS\n" + basis
     model = SequenceTextModel(["NO_CHANGE", bad])
-    response = await InferenceService(model).ProcessConsolidationWindow(inference_pb2.ProcessConsolidationWindowRequest(window_text=window, allowed_target_refs=["seed-current@1", "seed-other@1"], allowed_basis_refs=["episode-direct", "episode-other", "episode-feedback", "outcome-feedback"]), None)
+    response = await InferenceService(model).ProcessConsolidationWindowQualified(qualified_request(inference_pb2.ProcessConsolidationWindowRequest(window_text=window, allowed_target_refs=["seed-current@1", "seed-other@1"], allowed_basis_refs=["episode-direct", "episode-other", "episode-feedback", "outcome-feedback"])), None)
     assert response.tagged_text == ""
 
 
@@ -216,7 +217,7 @@ async def test_direct_recovery_cannot_borrow_or_synthesize_authority(basis):
 async def test_direct_recovery_does_not_offer_a_new_adapt_target():
     model = SequenceTextModel(["NO_CHANGE"])
     request = inference_pb2.ProcessConsolidationWindowRequest(window_text="ELIGIBLE_ADAPTATION NEW_DISPOSITION\nAPPLICATION RELATION\nDIRECT_EPISODE episode-current", allowed_target_refs=["NEW_DISPOSITION"], allowed_basis_refs=["episode-current"])
-    response = await InferenceService(model).ProcessConsolidationWindow(request, None)
+    response = await InferenceService(model).ProcessConsolidationWindowQualified(qualified_request(request), None)
     assert response.tagged_text == ""
     assert len(model.calls) == 1
 
@@ -364,8 +365,8 @@ def _paired_formation_request() -> inference_pb2.ProcessConsolidationWindowReque
 async def test_typed_window_uses_plain_text_recollection_fallback_after_primary_noop() -> None:
     model = SequenceTextModel(["NO_CHANGE", "用户长期生活在上海，并喜欢周末徒步。"])
 
-    response = await InferenceService(model).ProcessConsolidationWindow(
-        _typed_recollection_request(), None
+    response = await InferenceService(model).ProcessConsolidationWindowQualified(
+        qualified_request(_typed_recollection_request()), None
     )
 
     assert response.tagged_text == (
@@ -391,8 +392,8 @@ async def test_typed_window_uses_plain_text_recollection_fallback_after_primary_
 async def test_worker_keeps_indirect_response_patterns_out_of_recollection() -> None:
     model = SequenceTextModel(["NO_CHANGE", "NO_MEMORY"])
 
-    await InferenceService(model).ProcessConsolidationWindow(
-        _typed_recollection_request(), None
+    await InferenceService(model).ProcessConsolidationWindowQualified(
+        qualified_request(_typed_recollection_request()), None
     )
 
     assert "event-level report that a technique helped stays Episode evidence" in model.calls[0]
@@ -416,8 +417,8 @@ async def test_worker_keeps_indirect_response_patterns_out_of_recollection() -> 
 async def test_worker_prompt_freezes_unambiguous_feedback_basis_contract() -> None:
     model = SequenceTextModel(["NO_CHANGE", "NO_MEMORY"])
 
-    await InferenceService(model).ProcessConsolidationWindow(
-        _typed_recollection_request(), None
+    await InferenceService(model).ProcessConsolidationWindowQualified(
+        qualified_request(_typed_recollection_request()), None
     )
 
     prompt = model.calls[0]
@@ -462,7 +463,7 @@ async def test_worker_rechecks_eligible_feedback_when_general_pass_omits_it() ->
         allowed_basis_refs=["episode-feedback", "episode-anchor"],
     )
 
-    response = await InferenceService(model).ProcessConsolidationWindow(request, None)
+    response = await InferenceService(model).ProcessConsolidationWindowQualified(qualified_request(request), None)
 
     assert response.tagged_text == reenact
     assert len(model.calls) == 2
@@ -490,7 +491,7 @@ async def test_worker_does_not_recheck_feedback_already_emitted() -> None:
         allowed_basis_refs=["episode-feedback"],
     )
 
-    response = await InferenceService(model).ProcessConsolidationWindow(request, None)
+    response = await InferenceService(model).ProcessConsolidationWindowQualified(qualified_request(request), None)
 
     assert response.tagged_text == reenact
     assert len(model.calls) == 1
@@ -523,7 +524,7 @@ async def test_worker_normalizes_primary_feedback_to_core_offered_causal_pair() 
         ],
     )
 
-    response = await InferenceService(model).ProcessConsolidationWindow(request, None)
+    response = await InferenceService(model).ProcessConsolidationWindowQualified(qualified_request(request), None)
 
     assert response.tagged_text == (
         "TARGET\nseed-feedback@1\nAPPLICATION\nRELATION\nCHANGE\nTEXT\n"
@@ -554,7 +555,7 @@ async def test_worker_rechecks_feedback_when_primary_feedback_block_is_malformed
         allowed_basis_refs=["episode-feedback"],
     )
 
-    response = await InferenceService(model).ProcessConsolidationWindow(request, None)
+    response = await InferenceService(model).ProcessConsolidationWindowQualified(qualified_request(request), None)
 
     assert response.tagged_text == reenact
     assert len(model.calls) == 2
@@ -603,7 +604,7 @@ async def test_feedback_recovery_binds_only_causally_qualified_basis(
         ],
     )
 
-    response = await InferenceService(model).ProcessConsolidationWindow(request, None)
+    response = await InferenceService(model).ProcessConsolidationWindowQualified(qualified_request(request), None)
 
     assert response.tagged_text == (
         "TARGET\nseed-feedback@1\nAPPLICATION\nRELATION\nCHANGE\n"
@@ -618,8 +619,8 @@ async def test_plain_text_recollection_fallback_binds_each_meaning_separately() 
         "用户长期生活在上海。\n用户喜欢周末徒步。",
     ])
 
-    response = await InferenceService(model).ProcessConsolidationWindow(
-        _typed_recollection_request(), None
+    response = await InferenceService(model).ProcessConsolidationWindowQualified(
+        qualified_request(_typed_recollection_request()), None
     )
 
     assert response.tagged_text == (
@@ -637,8 +638,8 @@ async def test_plain_text_recollection_fallback_deduplicates_exact_lines() -> No
         "用户喜欢周末徒步。\n用户喜欢周末徒步。",
     ])
 
-    response = await InferenceService(model).ProcessConsolidationWindow(
-        _typed_recollection_request(), None
+    response = await InferenceService(model).ProcessConsolidationWindowQualified(
+        qualified_request(_typed_recollection_request()), None
     )
 
     assert response.tagged_text.count("TARGET\nNEW_RECOLLECTION") == 1
@@ -652,8 +653,8 @@ async def test_plain_text_recollection_fallback_does_not_drop_seventh_window_mea
         "\n".join(f"稳定记忆 {index}" for index in range(7)),
     ])
 
-    response = await InferenceService(model).ProcessConsolidationWindow(
-        _typed_recollection_request(), None
+    response = await InferenceService(model).ProcessConsolidationWindowQualified(
+        qualified_request(_typed_recollection_request()), None
     )
 
     assert response.tagged_text.count("TARGET\nNEW_RECOLLECTION") == 7
@@ -670,8 +671,8 @@ async def test_recollection_fallback_preserves_primary_disposition_change() -> N
     )
     model = SequenceTextModel([disposition, "用户长期生活在上海。"])
 
-    response = await InferenceService(model).ProcessConsolidationWindow(
-        _typed_recollection_request(), None
+    response = await InferenceService(model).ProcessConsolidationWindowQualified(
+        qualified_request(_typed_recollection_request()), None
     )
 
     assert response.tagged_text == disposition + (
@@ -691,8 +692,8 @@ async def test_paired_formation_and_recollection_share_one_worker_response() -> 
         ]
     )
 
-    response = await InferenceService(model).ProcessConsolidationWindow(
-        _paired_formation_request(), None
+    response = await InferenceService(model).ProcessConsolidationWindowQualified(
+        qualified_request(_paired_formation_request()), None
     )
 
     assert response.tagged_text == (
@@ -722,7 +723,7 @@ async def test_unused_direct_offer_does_not_disable_paired_formation() -> None:
         ]
     )
 
-    response = await InferenceService(model).ProcessConsolidationWindow(request, None)
+    response = await InferenceService(model).ProcessConsolidationWindowQualified(qualified_request(request), None)
 
     assert response.tagged_text == (
         "TARGET\nNEW_DISPOSITION\nAPPLICATION\nRELATION\nCHANGE\nTEXT\n"
@@ -756,7 +757,7 @@ async def test_paired_formation_replaces_only_primary_inferred_new_seed() -> Non
         ]
     )
 
-    response = await InferenceService(model).ProcessConsolidationWindow(request, None)
+    response = await InferenceService(model).ProcessConsolidationWindowQualified(qualified_request(request), None)
 
     assert "The Agent always asks questions." not in response.tagged_text
     assert "TARGET\nrecollection-existing@1" in response.tagged_text
@@ -774,8 +775,8 @@ async def test_paired_no_change_blocks_primary_overgeneralization_only() -> None
     )
     model = SequenceTextModel([primary, "NO_CHANGE", "NO_MEMORY"])
 
-    response = await InferenceService(model).ProcessConsolidationWindow(
-        _paired_formation_request(), None
+    response = await InferenceService(model).ProcessConsolidationWindowQualified(
+        qualified_request(_paired_formation_request()), None
     )
 
     assert response.tagged_text == ""
@@ -787,7 +788,7 @@ async def test_control_only_formation_is_rejected_at_rpc_boundary_without_produc
     model = SequenceTextModel(["NO_CHANGE", ": NO_CHANGE。NO_CHANGE", "NO_MEMORY"])
     with caplog.at_level(logging.INFO, logger="memory_core_worker.service"):
         with pytest.raises(ValueError, match="control-only"):
-            await InferenceService(model).ProcessConsolidationWindow(_paired_formation_request(), None)
+            await InferenceService(model).ProcessConsolidationWindowQualified(qualified_request(_paired_formation_request()), None)
     assert "lane=formation status=rejected_format" in caplog.text
     assert "lane=formation status=produced" not in caplog.text
     assert ": NO_CHANGE。NO_CHANGE" not in caplog.text
@@ -806,7 +807,7 @@ async def test_anchor_without_complete_history_blocks_primary_broad_formation() 
     )
     model = SequenceTextModel([primary])
 
-    response = await InferenceService(model).ProcessConsolidationWindow(request, None)
+    response = await InferenceService(model).ProcessConsolidationWindowQualified(qualified_request(request), None)
 
     assert response.tagged_text == ""
     assert len(model.calls) == 1
@@ -832,7 +833,7 @@ async def test_new_direct_adaptation_does_not_bypass_paired_formation() -> None:
         ]
     )
 
-    response = await InferenceService(model).ProcessConsolidationWindow(request, None)
+    response = await InferenceService(model).ProcessConsolidationWindowQualified(qualified_request(request), None)
 
     assert response.tagged_text == (
         "TARGET\nNEW_DISPOSITION\nAPPLICATION\nRELATION\nCHANGE\nTEXT\n"
@@ -861,7 +862,7 @@ async def test_single_episode_new_direct_adaptation_is_a_noop() -> None:
         allowed_basis_refs=["episode-current"],
     )
 
-    response = await InferenceService(model).ProcessConsolidationWindow(request, None)
+    response = await InferenceService(model).ProcessConsolidationWindowQualified(qualified_request(request), None)
 
     assert response.tagged_text == ""
     assert len(model.calls) == 1
@@ -874,7 +875,7 @@ async def test_primary_recollection_keeps_residual_fact_and_filters_exact_duplic
         "用户长期生活在上海。\nBASIS\nepisode-current"
     )
     model = SequenceTextModel([primary, "用户长期生活在上海。\n用户喜欢周末徒步。"])
-    response = await InferenceService(model).ProcessConsolidationWindow(_typed_recollection_request(), None)
+    response = await InferenceService(model).ProcessConsolidationWindowQualified(qualified_request(_typed_recollection_request()), None)
     assert response.tagged_text.startswith(primary + "\n")
     assert response.tagged_text.count("用户长期生活在上海。") == 1
     assert response.tagged_text.count("用户喜欢周末徒步。") == 1
@@ -891,7 +892,7 @@ async def test_primary_existing_revision_replaces_old_coverage_and_keeps_residua
     request = _typed_recollection_request()
     request.evidence.episodes[0].sources[0].text = "我现在长期住在北京，也喜欢周末徒步。"
     model = SequenceTextModel([primary, "用户现在长期住在北京。\n用户喜欢周末徒步。"])
-    response = await InferenceService(model).ProcessConsolidationWindow(request, None)
+    response = await InferenceService(model).ProcessConsolidationWindowQualified(qualified_request(request), None)
     assert response.tagged_text.startswith(primary + "\n")
     assert response.tagged_text.count("用户现在长期住在北京。") == 1
     assert "用户喜欢周末徒步。" in response.tagged_text
@@ -905,7 +906,7 @@ async def test_primary_existing_revision_replaces_old_coverage_and_keeps_residua
 async def test_primary_keep_does_not_suppress_an_independent_current_fact() -> None:
     primary = "TARGET\nrecollection-existing@1\nAPPLICATION\nOTHER\nCHANGE\nKEEP\nBASIS\nepisode-current"
     model = SequenceTextModel([primary, "用户已经长期住在上海。\n用户喜欢周末徒步。"])
-    response = await InferenceService(model).ProcessConsolidationWindow(_typed_recollection_request(), None)
+    response = await InferenceService(model).ProcessConsolidationWindowQualified(qualified_request(_typed_recollection_request()), None)
     assert response.tagged_text.startswith(primary + "\n")
     assert "用户喜欢周末徒步。" in response.tagged_text
     assert "用户已经长期住在上海。" not in response.tagged_text
@@ -916,12 +917,12 @@ async def test_primary_keep_does_not_suppress_an_independent_current_fact() -> N
 async def test_legacy_request_keeps_single_model_call() -> None:
     model = SequenceTextModel(["NO_CHANGE"])
 
-    response = await InferenceService(model).ProcessConsolidationWindow(
-        inference_pb2.ProcessConsolidationWindowRequest(
+    response = await InferenceService(model).ProcessConsolidationWindowQualified(
+        qualified_request(inference_pb2.ProcessConsolidationWindowRequest(
             window_text="legacy",
             allowed_target_refs=["NEW_RECOLLECTION"],
             allowed_basis_refs=["episode-1"],
-        ),
+        )),
         None,
     )
 
@@ -940,8 +941,8 @@ async def test_invalid_or_empty_plain_recollection_cannot_poison_primary_result(
     )
     model = SequenceTextModel([disposition, fallback_body])
 
-    response = await InferenceService(model).ProcessConsolidationWindow(
-        _typed_recollection_request(), None
+    response = await InferenceService(model).ProcessConsolidationWindowQualified(
+        qualified_request(_typed_recollection_request()), None
     )
 
     assert response.tagged_text == disposition
@@ -956,13 +957,13 @@ async def test_service_calls_model_once_and_returns_tagged_text_unchanged() -> N
     model = RecordingTextModel(tagged_text)
     service = InferenceService(model)
 
-    response = await service.ProcessConsolidationWindow(
-        inference_pb2.ProcessConsolidationWindowRequest(
+    response = await service.ProcessConsolidationWindowQualified(
+        qualified_request(inference_pb2.ProcessConsolidationWindowRequest(
             job_ref="job-private-correlation",
             window_text="EPISODE episode-1\nSITUATION\n用户要求先确认约束",
             allowed_target_refs=["NEW_RECOLLECTION", "seed-version-7"],
             allowed_basis_refs=["episode-1", "episode-2"],
-        ),
+        )),
         None,
     )
 
@@ -986,11 +987,11 @@ async def test_service_adds_missing_initial_target_for_offered_new_recollection(
     )
     service = InferenceService(RecordingTextModel(tagged_text))
 
-    response = await service.ProcessConsolidationWindow(
-        inference_pb2.ProcessConsolidationWindowRequest(
+    response = await service.ProcessConsolidationWindowQualified(
+        qualified_request(inference_pb2.ProcessConsolidationWindowRequest(
             allowed_target_refs=["NEW_RECOLLECTION"],
             allowed_basis_refs=["episode-1"],
-        ),
+        )),
         None,
     )
 
@@ -1003,11 +1004,11 @@ async def test_service_adds_missing_initial_target_for_offered_new_disposition()
         "NEW_DISPOSITION\nAPPLICATION\nRELATION\nCHANGE\nTEXT\nListen first\n"
         "BASIS\nepisode-1\nepisode-2\n"
     )
-    response = await InferenceService(RecordingTextModel(tagged_text)).ProcessConsolidationWindow(
-        inference_pb2.ProcessConsolidationWindowRequest(
+    response = await InferenceService(RecordingTextModel(tagged_text)).ProcessConsolidationWindowQualified(
+        qualified_request(inference_pb2.ProcessConsolidationWindowRequest(
             allowed_target_refs=["NEW_DISPOSITION"],
             allowed_basis_refs=["episode-1", "episode-2"],
-        ),
+        )),
         None,
     )
 
@@ -1022,8 +1023,8 @@ async def test_worker_can_cite_non_agent_outcomes_when_forming_a_disposition() -
         "BASIS\nepisode-1\nepisode-2\noutcome-1\noutcome-2\n"
     )
     model = RecordingTextModel(tagged_text)
-    response = await InferenceService(model).ProcessConsolidationWindow(
-        inference_pb2.ProcessConsolidationWindowRequest(
+    response = await InferenceService(model).ProcessConsolidationWindowQualified(
+        qualified_request(inference_pb2.ProcessConsolidationWindowRequest(
             window_text=(
                 "EPISODE episode-1\nSESSION session-1\nSITUATION\nACTOR user user-1\n"
                 "Too many deadlines are colliding.\nAGENT_ACT\nACTOR agent agent-1\n"
@@ -1037,7 +1038,7 @@ async def test_worker_can_cite_non_agent_outcomes_when_forming_a_disposition() -
             ),
             allowed_target_refs=["NEW_DISPOSITION"],
             allowed_basis_refs=["episode-1", "episode-2", "outcome-1", "outcome-2"],
-        ),
+        )),
         None,
     )
 
@@ -1054,11 +1055,11 @@ async def test_service_splits_copied_inline_application_in_new_disposition() -> 
         "BASIS\nepisode-1\nepisode-2\n"
     )
 
-    response = await InferenceService(RecordingTextModel(tagged_text)).ProcessConsolidationWindow(
-        inference_pb2.ProcessConsolidationWindowRequest(
+    response = await InferenceService(RecordingTextModel(tagged_text)).ProcessConsolidationWindowQualified(
+        qualified_request(inference_pb2.ProcessConsolidationWindowRequest(
             allowed_target_refs=["NEW_DISPOSITION"],
             allowed_basis_refs=["episode-1", "episode-2"],
-        ),
+        )),
         None,
     )
 
@@ -1093,11 +1094,11 @@ async def test_service_splits_copied_inline_application_in_new_disposition() -> 
     ],
 )
 async def test_service_does_not_broaden_initial_target_repair(tagged_text, allowed_targets) -> None:
-    response = await InferenceService(RecordingTextModel(tagged_text)).ProcessConsolidationWindow(
-        inference_pb2.ProcessConsolidationWindowRequest(
+    response = await InferenceService(RecordingTextModel(tagged_text)).ProcessConsolidationWindowQualified(
+        qualified_request(inference_pb2.ProcessConsolidationWindowRequest(
             allowed_target_refs=allowed_targets,
             allowed_basis_refs=["episode-1"],
-        ),
+        )),
         None,
     )
 
@@ -1111,11 +1112,11 @@ async def test_initial_target_repair_does_not_treat_non_go_controls_as_whitespac
         f"{control}\nNEW_RECOLLECTION\nAPPLICATION\nOTHER\nCHANGE\nTEXT\nTea\n"
         "BASIS\nepisode-1\n"
     )
-    response = await InferenceService(RecordingTextModel(tagged_text)).ProcessConsolidationWindow(
-        inference_pb2.ProcessConsolidationWindowRequest(
+    response = await InferenceService(RecordingTextModel(tagged_text)).ProcessConsolidationWindowQualified(
+        qualified_request(inference_pb2.ProcessConsolidationWindowRequest(
             allowed_target_refs=["NEW_RECOLLECTION"],
             allowed_basis_refs=["episode-1"],
-        ),
+        )),
         None,
     )
 
@@ -1129,11 +1130,11 @@ async def test_initial_target_repair_uses_go_trim_space_for_grammar_lines(space)
         f"{space}\n{space}NEW_RECOLLECTION{space}\n{space}\n"
         f"{space}APPLICATION{space}\nOTHER\nCHANGE\nTEXT\nTea\nBASIS\nepisode-1\n"
     )
-    response = await InferenceService(RecordingTextModel(tagged_text)).ProcessConsolidationWindow(
-        inference_pb2.ProcessConsolidationWindowRequest(
+    response = await InferenceService(RecordingTextModel(tagged_text)).ProcessConsolidationWindowQualified(
+        qualified_request(inference_pb2.ProcessConsolidationWindowRequest(
             allowed_target_refs=["NEW_RECOLLECTION"],
             allowed_basis_refs=["episode-1"],
-        ),
+        )),
         None,
     )
 
@@ -1148,11 +1149,11 @@ async def test_initial_target_repair_preserves_crlf_and_outer_whitespace() -> No
         " \t\r\n\r\nNEW_RECOLLECTION\r\n\t\r\nAPPLICATION\r\nOTHER\r\n"
         "CHANGE\r\nTEXT\r\nTea\r\nBASIS\r\nepisode-1\r\n  "
     )
-    response = await InferenceService(RecordingTextModel(tagged_text)).ProcessConsolidationWindow(
-        inference_pb2.ProcessConsolidationWindowRequest(
+    response = await InferenceService(RecordingTextModel(tagged_text)).ProcessConsolidationWindowQualified(
+        qualified_request(inference_pb2.ProcessConsolidationWindowRequest(
             allowed_target_refs=["NEW_RECOLLECTION"],
             allowed_basis_refs=["episode-1"],
-        ),
+        )),
         None,
     )
 
@@ -1168,11 +1169,11 @@ async def test_initial_target_repair_still_enforces_output_byte_budget() -> None
     tagged_text = prefix + ("x" * (MAX_TAGGED_TEXT_BYTES - len(prefix) - len(suffix))) + suffix
     assert len(tagged_text.encode("utf-8")) == MAX_TAGGED_TEXT_BYTES
 
-    response = await InferenceService(RecordingTextModel(tagged_text)).ProcessConsolidationWindow(
-        inference_pb2.ProcessConsolidationWindowRequest(
+    response = await InferenceService(RecordingTextModel(tagged_text)).ProcessConsolidationWindowQualified(
+        qualified_request(inference_pb2.ProcessConsolidationWindowRequest(
             allowed_target_refs=["NEW_RECOLLECTION"],
             allowed_basis_refs=["episode-1"],
-        ),
+        )),
         None,
     )
 
@@ -1184,13 +1185,13 @@ async def test_empty_model_text_is_an_unchanged_noop() -> None:
     model = RecordingTextModel("")
     service = InferenceService(model)
 
-    response = await service.ProcessConsolidationWindow(
-        inference_pb2.ProcessConsolidationWindowRequest(
+    response = await service.ProcessConsolidationWindowQualified(
+        qualified_request(inference_pb2.ProcessConsolidationWindowRequest(
             job_ref="job-1",
             window_text="EPISODE episode-1",
             allowed_target_refs=["NEW_RECOLLECTION"],
             allowed_basis_refs=["episode-1"],
-        ),
+        )),
         None,
     )
 
@@ -1203,13 +1204,13 @@ async def test_no_change_model_token_is_normalized_to_empty_noop() -> None:
     model = RecordingTextModel("\nNO_CHANGE\n")
     service = InferenceService(model)
 
-    response = await service.ProcessConsolidationWindow(
-        inference_pb2.ProcessConsolidationWindowRequest(
+    response = await service.ProcessConsolidationWindowQualified(
+        qualified_request(inference_pb2.ProcessConsolidationWindowRequest(
             job_ref="job-no-change",
             window_text="EPISODE episode-1",
             allowed_target_refs=["NEW_RECOLLECTION"],
             allowed_basis_refs=["episode-1"],
-        ),
+        )),
         None,
     )
 
@@ -1222,13 +1223,13 @@ async def test_oversized_model_input_becomes_noop_without_calling_model() -> Non
     model = RecordingTextModel("must not be returned")
     service = InferenceService(model, max_model_input_bytes=64)
 
-    response = await service.ProcessConsolidationWindow(
-        inference_pb2.ProcessConsolidationWindowRequest(
+    response = await service.ProcessConsolidationWindowQualified(
+        qualified_request(inference_pb2.ProcessConsolidationWindowRequest(
             job_ref="job-oversized",
             window_text="EPISODE episode-1\n" + ("x" * 128),
             allowed_target_refs=["NEW_RECOLLECTION"],
             allowed_basis_refs=["episode-1"],
-        ),
+        )),
         None,
     )
 
@@ -1241,13 +1242,13 @@ async def test_oversized_model_output_becomes_noop() -> None:
     model = RecordingTextModel("x" * (MAX_TAGGED_TEXT_BYTES + 1))
     service = InferenceService(model)
 
-    response = await service.ProcessConsolidationWindow(
-        inference_pb2.ProcessConsolidationWindowRequest(
+    response = await service.ProcessConsolidationWindowQualified(
+        qualified_request(inference_pb2.ProcessConsolidationWindowRequest(
             job_ref="job-oversized-output",
             window_text="EPISODE episode-1",
             allowed_target_refs=["NEW_RECOLLECTION"],
             allowed_basis_refs=["episode-1"],
-        ),
+        )),
         None,
     )
 
@@ -1269,13 +1270,13 @@ async def test_real_grpc_round_trip_uses_inference_worker_contract() -> None:
 
     try:
         stub = inference_pb2_grpc.InferenceWorkerStub(channel)
-        response = await stub.ProcessConsolidationWindow(
-            inference_pb2.ProcessConsolidationWindowRequest(
+        response = await stub.ProcessConsolidationWindowQualified(
+            qualified_request(inference_pb2.ProcessConsolidationWindowRequest(
                 job_ref="job-1",
                 window_text="EPISODE episode-1",
                 allowed_target_refs=["NEW_RECOLLECTION"],
                 allowed_basis_refs=["episode-1", "episode-2"],
-            )
+            ))
         )
     finally:
         await channel.close()
@@ -1301,12 +1302,12 @@ async def test_service_only_deduplicates_exact_offered_refs_within_each_basis(ba
     second = "TARGET\nNEW_RECOLLECTION\nAPPLICATION\nOTHER\nCHANGE\nTEXT\nepisode-1\nBASIS\nepisode-1\n"
     service = InferenceService(RecordingTextModel(first + basis + second))
 
-    response = await service.ProcessConsolidationWindow(
-        inference_pb2.ProcessConsolidationWindowRequest(
+    response = await service.ProcessConsolidationWindowQualified(
+        qualified_request(inference_pb2.ProcessConsolidationWindowRequest(
             window_text="EPISODE episode-1",
             allowed_target_refs=["NEW_RECOLLECTION"],
             allowed_basis_refs=["episode-1", "episode-2"],
-        ), None,
+        )), None,
     )
 
     assert response.tagged_text == first + expected + second
@@ -1319,8 +1320,8 @@ async def test_basis_dedup_uses_only_core_newlines_not_unicode_text_separators(s
     text = ("TARGET\nNEW_RECOLLECTION\nAPPLICATION\nOTHER\nCHANGE\nTEXT\n"
             f"BASIS{separator}episode-1{separator}episode-1\nBASIS\nepisode-1\n")
     service = InferenceService(RecordingTextModel(text))
-    response = await service.ProcessConsolidationWindow(
-        inference_pb2.ProcessConsolidationWindowRequest(allowed_basis_refs=["episode-1"]), None,
+    response = await service.ProcessConsolidationWindowQualified(
+        qualified_request(inference_pb2.ProcessConsolidationWindowRequest(allowed_basis_refs=["episode-1"])), None,
     )
     assert response.tagged_text == text
 
@@ -1328,8 +1329,8 @@ async def test_basis_dedup_uses_only_core_newlines_not_unicode_text_separators(s
 @pytest.mark.asyncio
 async def test_basis_dedup_does_not_repair_a_reference_with_embedded_unicode_separator() -> None:
     text = "TARGET\nNEW_RECOLLECTION\nAPPLICATION\nOTHER\nCHANGE\nTEXT\nTea\nBASIS\nepisode-1\u2028episode-1\n"
-    response = await InferenceService(RecordingTextModel(text)).ProcessConsolidationWindow(
-        inference_pb2.ProcessConsolidationWindowRequest(allowed_basis_refs=["episode-1"]), None,
+    response = await InferenceService(RecordingTextModel(text)).ProcessConsolidationWindowQualified(
+        qualified_request(inference_pb2.ProcessConsolidationWindowRequest(allowed_basis_refs=["episode-1"])), None,
     )
     assert response.tagged_text == text
 
@@ -1338,8 +1339,8 @@ async def test_basis_dedup_does_not_repair_a_reference_with_embedded_unicode_sep
 @pytest.mark.parametrize("control", ["\x1c", "\x1d", "\x1e", "\x1f"])
 async def test_basis_dedup_preserves_invalid_control_suffixed_reference(control) -> None:
     text = f"TARGET\nNEW_RECOLLECTION\nAPPLICATION\nOTHER\nCHANGE\nTEXT\nTea\nBASIS\nepisode-1\nepisode-1{control}\n"
-    response = await InferenceService(RecordingTextModel(text)).ProcessConsolidationWindow(
-        inference_pb2.ProcessConsolidationWindowRequest(allowed_basis_refs=["episode-1"]), None,
+    response = await InferenceService(RecordingTextModel(text)).ProcessConsolidationWindowQualified(
+        qualified_request(inference_pb2.ProcessConsolidationWindowRequest(allowed_basis_refs=["episode-1"])), None,
     )
     assert response.tagged_text == text
 
@@ -1347,8 +1348,8 @@ async def test_basis_dedup_preserves_invalid_control_suffixed_reference(control)
 @pytest.mark.asyncio
 async def test_basis_dedup_preserves_crlf() -> None:
     prefix = "TARGET\r\nNEW_RECOLLECTION\r\nAPPLICATION\r\nOTHER\r\nCHANGE\r\nTEXT\r\nTea\r\nBASIS\r\n"
-    response = await InferenceService(RecordingTextModel(prefix + "episode-1\r\nepisode-1\r\n")).ProcessConsolidationWindow(
-        inference_pb2.ProcessConsolidationWindowRequest(allowed_basis_refs=["episode-1"]), None,
+    response = await InferenceService(RecordingTextModel(prefix + "episode-1\r\nepisode-1\r\n")).ProcessConsolidationWindowQualified(
+        qualified_request(inference_pb2.ProcessConsolidationWindowRequest(allowed_basis_refs=["episode-1"])), None,
     )
     assert response.tagged_text == prefix + "episode-1\r\n"
 
@@ -1366,11 +1367,11 @@ async def test_repeated_basis_labels_only_join_complete_offered_reference_lists(
     prefix = "TARGET\nNEW_DISPOSITION\nAPPLICATION\nRELATION\nCHANGE\nTEXT\nGrounded future tendency\nBASIS\n"
     second = "TARGET\nNEW_RECOLLECTION\nAPPLICATION\nOTHER\nCHANGE\nTEXT\nBASIS\nBASIS\nepisode-1\n"
     model = RecordingTextModel(prefix + basis + second)
-    response = await InferenceService(model).ProcessConsolidationWindow(
-        inference_pb2.ProcessConsolidationWindowRequest(
+    response = await InferenceService(model).ProcessConsolidationWindowQualified(
+        qualified_request(inference_pb2.ProcessConsolidationWindowRequest(
             allowed_target_refs=["NEW_DISPOSITION", "NEW_RECOLLECTION"],
             allowed_basis_refs=["episode-1", "episode-2"],
-        ), None,
+        )), None,
     )
     assert response.tagged_text == prefix + expected + second
     assert len(model.calls) == 1
@@ -1381,8 +1382,8 @@ async def test_repeated_basis_labels_only_join_complete_offered_reference_lists(
 async def test_basis_dedup_cannot_leak_across_unrecognized_unicode_padded_tags(space) -> None:
     first = "TARGET\nNEW_RECOLLECTION\nAPPLICATION\nOTHER\nCHANGE\nTEXT\nTea\nBASIS\nepisode-1\n"
     second = f"TARGET{space}\nNEW_RECOLLECTION\nAPPLICATION\nOTHER\nCHANGE\nTEXT\nCoffee\nBASIS{space}\nepisode-1\n"
-    response = await InferenceService(RecordingTextModel(first + second)).ProcessConsolidationWindow(
-        inference_pb2.ProcessConsolidationWindowRequest(allowed_basis_refs=["episode-1"]), None,
+    response = await InferenceService(RecordingTextModel(first + second)).ProcessConsolidationWindowQualified(
+        qualified_request(inference_pb2.ProcessConsolidationWindowRequest(allowed_basis_refs=["episode-1"])), None,
     )
     assert response.tagged_text == first + second
 
@@ -1396,7 +1397,7 @@ async def test_incomplete_provider_output_fails_rpc_and_same_request_can_be_retr
         async def create(self, **kwargs):
             return SimpleNamespace(status=next(self.statuses), output_text="NO_CHANGE")
 
-    model = OpenAIResponsesTextModel("test-model", client=SimpleNamespace(responses=Responses()))
+    model = OpenAIResponsesTextModel("test-model", client=type("Client", (), {"responses": Responses(), "with_options": lambda self, **options: self})())
     server = grpc.aio.server()
     inference_pb2_grpc.add_InferenceWorkerServicer_to_server(InferenceService(model), server)
     port = server.add_insecure_port("127.0.0.1:0")
@@ -1406,8 +1407,8 @@ async def test_incomplete_provider_output_fails_rpc_and_same_request_can_be_retr
     try:
         stub = inference_pb2_grpc.InferenceWorkerStub(channel)
         with pytest.raises(grpc.aio.AioRpcError, match="request may be retried"):
-            await stub.ProcessConsolidationWindow(request)
-        response = await stub.ProcessConsolidationWindow(request)
+            await stub.ProcessConsolidationWindowQualified(qualified_request(request))
+        response = await stub.ProcessConsolidationWindowQualified(qualified_request(request))
         assert response.tagged_text == ""
     finally:
         await channel.close()
@@ -1429,7 +1430,7 @@ async def test_worker_recovers_each_missing_feedback_target_once() -> None:
         allowed_basis_refs=["episode-first", "episode-second"],
     )
     model = SequenceTextModel([first, second])
-    response = await InferenceService(model).ProcessConsolidationWindow(request, None)
+    response = await InferenceService(model).ProcessConsolidationWindowQualified(qualified_request(request), None)
     assert response.tagged_text == first + "\n" + second
     assert response.tagged_text.count("seed-first@1") == 1
     assert len(model.calls) == 2
@@ -1452,7 +1453,7 @@ async def test_worker_preserves_existing_direct_adapt_when_feedback_is_also_elig
         allowed_basis_refs=["episode-direct", "episode-feedback"],
     )
     model = SequenceTextModel([adaptation, "NO_CHANGE"])
-    response = await InferenceService(model).ProcessConsolidationWindow(request, None)
+    response = await InferenceService(model).ProcessConsolidationWindowQualified(qualified_request(request), None)
     assert response.tagged_text == adaptation
     assert len(model.calls) == 1
 
@@ -1481,7 +1482,7 @@ async def test_worker_feedback_in_mixed_primary_keeps_fact_and_recovers_only_mis
         allowed_basis_refs=["episode-current", "episode-first", "outcome-first", "episode-second", "outcome-second"],
     )
     model = SequenceTextModel([fact + "\n" + enacted, recovered])
-    response = await InferenceService(model).ProcessConsolidationWindow(request, None)
+    response = await InferenceService(model).ProcessConsolidationWindowQualified(qualified_request(request), None)
     assert response.tagged_text == (
         fact + "\n" + enacted.removesuffix("\noutcome-first") + "\n"
         + recovered.replace("BASIS\noutcome-second", "BASIS\nepisode-second\noutcome-second")
@@ -1501,7 +1502,7 @@ async def test_worker_feedback_recovery_cannot_repeat_an_already_processed_targe
         allowed_basis_refs=["episode-first", "episode-second"],
     )
     model = SequenceTextModel([first, first])
-    response = await InferenceService(model).ProcessConsolidationWindow(request, None)
+    response = await InferenceService(model).ProcessConsolidationWindowQualified(qualified_request(request), None)
     assert response.tagged_text == first
     assert len(model.calls) == 2
 
@@ -1520,7 +1521,7 @@ async def test_worker_all_four_lanes_keep_residual_fact_with_fixed_call_ceiling(
         feedback,
         "The user lives in Shanghai.\nThe user owns a cat named Miso.",
     ])
-    response = await InferenceService(model).ProcessConsolidationWindow(request, None)
+    response = await InferenceService(model).ProcessConsolidationWindowQualified(qualified_request(request), None)
     assert len(model.calls) == 4
     assert response.tagged_text.count("The user lives in Shanghai.") == 1
     assert "The user owns a cat named Miso." in response.tagged_text
@@ -1540,7 +1541,7 @@ async def test_invalid_primary_fact_does_not_gain_duplicate_coverage(corruption:
     else:
         primary = primary.replace("BASIS\nepisode-current", "BASIS\nepisode-related")
     model = SequenceTextModel([primary, "用户喜欢周末徒步。"])
-    response = await InferenceService(model).ProcessConsolidationWindow(request, None)
+    response = await InferenceService(model).ProcessConsolidationWindowQualified(qualified_request(request), None)
     assert len(model.calls) == 2
     coverage = model.calls[1].split("EXISTING_RECOLLECTIONS_BEGIN\n", 1)[1].split("EXISTING_RECOLLECTIONS_END", 1)[0]
     assert "用户喜欢周末徒步。" not in coverage
@@ -1573,7 +1574,7 @@ async def test_worker_reports_safe_outcome_class_without_source_or_credentials(c
         request = _typed_recollection_request()
         request.evidence.episodes[0].sources[0].actor_kind = "agent"
     with caplog.at_level(logging.INFO, logger="memory_core_worker.service"):
-        await InferenceService(model, **options).ProcessConsolidationWindow(request, None)
+        await InferenceService(model, **options).ProcessConsolidationWindowQualified(qualified_request(request), None)
     assert "status=" + expected in caplog.text
     assert secret not in caplog.text
     assert "ALLOWED_TARGET" not in caplog.text
@@ -1587,7 +1588,7 @@ async def test_worker_logs_provider_failure_class_and_keeps_rpc_retryable_withou
             raise RuntimeError(secret)
     with caplog.at_level(logging.INFO, logger="memory_core_worker.service"):
         with pytest.raises(RuntimeError, match="request may be retried"):
-            await InferenceService(FailedModel()).ProcessConsolidationWindow(inference_pb2.ProcessConsolidationWindowRequest(window_text=secret), None)
+            await InferenceService(FailedModel()).ProcessConsolidationWindowQualified(qualified_request(inference_pb2.ProcessConsolidationWindowRequest(window_text=secret)), None)
     assert "status=model_failure" in caplog.text
     assert secret not in caplog.text
 
@@ -1601,7 +1602,7 @@ async def test_oversized_feedback_is_rejected_before_normalization_can_hide_its_
     oversized = "TARGET\nseed-feedback@1\nAPPLICATION\nRELATION\nCHANGE\nREENACT\nBASIS\n" + "episode-feedback\n" * MAX_TAGGED_TEXT_BYTES
     model = SequenceTextModel(["NO_CHANGE", oversized])
     with caplog.at_level(logging.INFO, logger="memory_core_worker.service"):
-        response = await InferenceService(model).ProcessConsolidationWindow(request, None)
+        response = await InferenceService(model).ProcessConsolidationWindowQualified(qualified_request(request), None)
     assert response.tagged_text == ""
     assert "lane=feedback status=output_budget" in caplog.text
 
@@ -1625,11 +1626,11 @@ async def test_worker_grpc_failure_keeps_retry_and_never_exposes_provider_text(c
         request = inference_pb2.ProcessConsolidationWindowRequest(window_text=secret)
         with caplog.at_level(logging.INFO):
             with pytest.raises(grpc.aio.AioRpcError) as failed:
-                await stub.ProcessConsolidationWindow(request)
+                await stub.ProcessConsolidationWindowQualified(qualified_request(request))
             assert failed.value.code() == grpc.StatusCode.UNKNOWN
             assert secret not in failed.value.details()
             assert secret not in caplog.text
-            response = await stub.ProcessConsolidationWindow(request)
+            response = await stub.ProcessConsolidationWindowQualified(qualified_request(request))
             assert response.tagged_text == ""
     finally:
         await channel.close()
@@ -1652,7 +1653,7 @@ async def test_review_inline_existing_adapt_survives_mixed_fact_and_feedback() -
             return "NO_CHANGE" if "ALLOWED_TARGETS_BEGIN" in text else "NO_MEMORY"
 
     model = LaneModel([])
-    response = await InferenceService(model).ProcessConsolidationWindow(request, None)
+    response = await InferenceService(model).ProcessConsolidationWindowQualified(qualified_request(request), None)
     assert response.tagged_text == fact + "\n" + adaptation
     assert len(model.calls) == 2
 
@@ -1668,7 +1669,7 @@ async def test_review_inline_feedback_text_keeps_qualified_pair(lane: str) -> No
         allowed_basis_refs=["episode-current", "outcome-current"],
     )
     model = SequenceTextModel([fact + "\n" + feedback, "NO_CHANGE"] if lane == "primary" else [fact, feedback])
-    response = await InferenceService(model).ProcessConsolidationWindow(request, None)
+    response = await InferenceService(model).ProcessConsolidationWindowQualified(qualified_request(request), None)
     expected = feedback.replace("TEXT Under", "TEXT\nUnder").replace("BASIS\noutcome-current", "BASIS\nepisode-current\noutcome-current")
     assert response.tagged_text == fact + "\n" + expected
     assert len(model.calls) == (1 if lane == "primary" else 2)
@@ -1682,7 +1683,7 @@ async def test_review_inline_recollection_text_supplies_exact_coverage(target: s
     request = _typed_recollection_request()
     request.evidence.episodes[0].sources[0].text = "我现在长期住在北京，也喜欢周末徒步。"
     model = SequenceTextModel([primary, body + "\n用户喜欢周末徒步。"])
-    response = await InferenceService(model).ProcessConsolidationWindow(request, None)
+    response = await InferenceService(model).ProcessConsolidationWindowQualified(qualified_request(request), None)
     assert response.tagged_text.startswith(primary + "\n")
     assert response.tagged_text.count(body) == 1
     assert "用户喜欢周末徒步。" in response.tagged_text
@@ -1704,7 +1705,7 @@ async def test_review_formation_aggregate_overflow_reports_budget_without_produc
     assert len(primary.encode()) < MAX_TAGGED_TEXT_BYTES
     model = SequenceTextModel([primary, formation, "NO_MEMORY"])
     with caplog.at_level(logging.INFO, logger="memory_core_worker.service"):
-        response = await InferenceService(model).ProcessConsolidationWindow(_paired_formation_request(), None)
+        response = await InferenceService(model).ProcessConsolidationWindowQualified(qualified_request(_paired_formation_request()), None)
     assert response.tagged_text == primary
     assert formation not in response.tagged_text
     assert "lane=formation status=output_budget" in caplog.text
@@ -1730,7 +1731,7 @@ async def test_review_wrong_target_recovery_basis_cannot_poison_valid_primary(op
         allowed_basis_refs=["episode-first", "outcome-first", "episode-second", "outcome-second"],
     )
     model = SequenceTextModel([first, recovery])
-    response = await InferenceService(model).ProcessConsolidationWindow(request, None)
+    response = await InferenceService(model).ProcessConsolidationWindowQualified(qualified_request(request), None)
     assert response.tagged_text == first
     assert len(model.calls) == 2
 
@@ -1750,7 +1751,7 @@ async def test_review_wrong_primary_target_basis_is_recovered_with_its_own_pair(
         allowed_basis_refs=["episode-current", "outcome-current", "episode-other", "outcome-other"],
     )
     model = SequenceTextModel([wrong, recovered])
-    response = await InferenceService(model).ProcessConsolidationWindow(request, None)
+    response = await InferenceService(model).ProcessConsolidationWindowQualified(qualified_request(request), None)
     assert response.tagged_text == recovered.replace("BASIS\noutcome-current", "BASIS\nepisode-current\noutcome-current")
     assert len(model.calls) == 2
 
@@ -1766,7 +1767,7 @@ async def test_untagged_primary_change_cannot_poison_bound_formation_and_facts(t
     body = 'When the user is overloaded, the Agent asks one prioritizing question first.'
     model = SequenceTextModel([primary, body, 'The user lives in Shanghai.'])
     with caplog.at_level(logging.INFO, logger='memory_core_worker.service'):
-        response = await InferenceService(model).ProcessConsolidationWindow(_paired_formation_request(), None)
+        response = await InferenceService(model).ProcessConsolidationWindowQualified(qualified_request(_paired_formation_request()), None)
     assert response.tagged_text.startswith('TARGET\nNEW_DISPOSITION\nAPPLICATION\nRELATION\nCHANGE\nTEXT\n' + body)
     assert response.tagged_text.count('TARGET\nNEW_RECOLLECTION') == 1
     assert '\nCHANGE\nThe user lives' not in response.tagged_text
@@ -1782,7 +1783,7 @@ async def test_fallback_does_not_duplicate_a_complete_primary_clause(separator: 
     clause = "用户的店铺在南桥，东桥是旧址"
     primary = "TARGET\nrecollection-existing@1\nAPPLICATION\nOTHER\nCHANGE\nTEXT\n" + clause + separator + "用户周五负责读书会。\nBASIS\nepisode-current"
     model = SequenceTextModel([primary, clause + "。\n用户的鸟叫桃子。"])
-    result = await InferenceService(model).ProcessConsolidationWindow(request, None)
+    result = await InferenceService(model).ProcessConsolidationWindowQualified(qualified_request(request), None)
     assert result.tagged_text.startswith(primary)
     assert result.tagged_text.count(clause) == 1
     assert "用户的鸟叫桃子。" in result.tagged_text
@@ -1797,6 +1798,6 @@ async def test_fallback_clause_guard_does_not_remove_a_prefix_or_new_qualified_f
     request.evidence.recollections[0].text = body
     new_fact = "用户在南桥工作，并且现在每天负责开门。"
     model = SequenceTextModel(["NO_CHANGE", new_fact])
-    result = await InferenceService(model).ProcessConsolidationWindow(request, None)
+    result = await InferenceService(model).ProcessConsolidationWindowQualified(qualified_request(request), None)
     assert new_fact in result.tagged_text
     assert result.tagged_text.count("TARGET\nNEW_RECOLLECTION") == 1

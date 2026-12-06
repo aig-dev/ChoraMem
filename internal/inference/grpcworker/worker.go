@@ -39,17 +39,20 @@ func (worker *Worker) ProcessConsolidationWindow(
 		return "", errClientRequired
 	}
 
-	// Until the qualified Worker transport is installed, never strip a control snapshot.
-	if request.Processing != nil {
+	if !processing.ValidControllerRef(request.TenantRef) || request.Processing != nil && request.Processing.RequesterRef != request.TenantRef {
 		return "", processing.ErrDenied
 	}
-
-	response, err := worker.client.ProcessConsolidationWindow(ctx, &inferencev1.ProcessConsolidationWindowRequest{
-		JobRef:            request.JobRef,
-		WindowText:        request.WindowText,
-		AllowedTargetRefs: request.AllowedTargetRefs,
-		AllowedBasisRefs:  request.AllowedBasisRefs,
-		Evidence:          mapWindowEvidence(request.Evidence),
+	snapshot, err := processing.ToProto(request.Processing)
+	if err != nil {
+		return "", err
+	}
+	response, err := worker.client.ProcessConsolidationWindowQualified(ctx, &inferencev1.ProcessConsolidationWindowQualifiedRequest{
+		TenantRef: request.TenantRef, Processing: snapshot,
+		Request: &inferencev1.ProcessConsolidationWindowRequest{
+			JobRef: request.JobRef, WindowText: request.WindowText,
+			AllowedTargetRefs: request.AllowedTargetRefs, AllowedBasisRefs: request.AllowedBasisRefs,
+			Evidence: mapWindowEvidence(request.Evidence),
+		},
 	})
 	if err != nil {
 		return "", err

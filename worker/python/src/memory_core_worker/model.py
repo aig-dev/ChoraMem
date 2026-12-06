@@ -2,9 +2,11 @@ from __future__ import annotations
 
 from typing import Protocol
 
+from .processing import check_current_attempt
+
 
 class TextModel(Protocol):
-    """One stateless, completed plain-text result; raise on interrupted output."""
+    """One external attempt, without hidden retries/fallback; raise on interrupted output."""
 
     async def complete(self, text: str) -> str: ...
 
@@ -15,6 +17,7 @@ class _ResponsesResource(Protocol):
 
 class _ResponsesClient(Protocol):
     responses: _ResponsesResource
+    def with_options(self, *, max_retries: int) -> _ResponsesClient: ...
 
 
 class OpenAIResponsesTextModel:
@@ -46,6 +49,9 @@ class OpenAIResponsesTextModel:
         )
         if self._reasoning_effort is not None:
             request["reasoning"] = {"effort": self._reasoning_effort}
+        # One real HTTP attempt per Core retry; injected SDKs obey the same rule.
+        client = client.with_options(max_retries=0)
+        await check_current_attempt()
         response = await client.responses.create(**request)
         status = getattr(response, "status", None)
         if status != "completed":
@@ -63,4 +69,4 @@ def _new_openai_client() -> _ResponsesClient:
         raise RuntimeError(
             "OpenAI backend requires the 'openai' optional dependency"
         ) from error
-    return AsyncOpenAI()
+    return AsyncOpenAI(max_retries=0)

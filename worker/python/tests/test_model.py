@@ -5,6 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 from memory_core_worker.model import OpenAIResponsesTextModel
+from memory_core_worker.processing import processing_scope, ProcessingDenied
 
 
 class RecordingResponses:
@@ -21,6 +22,11 @@ class RecordingResponses:
 class FakeOpenAIClient:
     def __init__(self, output_text: object, status: str | None = "completed") -> None:
         self.responses = RecordingResponses(output_text, status)
+        self.options=[]
+
+    def with_options(self, **options):
+        self.options.append(options)
+        return self
 
 
 @pytest.mark.asyncio
@@ -77,3 +83,31 @@ async def test_unfinished_response_is_an_error_even_when_partial_text_looks_vali
 
     with pytest.raises(RuntimeError, match="not completed"):
         await model.complete("WINDOW\n原始窗口")
+
+
+class Allow:
+    async def check(self,*args):pass
+
+@pytest.fixture(autouse=True)
+def model_attempt_scope():
+    with processing_scope("model-test",None,Allow()):yield
+
+@pytest.mark.asyncio
+async def test_injected_sdk_has_retries_disabled():
+    client=FakeOpenAIClient("NO_CHANGE")
+    await OpenAIResponsesTextModel("test-model",client=client).complete("input")
+    assert client.options==[{"max_retries":0}]
+
+@pytest.mark.asyncio
+async def test_real_sdk_performs_only_one_http_attempt():
+    import httpx
+    from openai import AsyncOpenAI, APIStatusError
+    calls=[]
+    async def send(request):
+        calls.append(request)
+        return httpx.Response(500,json={"error":{"message":"unavailable","type":"server_error"}})
+    client=AsyncOpenAI(api_key="local-test-key",base_url="https://provider.invalid/v1",max_retries=1,http_client=httpx.AsyncClient(transport=httpx.MockTransport(send)))
+    try:
+        with pytest.raises(APIStatusError):await OpenAIResponsesTextModel("test-model",client=client).complete("input")
+        assert len(calls)==1
+    finally:await client.close()
