@@ -27,6 +27,8 @@ def rpc_cases() -> list[tuple[str, str, Any, Any]]:
          memory_pb2.GetProcessingControlRequest(controller_ref="tenant-1"), memory_pb2.GetProcessingControlResponse()),
         ("check_processing", "/memory.v1.MemoryCore/CheckProcessing",
          memory_pb2.CheckProcessingRequest(tenant_ref="tenant-1", purpose="memory.select"), memory_pb2.CheckProcessingResponse()),
+        ("check_processing_attempt", "/memory.v1.MemoryCore/CheckProcessingAttempt",
+         memory_pb2.CheckProcessingAttemptRequest(tenant_ref="tenant-1", purpose="memory.consolidation", origin="https://model.example"), memory_pb2.CheckProcessingAttemptResponse()),
         (
             "observe_source_event",
             "/memory.v1.MemoryCore/ObserveSourceEventQualified",

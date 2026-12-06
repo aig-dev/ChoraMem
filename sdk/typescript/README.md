@@ -60,7 +60,7 @@ Delivery 只记录实际注入的 ref；引用原文中的句子不会改变 Ada
 ## Processing control
 
 Set/GetProcessingControl use the exact `controller_ref` as the token-provider tenant;
-CheckProcessing uses `tenant_ref`. Python exposes the corresponding snake_case methods,
+CheckProcessing and CheckProcessingAttempt use `tenant_ref`. The latter also requires the actual HTTP origin and never falls back to a source-only check. Python exposes the corresponding snake_case methods,
 TypeScript lowerCamelCase, and Go the generated method names. All preserve the normal
 bounded deadline and per-call authentication. A checker-only credential cannot change
 controls or submit lifecycle facts.

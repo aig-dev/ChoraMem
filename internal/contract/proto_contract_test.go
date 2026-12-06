@@ -19,7 +19,7 @@ import (
 func TestGeneratedPublicMemoryCoreServiceHasOnlyFrozenRPCs(t *testing.T) {
 	got := methodNames(memoryv1.MemoryCore_ServiceDesc.Methods)
 	want := []string{
-		"SetProcessingControl", "GetProcessingControl", "CheckProcessing",
+		"SetProcessingControl", "GetProcessingControl", "CheckProcessing", "CheckProcessingAttempt",
 		"ObserveSourceEventQualified",
 		"SelectMemoryQualified",
 		"RecordMemoryDeliveryQualified",
@@ -40,7 +40,7 @@ func TestGeneratedPublicMemoryCoreServiceHasOnlyFrozenRPCs(t *testing.T) {
 
 func TestGeneratedConnectSurfaceHasOnlyFrozenMemoryProcedures(t *testing.T) {
 	got := []string{
-		memoryv1connect.MemoryCoreSetProcessingControlProcedure, memoryv1connect.MemoryCoreGetProcessingControlProcedure, memoryv1connect.MemoryCoreCheckProcessingProcedure,
+		memoryv1connect.MemoryCoreSetProcessingControlProcedure, memoryv1connect.MemoryCoreGetProcessingControlProcedure, memoryv1connect.MemoryCoreCheckProcessingProcedure, memoryv1connect.MemoryCoreCheckProcessingAttemptProcedure,
 		memoryv1connect.MemoryCoreObserveSourceEventQualifiedProcedure,
 		memoryv1connect.MemoryCoreSelectMemoryQualifiedProcedure,
 		memoryv1connect.MemoryCoreRecordMemoryDeliveryQualifiedProcedure,
@@ -52,7 +52,7 @@ func TestGeneratedConnectSurfaceHasOnlyFrozenMemoryProcedures(t *testing.T) {
 		memoryv1connect.MemoryCoreReportOutcomeProcedure,
 	}
 	want := []string{
-		"/memory.v1.MemoryCore/SetProcessingControl", "/memory.v1.MemoryCore/GetProcessingControl", "/memory.v1.MemoryCore/CheckProcessing",
+		"/memory.v1.MemoryCore/SetProcessingControl", "/memory.v1.MemoryCore/GetProcessingControl", "/memory.v1.MemoryCore/CheckProcessing", "/memory.v1.MemoryCore/CheckProcessingAttempt",
 		"/memory.v1.MemoryCore/ObserveSourceEventQualified",
 		"/memory.v1.MemoryCore/SelectMemoryQualified",
 		"/memory.v1.MemoryCore/RecordMemoryDeliveryQualified",
@@ -106,6 +106,7 @@ func TestPublicMemoryCoreHasOnlyFrozenRPCs(t *testing.T) {
 		{"SetProcessingControl", "SetProcessingControlRequest", "SetProcessingControlResponse"},
 		{"GetProcessingControl", "GetProcessingControlRequest", "GetProcessingControlResponse"},
 		{"CheckProcessing", "CheckProcessingRequest", "CheckProcessingResponse"},
+		{"CheckProcessingAttempt", "CheckProcessingAttemptRequest", "CheckProcessingAttemptResponse"},
 		{"ObserveSourceEventQualified", "ObserveSourceEventQualifiedRequest", "ObserveSourceEventQualifiedResponse"},
 		{"SelectMemoryQualified", "SelectMemoryQualifiedRequest", "SelectMemoryQualifiedResponse"},
 		{"RecordMemoryDeliveryQualified", "RecordMemoryDeliveryQualifiedRequest", "RecordMemoryDeliveryQualifiedResponse"},

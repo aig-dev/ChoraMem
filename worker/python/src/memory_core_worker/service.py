@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import time
+
 import logging
 import grpc
 from collections.abc import Iterable
@@ -241,7 +243,10 @@ class InferenceService(inference_pb2_grpc.InferenceWorkerServicer):
             if not request.HasField("request"):
                 raise ProcessingDenied()
             snapshot=request.processing if request.HasField("processing") else None
-            with processing_scope(request.tenant_ref, snapshot, self._checker):
+            remaining = context.time_remaining() if context is not None else None
+            deadline = None if remaining is None else time.monotonic() + max(0, remaining - 0.1)
+            is_active = None if context is None else lambda: not context.cancelled() and not context.done()
+            with processing_scope(request.tenant_ref, snapshot, self._checker, is_active=is_active, deadline=deadline):
                 if self._checker is None:
                     raise ProcessingUnavailable()
                 if self._telemetry is None:

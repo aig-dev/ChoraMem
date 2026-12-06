@@ -76,7 +76,7 @@ func (authenticator *Authenticator) authenticate(ctx context.Context, authorizat
 	if authenticator != nil && authenticator.checkerToken != "" && len(authorizationValues) == 1 {
 		parts := strings.Fields(authorizationValues[0])
 		if len(parts) == 2 && strings.EqualFold(parts[0], "Bearer") && subtle.ConstantTimeCompare([]byte(parts[1]), []byte(authenticator.checkerToken)) == 1 {
-			if procedure != "/memory.v1.MemoryCore/CheckProcessing" {
+			if procedure != "/memory.v1.MemoryCore/CheckProcessing" && procedure != "/memory.v1.MemoryCore/CheckProcessingAttempt" {
 				return nil, ErrPermissionDenied
 			}
 			return context.WithValue(ctx, processingCheckerContextKey{}, true), nil

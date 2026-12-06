@@ -310,8 +310,10 @@ docker run --rm -p 8082:8082 \
 
 配置 `MEMORY_WORKER_CORE_URL`（Core 的 HTTP base URL）、`MEMORY_WORKER_PROCESSING_CHECKER_TOKEN`（对应 Core 的专用只读 token，至少 32 字节）及可选 `MEMORY_WORKER_PROCESSING_CHECK_TIMEOUT_SECONDS`（默认 5 秒）。URL／token 必须同时配置；缺少配置时新 RPC 拒绝处理，包括未登记独立租户。Compose 连接 `http://memoryd:8080`，只转交检查凭据，不转交用户 JWT 写权限。
 
-每个实际模型 lane 与 OpenAI Responses 请求前重新调用 Core CheckProcessing。重试／后备步骤不复用上次允许；请求为空快照时仍回查，因而执行中首次登记也能阻止后续步骤。授权拒绝和不可用保持独立错误，不转为模型失败或备用调用。取消不再进入模型；请求退出后继承上下文的延迟子任务也不能继续。
+每个模型 lane 读 Core `CheckProcessing`；生产默认 OpenAI SDK 的实际 HTTP 请求 hook 调用独立 `CheckProcessingAttempt`，携带从该请求 URL 提取的规范 origin。旧 Core 不支持新方法或 authority 只返回旧协议时拒绝，不回退。重试／后备步骤不复用上次允许；请求为空快照时仍回查，因而执行中首次登记也能阻止后续步骤。授权拒绝和不可用保持独立错误，不转为模型失败或备用调用。取消不再进入模型；请求退出后继承上下文的延迟子任务也不能继续；嵌套 scope 不能替换原快照，RPC 取消／deadline 在资格检查前后都验证。SDK 包装的拒绝仍保持相同异常类型。
 
-Responses SDK（包括注入的 client）明确使用 `max_retries=0`。失败由 Core 现有持久 Job 重试并重新检查原快照；自定义 TextModel 的每次 complete 必须至多一次外部尝试，不能内藏重试或 fallback。HTTP checker 无重定向、无应用层重试、无允许缓存；响应必须是有界、完整的成功空消息。资格检查只有元数据，不传正文。
+Responses SDK（包括注入的 client）明确使用 `max_retries=0`。失败由 Core 现有持久 Job 重试并重新检查原快照；自定义 TextModel 的每次 complete 必须至多一次外部尝试，不能内藏重试或 fallback。生产默认 SDK client 禁止重定向和环境代理，实际 hook 不能在丢失 scope 时静默跳过。HTTP checker 无重定向、无应用层重试、无允许缓存；响应必须是有界、完整的成功空消息。资格检查只有元数据，不传正文。
 
 本次离线证据覆盖真实 SDK 模拟 HTTP、撤回／首次登记后的下一 lane／重试拒绝、并发隔离和 Go→Python 新协议。完整 Core＋Index＋Worker 的跨进程控制确认在后续组合门禁中验证；这不是产品统一授权已经生效的证明。
+
+2026-12-07 新增实际接收方协议与 HTTP 生命周期补验，见 [证据和范围](../../docs/evidence/2026-12-07-processing-attempt.md)。

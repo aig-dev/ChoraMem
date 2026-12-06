@@ -77,3 +77,17 @@ func (server *Server) CheckProcessing(ctx context.Context, request *memoryv1.Che
 	}
 	return &memoryv1.CheckProcessingResponse{}, nil
 }
+
+func (server *Server) CheckProcessingAttempt(ctx context.Context, request *memoryv1.CheckProcessingAttemptRequest) (*memoryv1.CheckProcessingAttemptResponse, error) {
+	if err := authorizeControl(ctx, request.GetTenantRef(), true); err != nil {
+		return nil, err
+	}
+	snapshot, err := processing.FromProto(request.GetProcessing())
+	if err != nil {
+		return nil, coreStatus("processing check", err)
+	}
+	if err := server.processing.CheckAttempt(ctx, request.GetTenantRef(), processing.Purpose(request.GetPurpose()), snapshot, request.GetOrigin()); err != nil {
+		return nil, coreStatus("processing check", err)
+	}
+	return &memoryv1.CheckProcessingAttemptResponse{}, nil
+}

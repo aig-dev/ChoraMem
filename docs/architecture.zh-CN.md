@@ -314,7 +314,7 @@ Select 的顺序是：
 
 ## 受控处理的接入边界（控制接口已接线，执行链路实施中，2026-12-06）
 
-公共中立类型包 `processing` 与 `CoreStore.StageProcessingControl` / `ReadProcessingControl` 管理产品无关的 controller intent。唯一新表 `processing_controls` 保存 byte-exact `controller_ref`、正数 signed-BIGINT 范围内的 generation、enabled 意图和 applied_generation。controller ref 沿用 Core 的 384 UTF-8 字节上限，另拒绝空白和控制字符。它不是内容访问凭证；公共 Set/GetProcessingControl 验证认证租户与控制者一致，CheckProcessing 使用同租户身份或仅限该方法的服务凭据。
+公共中立类型包 `processing` 与 `CoreStore.StageProcessingControl` / `ReadProcessingControl` 管理产品无关的 controller intent。唯一新表 `processing_controls` 保存 byte-exact `controller_ref`、正数 signed-BIGINT 范围内的 generation、enabled 意图和 applied_generation。controller ref 沿用 Core 的 384 UTF-8 字节上限，另拒绝空白和控制字符。它不是内容访问凭证；公共 Set/GetProcessingControl 验证认证租户与控制者一致，CheckProcessing／CheckProcessingAttempt 使用同租户身份或仅限这两个只读方法的服务凭据。
 
 Stage 只接受较新 generation；同代同态重放返回原状态，同代冲突拒绝，晚到旧命令返回较新状态且不修改。Stage 与最终事实提交使用同一 controller 锁；MySQL 首次登记先通过唯一键 materialize 再做 current locking read，避免不同控制者因空记录 gap lock 相互死锁。两种 Adapter 的行为相同；明确的事务失败返回空结果并回滚，重复迁移与重新连接保留状态。网络中丢失 COMMIT 回执仍属于结果不确定，调用者必须按同一 generation 重读／重放。MySQL 在事务结束后用脱离请求取消、限时 5 秒的 context 释放 named locks；任一释放结果无法确认时丢弃物理连接，禁止把仍持锁连接放回池。
 
@@ -326,6 +326,6 @@ Stage 只接受较新 generation；同代同态重放返回原状态，同代冲
 
 完成的 Recollection／Seed 版本保存不可变来源闭包；新任务可按当前资格复用完成结果，但旧 raw Episode 仍须首次 admission。Select 排除不合格的原文匹配与 EpisodeEvidence，保留来源身份用于证明已完成结果，冻结 `MemoryContext.processing`。冻结 Context 的读取不等于获准再次外发。持久投影操作保留原快照；独立结果重建可取得当前代次，raw 重建不能刷新，DELETE 可继续。
 
-CheckProcessing 在单次语句快照核对全部控制者，在无事务状态下查询来源 authority，再重新检查；无允许缓存。来源 anchors 不授予读取权限。Core 的完整来源／任务存储与公共生命周期已通过两种数据库验收，Worker 新 qualified RPC 传播可信租户与快照，每个 lane／实际 Responses 请求重新只读检查且 SDK 重试关闭，旧方法明确拒绝；Index 的 Core 回查和 Chorai CONTROL 消费仍待接线，尚不能宣称完整跨进程撤回和正向模型流程。
+CheckProcessing 核对来源资格；实际模型 HTTP 必须调用版本隔离的 CheckProcessingAttempt，携带规范 origin、固定模型用途与原快照。两者都先在单次语句快照核对全部控制者，在无事务状态下查询来源 authority，再重新检查，无允许缓存。新尝试的 authority 协议为 memory-processing-attempt.v1，旧接口／旧协议不得回退。Worker 的生产 SDK HTTP hook 和外部 Index 每批发送均接入；SDK 重试／重定向关闭，scope 关闭或取消后不能开始新的尝试。来源 anchors 不授予读取权限。两种 Core 数据库的实际多进程正向、撤回、重启及重授验证见 [接收方验收](evidence/2026-12-07-processing-attempt.md)，产品身份、真源和告知继续由调用方拥有。
 
 证据按阶段保留：[处理控制基础](evidence/2026-12-06-processing-control.md)、[公开控制](evidence/2026-12-06-public-processing-control.md)、[来源与任务](evidence/2026-12-06-qualified-memory-lifecycle.md)、[Worker 逐次资格](evidence/2026-12-06-qualified-worker.md)。

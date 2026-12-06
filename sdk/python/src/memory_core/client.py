@@ -102,6 +102,15 @@ class AsyncMemoryClient:
             self._stub.CheckProcessing, request, request.tenant_ref, options,
         )
 
+    async def check_processing_attempt(
+        self,
+        request: memory_pb2.CheckProcessingAttemptRequest,
+        **options: Any,
+    ) -> memory_pb2.CheckProcessingAttemptResponse:
+        return await self._call(
+            self._stub.CheckProcessingAttempt, request, request.tenant_ref, options,
+        )
+
     async def observe_source_event(
         self,
         request: memory_pb2.ObserveSourceEventRequest,

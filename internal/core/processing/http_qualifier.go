@@ -17,6 +17,7 @@ import (
 )
 
 const AuthorityProtocol = "memory-processing-authority.v1"
+const AttemptAuthorityProtocol = "memory-processing-attempt.v1"
 const DefaultAuthorityTimeout = 5 * time.Second
 
 // HTTPQualifier asks the product's source authority using only permission
@@ -44,6 +45,15 @@ func NewHTTPQualifier(endpoint, token string, timeout time.Duration) (*HTTPQuali
 	return &HTTPQualifier{endpoint: endpoint, token: token, client: &http.Client{Timeout: timeout, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}, nil
 }
 func (q *HTTPQualifier) Qualify(ctx context.Context, purpose contract.Purpose, snapshot contract.Snapshot) error {
+	return q.qualify(ctx, purpose, snapshot, "")
+}
+func (q *HTTPQualifier) QualifyAttempt(ctx context.Context, purpose contract.Purpose, snapshot contract.Snapshot, origin string) error {
+	if !contract.ValidAttemptPurpose(purpose) || !contract.ValidAttemptOrigin(origin) {
+		return contract.ErrInvalidSnapshot
+	}
+	return q.qualify(ctx, purpose, snapshot, origin)
+}
+func (q *HTTPQualifier) qualify(ctx context.Context, purpose contract.Purpose, snapshot contract.Snapshot, origin string) error {
 	if !contract.ValidPurpose(purpose) {
 		return contract.ErrInvalidSnapshot
 	}
@@ -58,11 +68,16 @@ func (q *HTTPQualifier) Qualify(ctx context.Context, purpose contract.Purpose, s
 	if err != nil {
 		return contract.ErrInvalidSnapshot
 	}
+	protocol := AuthorityProtocol
+	if origin != "" {
+		protocol = AttemptAuthorityProtocol
+	}
 	body, err := json.Marshal(struct {
 		Protocol   string           `json:"protocol"`
 		Purpose    contract.Purpose `json:"purpose"`
 		Processing json.RawMessage  `json:"processing"`
-	}{AuthorityProtocol, purpose, metadata})
+		Origin     string           `json:"origin,omitempty"`
+	}{protocol, purpose, metadata, origin})
 	if err != nil {
 		return contract.ErrInvalidSnapshot
 	}
@@ -92,20 +107,46 @@ func (q *HTTPQualifier) Qualify(ctx context.Context, purpose contract.Purpose, s
 	if err != nil || len(payload) > 4096 {
 		return contract.ErrUnavailable
 	}
-	var decision struct {
-		Protocol string `json:"protocol"`
-		Allowed  *bool  `json:"allowed"`
+	allowed, err := decodeAuthorityDecision(payload, protocol)
+	if err != nil {
+		return err
 	}
-	decoder := json.NewDecoder(bytes.NewReader(payload))
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&decision); err != nil {
-		return contract.ErrUnavailable
-	}
-	if decoder.Decode(new(any)) != io.EOF || decision.Protocol != AuthorityProtocol || decision.Allowed == nil {
-		return contract.ErrUnavailable
-	}
-	if !*decision.Allowed {
+	if !allowed {
 		return contract.ErrDenied
 	}
 	return nil
+}
+
+func decodeAuthorityDecision(payload []byte, protocol string) (bool, error) {
+	decoder := json.NewDecoder(bytes.NewReader(payload))
+	start, err := decoder.Token()
+	if err != nil || start != json.Delim('{') {
+		return false, contract.ErrUnavailable
+	}
+	fields := make(map[string]json.RawMessage, 2)
+	for decoder.More() {
+		token, err := decoder.Token()
+		key, ok := token.(string)
+		if err != nil || !ok || (key != "protocol" && key != "allowed") {
+			return false, contract.ErrUnavailable
+		}
+		if _, exists := fields[key]; exists {
+			return false, contract.ErrUnavailable
+		}
+		var value json.RawMessage
+		if decoder.Decode(&value) != nil {
+			return false, contract.ErrUnavailable
+		}
+		fields[key] = value
+	}
+	end, err := decoder.Token()
+	if err != nil || end != json.Delim('}') || len(fields) != 2 || decoder.Decode(new(any)) != io.EOF {
+		return false, contract.ErrUnavailable
+	}
+	var gotProtocol string
+	var allowed *bool
+	if json.Unmarshal(fields["protocol"], &gotProtocol) != nil || gotProtocol != protocol || json.Unmarshal(fields["allowed"], &allowed) != nil || allowed == nil {
+		return false, contract.ErrUnavailable
+	}
+	return *allowed, nil
 }

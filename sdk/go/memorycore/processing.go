@@ -46,3 +46,17 @@ func (client *Client) CheckProcessing(ctx context.Context, request *memoryv1.Che
 	defer cancel()
 	return client.rpc.CheckProcessing(call, request, options...)
 }
+
+// CheckProcessingAttempt success is valid only at check time, not a cached capability.
+func (client *Client) CheckProcessingAttempt(ctx context.Context, request *memoryv1.CheckProcessingAttemptRequest, options ...grpc.CallOption) (*memoryv1.CheckProcessingAttemptResponse, error) {
+	tenant, err := requestTenant(&memoryv1.MemoryScope{TenantRef: request.GetTenantRef()})
+	if err != nil {
+		return nil, err
+	}
+	call, cancel, err := client.callContext(ctx, tenant)
+	if err != nil {
+		return nil, err
+	}
+	defer cancel()
+	return client.rpc.CheckProcessingAttempt(call, request, options...)
+}

@@ -42,6 +42,9 @@ const (
 	// MemoryCoreCheckProcessingProcedure is the fully-qualified name of the MemoryCore's
 	// CheckProcessing RPC.
 	MemoryCoreCheckProcessingProcedure = "/memory.v1.MemoryCore/CheckProcessing"
+	// MemoryCoreCheckProcessingAttemptProcedure is the fully-qualified name of the MemoryCore's
+	// CheckProcessingAttempt RPC.
+	MemoryCoreCheckProcessingAttemptProcedure = "/memory.v1.MemoryCore/CheckProcessingAttempt"
 	// MemoryCoreObserveSourceEventQualifiedProcedure is the fully-qualified name of the MemoryCore's
 	// ObserveSourceEventQualified RPC.
 	MemoryCoreObserveSourceEventQualifiedProcedure = "/memory.v1.MemoryCore/ObserveSourceEventQualified"
@@ -78,6 +81,8 @@ type MemoryCoreClient interface {
 	GetProcessingControl(context.Context, *connect.Request[v1.GetProcessingControlRequest]) (*connect.Response[v1.GetProcessingControlResponse], error)
 	// Read-only execution check. This grants no fact, control or content-write authority.
 	CheckProcessing(context.Context, *connect.Request[v1.CheckProcessingRequest]) (*connect.Response[v1.CheckProcessingResponse], error)
+	// Required at actual model HTTP sends; old servers cannot silently ignore an origin.
+	CheckProcessingAttempt(context.Context, *connect.Request[v1.CheckProcessingAttemptRequest]) (*connect.Response[v1.CheckProcessingAttemptResponse], error)
 	// New clients always use these version-fenced lifecycle methods, including
 	// independent unregistered callers. Never fall back to an unqualified RPC.
 	ObserveSourceEventQualified(context.Context, *connect.Request[v1.ObserveSourceEventQualifiedRequest]) (*connect.Response[v1.ObserveSourceEventQualifiedResponse], error)
@@ -125,6 +130,12 @@ func NewMemoryCoreClient(httpClient connect.HTTPClient, baseURL string, opts ...
 			httpClient,
 			baseURL+MemoryCoreCheckProcessingProcedure,
 			connect.WithSchema(memoryCoreMethods.ByName("CheckProcessing")),
+			connect.WithClientOptions(opts...),
+		),
+		checkProcessingAttempt: connect.NewClient[v1.CheckProcessingAttemptRequest, v1.CheckProcessingAttemptResponse](
+			httpClient,
+			baseURL+MemoryCoreCheckProcessingAttemptProcedure,
+			connect.WithSchema(memoryCoreMethods.ByName("CheckProcessingAttempt")),
 			connect.WithClientOptions(opts...),
 		),
 		observeSourceEventQualified: connect.NewClient[v1.ObserveSourceEventQualifiedRequest, v1.ObserveSourceEventQualifiedResponse](
@@ -189,6 +200,7 @@ type memoryCoreClient struct {
 	setProcessingControl          *connect.Client[v1.SetProcessingControlRequest, v1.SetProcessingControlResponse]
 	getProcessingControl          *connect.Client[v1.GetProcessingControlRequest, v1.GetProcessingControlResponse]
 	checkProcessing               *connect.Client[v1.CheckProcessingRequest, v1.CheckProcessingResponse]
+	checkProcessingAttempt        *connect.Client[v1.CheckProcessingAttemptRequest, v1.CheckProcessingAttemptResponse]
 	observeSourceEventQualified   *connect.Client[v1.ObserveSourceEventQualifiedRequest, v1.ObserveSourceEventQualifiedResponse]
 	selectMemoryQualified         *connect.Client[v1.SelectMemoryQualifiedRequest, v1.SelectMemoryQualifiedResponse]
 	recordMemoryDeliveryQualified *connect.Client[v1.RecordMemoryDeliveryQualifiedRequest, v1.RecordMemoryDeliveryQualifiedResponse]
@@ -213,6 +225,11 @@ func (c *memoryCoreClient) GetProcessingControl(ctx context.Context, req *connec
 // CheckProcessing calls memory.v1.MemoryCore.CheckProcessing.
 func (c *memoryCoreClient) CheckProcessing(ctx context.Context, req *connect.Request[v1.CheckProcessingRequest]) (*connect.Response[v1.CheckProcessingResponse], error) {
 	return c.checkProcessing.CallUnary(ctx, req)
+}
+
+// CheckProcessingAttempt calls memory.v1.MemoryCore.CheckProcessingAttempt.
+func (c *memoryCoreClient) CheckProcessingAttempt(ctx context.Context, req *connect.Request[v1.CheckProcessingAttemptRequest]) (*connect.Response[v1.CheckProcessingAttemptResponse], error) {
+	return c.checkProcessingAttempt.CallUnary(ctx, req)
 }
 
 // ObserveSourceEventQualified calls memory.v1.MemoryCore.ObserveSourceEventQualified.
@@ -268,6 +285,8 @@ type MemoryCoreHandler interface {
 	GetProcessingControl(context.Context, *connect.Request[v1.GetProcessingControlRequest]) (*connect.Response[v1.GetProcessingControlResponse], error)
 	// Read-only execution check. This grants no fact, control or content-write authority.
 	CheckProcessing(context.Context, *connect.Request[v1.CheckProcessingRequest]) (*connect.Response[v1.CheckProcessingResponse], error)
+	// Required at actual model HTTP sends; old servers cannot silently ignore an origin.
+	CheckProcessingAttempt(context.Context, *connect.Request[v1.CheckProcessingAttemptRequest]) (*connect.Response[v1.CheckProcessingAttemptResponse], error)
 	// New clients always use these version-fenced lifecycle methods, including
 	// independent unregistered callers. Never fall back to an unqualified RPC.
 	ObserveSourceEventQualified(context.Context, *connect.Request[v1.ObserveSourceEventQualifiedRequest]) (*connect.Response[v1.ObserveSourceEventQualifiedResponse], error)
@@ -311,6 +330,12 @@ func NewMemoryCoreHandler(svc MemoryCoreHandler, opts ...connect.HandlerOption) 
 		MemoryCoreCheckProcessingProcedure,
 		svc.CheckProcessing,
 		connect.WithSchema(memoryCoreMethods.ByName("CheckProcessing")),
+		connect.WithHandlerOptions(opts...),
+	)
+	memoryCoreCheckProcessingAttemptHandler := connect.NewUnaryHandler(
+		MemoryCoreCheckProcessingAttemptProcedure,
+		svc.CheckProcessingAttempt,
+		connect.WithSchema(memoryCoreMethods.ByName("CheckProcessingAttempt")),
 		connect.WithHandlerOptions(opts...),
 	)
 	memoryCoreObserveSourceEventQualifiedHandler := connect.NewUnaryHandler(
@@ -375,6 +400,8 @@ func NewMemoryCoreHandler(svc MemoryCoreHandler, opts ...connect.HandlerOption) 
 			memoryCoreGetProcessingControlHandler.ServeHTTP(w, r)
 		case MemoryCoreCheckProcessingProcedure:
 			memoryCoreCheckProcessingHandler.ServeHTTP(w, r)
+		case MemoryCoreCheckProcessingAttemptProcedure:
+			memoryCoreCheckProcessingAttemptHandler.ServeHTTP(w, r)
 		case MemoryCoreObserveSourceEventQualifiedProcedure:
 			memoryCoreObserveSourceEventQualifiedHandler.ServeHTTP(w, r)
 		case MemoryCoreSelectMemoryQualifiedProcedure:
@@ -412,6 +439,10 @@ func (UnimplementedMemoryCoreHandler) GetProcessingControl(context.Context, *con
 
 func (UnimplementedMemoryCoreHandler) CheckProcessing(context.Context, *connect.Request[v1.CheckProcessingRequest]) (*connect.Response[v1.CheckProcessingResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memory.v1.MemoryCore.CheckProcessing is not implemented"))
+}
+
+func (UnimplementedMemoryCoreHandler) CheckProcessingAttempt(context.Context, *connect.Request[v1.CheckProcessingAttemptRequest]) (*connect.Response[v1.CheckProcessingAttemptResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memory.v1.MemoryCore.CheckProcessingAttempt is not implemented"))
 }
 
 func (UnimplementedMemoryCoreHandler) ObserveSourceEventQualified(context.Context, *connect.Request[v1.ObserveSourceEventQualifiedRequest]) (*connect.Response[v1.ObserveSourceEventQualifiedResponse], error) {

@@ -11,7 +11,7 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-func TestProcessingCheckerCredentialHasOnlyOneReadOnlyMethod(t *testing.T) {
+func TestProcessingCheckerCredentialHasOnlyQualificationMethods(t *testing.T) {
 	authenticator, err := NewBearerAuthenticator(VerifyFunc(func(context.Context, string) (Identity, error) { return Identity{}, ErrUnauthenticated }), WithProcessingCheckerToken("private-checker-token"))
 	if err != nil {
 		t.Fatal(err)
@@ -26,17 +26,19 @@ func TestProcessingCheckerCredentialHasOnlyOneReadOnlyMethod(t *testing.T) {
 			}
 		})
 	}
-	_, err = authenticator.GRPCUnaryServerInterceptor()(ctx, nil, &grpc.UnaryServerInfo{FullMethod: "/memory.v1.MemoryCore/CheckProcessing"}, func(ctx context.Context, _ any) (any, error) {
-		if err := AuthorizeProcessingCheck(ctx, "any-controller"); err != nil {
+	for _, method := range []string{"CheckProcessing", "CheckProcessingAttempt"} {
+		_, err = authenticator.GRPCUnaryServerInterceptor()(ctx, nil, &grpc.UnaryServerInfo{FullMethod: "/memory.v1.MemoryCore/" + method}, func(ctx context.Context, _ any) (any, error) {
+			if err := AuthorizeProcessingCheck(ctx, "any-controller"); err != nil {
+				t.Fatal(err)
+			}
+			if err := AuthorizeTenant(ctx, "any-controller"); !errors.Is(err, ErrPermissionDenied) {
+				t.Fatalf("checker gained tenant authority: %v", err)
+			}
+			return nil, nil
+		})
+		if err != nil {
 			t.Fatal(err)
 		}
-		if err := AuthorizeTenant(ctx, "any-controller"); !errors.Is(err, ErrPermissionDenied) {
-			t.Fatalf("checker gained tenant authority: %v", err)
-		}
-		return nil, nil
-	})
-	if err != nil {
-		t.Fatal(err)
 	}
 }
 

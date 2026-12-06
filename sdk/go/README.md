@@ -13,6 +13,7 @@ The Go SDK is a thin client for the generated `memory.v1.MemoryCore` RPCs:
 6. `SetProcessingControl`
 7. `GetProcessingControl`
 8. `CheckProcessing`
+9. `CheckProcessingAttempt`
 
 It owns no Memory state machine. Requests and responses remain the generated protobuf types.
 
@@ -100,7 +101,7 @@ client, err := memorycore.New(generatedClient, memorycore.Config{TokenProvider: 
 ## Processing control
 
 Set/GetProcessingControl use the exact `controller_ref` as the token-provider tenant;
-CheckProcessing uses `tenant_ref`. Python exposes the corresponding snake_case methods,
+CheckProcessing and CheckProcessingAttempt use `tenant_ref`. The latter also requires the actual HTTP origin and never falls back to a source-only check. Python exposes the corresponding snake_case methods,
 TypeScript lowerCamelCase, and Go the generated method names. All preserve the normal
 bounded deadline and per-call authentication. A checker-only credential cannot change
 controls or submit lifecycle facts.

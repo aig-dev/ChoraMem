@@ -153,6 +153,14 @@ async def test_http_checker_is_strict_read_only_uncached_and_does_not_redirect()
         assert len(calls)==2 and all(c[0]=='/memory.v1.MemoryCore/CheckProcessing' and c[1]=='Bearer '+token for c in calls)
         assert calls[0][2]=={"tenantRef":"owner","purpose":"memory.consolidation","processing":{"requesterRef":"owner","grants":[{"controllerRef":"owner","generation":"1"}],"sources":[{"controllerRef":"owner","sourceRef":"private-source"}]}}
         assert 'processing' not in calls[1][2]
+        await checker.check_attempt("owner",snapshot(),"https://model.example")
+        assert calls[-1][0]=='/memory.v1.MemoryCore/CheckProcessingAttempt'
+        assert calls[-1][2]=={**calls[0][2],'origin':'https://model.example'}
+        response.update(status=404,body=b'{"code":"unimplemented"}')
+        before=len(calls)
+        with pytest.raises(ProcessingUnavailable):await checker.check_attempt('owner',snapshot(),'https://model.example')
+        assert len(calls)==before+1 and calls[-1][0].endswith('/CheckProcessingAttempt')
+
         for status,body in [(302,b'{}'),(200,b''),(200,b'{"allowed":true}'),(200,b'{} {}'),(200,b' '*4097),(503,b'private error')]:
             response.update(status=status,body=body);before=len(calls)
             with pytest.raises(ProcessingUnavailable):await checker.check('owner',snapshot())

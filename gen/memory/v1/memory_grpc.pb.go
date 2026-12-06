@@ -22,6 +22,7 @@ const (
 	MemoryCore_SetProcessingControl_FullMethodName          = "/memory.v1.MemoryCore/SetProcessingControl"
 	MemoryCore_GetProcessingControl_FullMethodName          = "/memory.v1.MemoryCore/GetProcessingControl"
 	MemoryCore_CheckProcessing_FullMethodName               = "/memory.v1.MemoryCore/CheckProcessing"
+	MemoryCore_CheckProcessingAttempt_FullMethodName        = "/memory.v1.MemoryCore/CheckProcessingAttempt"
 	MemoryCore_ObserveSourceEventQualified_FullMethodName   = "/memory.v1.MemoryCore/ObserveSourceEventQualified"
 	MemoryCore_SelectMemoryQualified_FullMethodName         = "/memory.v1.MemoryCore/SelectMemoryQualified"
 	MemoryCore_RecordMemoryDeliveryQualified_FullMethodName = "/memory.v1.MemoryCore/RecordMemoryDeliveryQualified"
@@ -45,6 +46,8 @@ type MemoryCoreClient interface {
 	GetProcessingControl(ctx context.Context, in *GetProcessingControlRequest, opts ...grpc.CallOption) (*GetProcessingControlResponse, error)
 	// Read-only execution check. This grants no fact, control or content-write authority.
 	CheckProcessing(ctx context.Context, in *CheckProcessingRequest, opts ...grpc.CallOption) (*CheckProcessingResponse, error)
+	// Required at actual model HTTP sends; old servers cannot silently ignore an origin.
+	CheckProcessingAttempt(ctx context.Context, in *CheckProcessingAttemptRequest, opts ...grpc.CallOption) (*CheckProcessingAttemptResponse, error)
 	// New clients always use these version-fenced lifecycle methods, including
 	// independent unregistered callers. Never fall back to an unqualified RPC.
 	ObserveSourceEventQualified(ctx context.Context, in *ObserveSourceEventQualifiedRequest, opts ...grpc.CallOption) (*ObserveSourceEventQualifiedResponse, error)
@@ -97,6 +100,16 @@ func (c *memoryCoreClient) CheckProcessing(ctx context.Context, in *CheckProcess
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(CheckProcessingResponse)
 	err := c.cc.Invoke(ctx, MemoryCore_CheckProcessing_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *memoryCoreClient) CheckProcessingAttempt(ctx context.Context, in *CheckProcessingAttemptRequest, opts ...grpc.CallOption) (*CheckProcessingAttemptResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CheckProcessingAttemptResponse)
+	err := c.cc.Invoke(ctx, MemoryCore_CheckProcessingAttempt_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -205,6 +218,8 @@ type MemoryCoreServer interface {
 	GetProcessingControl(context.Context, *GetProcessingControlRequest) (*GetProcessingControlResponse, error)
 	// Read-only execution check. This grants no fact, control or content-write authority.
 	CheckProcessing(context.Context, *CheckProcessingRequest) (*CheckProcessingResponse, error)
+	// Required at actual model HTTP sends; old servers cannot silently ignore an origin.
+	CheckProcessingAttempt(context.Context, *CheckProcessingAttemptRequest) (*CheckProcessingAttemptResponse, error)
 	// New clients always use these version-fenced lifecycle methods, including
 	// independent unregistered callers. Never fall back to an unqualified RPC.
 	ObserveSourceEventQualified(context.Context, *ObserveSourceEventQualifiedRequest) (*ObserveSourceEventQualifiedResponse, error)
@@ -241,6 +256,9 @@ func (UnimplementedMemoryCoreServer) GetProcessingControl(context.Context, *GetP
 }
 func (UnimplementedMemoryCoreServer) CheckProcessing(context.Context, *CheckProcessingRequest) (*CheckProcessingResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CheckProcessing not implemented")
+}
+func (UnimplementedMemoryCoreServer) CheckProcessingAttempt(context.Context, *CheckProcessingAttemptRequest) (*CheckProcessingAttemptResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CheckProcessingAttempt not implemented")
 }
 func (UnimplementedMemoryCoreServer) ObserveSourceEventQualified(context.Context, *ObserveSourceEventQualifiedRequest) (*ObserveSourceEventQualifiedResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ObserveSourceEventQualified not implemented")
@@ -340,6 +358,24 @@ func _MemoryCore_CheckProcessing_Handler(srv interface{}, ctx context.Context, d
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(MemoryCoreServer).CheckProcessing(ctx, req.(*CheckProcessingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MemoryCore_CheckProcessingAttempt_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CheckProcessingAttemptRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MemoryCoreServer).CheckProcessingAttempt(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MemoryCore_CheckProcessingAttempt_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MemoryCoreServer).CheckProcessingAttempt(ctx, req.(*CheckProcessingAttemptRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -524,6 +560,10 @@ var MemoryCore_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CheckProcessing",
 			Handler:    _MemoryCore_CheckProcessing_Handler,
+		},
+		{
+			MethodName: "CheckProcessingAttempt",
+			Handler:    _MemoryCore_CheckProcessingAttempt_Handler,
 		},
 		{
 			MethodName: "ObserveSourceEventQualified",

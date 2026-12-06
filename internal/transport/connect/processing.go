@@ -37,3 +37,14 @@ func (server *Server) CheckProcessing(ctx context.Context, request *connect.Requ
 	value, err := service.CheckProcessing(ctx, request.Msg)
 	return connectResponse(value, err)
 }
+
+func (server *Server) CheckProcessingAttempt(ctx context.Context, request *connect.Request[memoryv1.CheckProcessingAttemptRequest]) (*connect.Response[memoryv1.CheckProcessingAttemptResponse], error) {
+	service, ok := server.service.(interface {
+		CheckProcessingAttempt(context.Context, *memoryv1.CheckProcessingAttemptRequest) (*memoryv1.CheckProcessingAttemptResponse, error)
+	})
+	if !ok {
+		return nil, connect.NewError(connect.CodeUnimplemented, errors.New("processing qualification is unavailable"))
+	}
+	value, err := service.CheckProcessingAttempt(ctx, request.Msg)
+	return connectResponse(value, err)
+}

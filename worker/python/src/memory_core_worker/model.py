@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from .processing import check_current_attempt
+from .processing import check_current_attempt, check_model_request, raise_processing_error
 
 
 class TextModel(Protocol):
@@ -52,7 +52,11 @@ class OpenAIResponsesTextModel:
         # One real HTTP attempt per Core retry; injected SDKs obey the same rule.
         client = client.with_options(max_retries=0)
         await check_current_attempt()
-        response = await client.responses.create(**request)
+        try:
+            response = await client.responses.create(**request)
+        except Exception as error:
+            raise_processing_error(error)
+            raise
         status = getattr(response, "status", None)
         if status != "completed":
             raise RuntimeError(f"OpenAI response was not completed: {status}")
@@ -64,9 +68,11 @@ class OpenAIResponsesTextModel:
 
 def _new_openai_client() -> _ResponsesClient:
     try:
-        from openai import AsyncOpenAI
+        from openai import AsyncOpenAI, DefaultAsyncHttpxClient
     except ImportError as error:  # pragma: no cover - depends on optional install
         raise RuntimeError(
             "OpenAI backend requires the 'openai' optional dependency"
         ) from error
-    return AsyncOpenAI(max_retries=0)
+    return AsyncOpenAI(max_retries=0, http_client=DefaultAsyncHttpxClient(
+        event_hooks={"request": [check_model_request]}, follow_redirects=False, trust_env=False,
+    ))

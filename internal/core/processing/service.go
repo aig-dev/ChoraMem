@@ -21,6 +21,12 @@ type ControlStore interface {
 type Qualifier interface {
 	Qualify(context.Context, contract.Purpose, contract.Snapshot) error
 }
+
+// AttemptQualifier is required for controlled actual sends. A source-only
+// qualifier cannot silently authorize an endpoint it has never checked.
+type AttemptQualifier interface {
+	QualifyAttempt(context.Context, contract.Purpose, contract.Snapshot, string) error
+}
 type QualifierFunc func(context.Context, contract.Purpose, contract.Snapshot) error
 
 func (f QualifierFunc) Qualify(ctx context.Context, p contract.Purpose, s contract.Snapshot) error {
@@ -85,6 +91,19 @@ func (s *Service) Get(ctx context.Context, ref string) (contract.State, bool, er
 	return s.store.ReadProcessingControl(ctx, ref)
 }
 func (s *Service) Check(ctx context.Context, tenant string, purpose contract.Purpose, input *contract.Snapshot) error {
+	return s.check(ctx, tenant, purpose, input, "")
+}
+
+// CheckAttempt never falls back to a source-only check. A separate public RPC
+// also makes servers predating receiver checks fail closed.
+func (s *Service) CheckAttempt(ctx context.Context, tenant string, purpose contract.Purpose, input *contract.Snapshot, origin string) error {
+	if !contract.ValidAttemptPurpose(purpose) || !contract.ValidAttemptOrigin(origin) {
+		return contract.ErrInvalidSnapshot
+	}
+	return s.check(ctx, tenant, purpose, input, origin)
+}
+
+func (s *Service) check(ctx context.Context, tenant string, purpose contract.Purpose, input *contract.Snapshot, origin string) error {
 	if !contract.ValidPurpose(purpose) || !contract.ValidControllerRef(tenant) {
 		return contract.ErrInvalidSnapshot
 	}
@@ -109,7 +128,17 @@ func (s *Service) Check(ctx context.Context, tenant string, purpose contract.Pur
 		if s.qualifier == nil {
 			return contract.ErrUnavailable
 		}
-		if err := s.qualifier.Qualify(ctx, purpose, *snapshot); err != nil {
+		var err error
+		if origin != "" {
+			qualifier, ok := s.qualifier.(AttemptQualifier)
+			if !ok {
+				return contract.ErrUnavailable
+			}
+			err = qualifier.QualifyAttempt(ctx, purpose, *snapshot, origin)
+		} else {
+			err = s.qualifier.Qualify(ctx, purpose, *snapshot)
+		}
+		if err != nil {
 			if ctx.Err() != nil {
 				return ctx.Err()
 			}
@@ -118,6 +147,9 @@ func (s *Service) Check(ctx context.Context, tenant string, purpose contract.Pur
 			}
 			return contract.ErrUnavailable
 		}
+	}
+	if err := ctx.Err(); err != nil {
+		return err
 	}
 	// A control may have changed while the external source authority was queried.
 	return s.store.CheckProcessing(ctx, tenant, snapshot)

@@ -14,6 +14,8 @@ service MemoryCore {
   rpc GetProcessingControl(GetProcessingControlRequest) returns (GetProcessingControlResponse);
   // Read-only execution check. This grants no fact, control or content-write authority.
   rpc CheckProcessing(CheckProcessingRequest) returns (CheckProcessingResponse);
+  // Required at actual model HTTP sends; old servers cannot silently ignore an origin.
+  rpc CheckProcessingAttempt(CheckProcessingAttemptRequest) returns (CheckProcessingAttemptResponse);
   // New clients always use these version-fenced lifecycle methods, including
   // independent unregistered callers. Never fall back to an unqualified RPC.
   rpc ObserveSourceEventQualified(ObserveSourceEventQualifiedRequest) returns (ObserveSourceEventQualifiedResponse);
@@ -167,7 +169,7 @@ message MemoryContext {
   repeated Disposition dispositions = 6;
   repeated EpisodeEvidence episode_evidence = 7;
   // Complete dependency closure, frozen with this Context. Harnesses propagate
-  // it and freshly CheckProcessing before every external consuming attempt.
+  // it and freshly CheckProcessingAttempt at every actual external model send.
   .processing.v1.Snapshot processing = 8;
 }
 
@@ -235,6 +237,19 @@ message CheckProcessingRequest {
 }
 // Empty success means allowed at check time, not a reusable capability.
 message CheckProcessingResponse {}
+
+// Receiver-bound qualification is a separate method, never an optional field
+// on the source-only check. Unsupported servers must fail closed.
+message CheckProcessingAttemptRequest {
+  string tenant_ref = 1;
+  // Absent only for an independent unregistered caller.
+  .processing.v1.Snapshot processing = 2;
+  // memory.index.search, memory.index.upsert or memory.consolidation.
+  string purpose = 3;
+  // Canonical scheme://host[:port], derived from the actual HTTP request.
+  string origin = 4;
+}
+message CheckProcessingAttemptResponse {}
 
 // Dedicated envelope makes older servers fail before accepting content.
 message ObserveSourceEventQualifiedRequest {

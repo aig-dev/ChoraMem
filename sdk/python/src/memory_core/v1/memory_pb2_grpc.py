@@ -50,6 +50,11 @@ class MemoryCoreStub(object):
                 request_serializer=memory__core_dot_v1_dot_memory__pb2.CheckProcessingRequest.SerializeToString,
                 response_deserializer=memory__core_dot_v1_dot_memory__pb2.CheckProcessingResponse.FromString,
                 _registered_method=True)
+        self.CheckProcessingAttempt = channel.unary_unary(
+                '/memory.v1.MemoryCore/CheckProcessingAttempt',
+                request_serializer=memory__core_dot_v1_dot_memory__pb2.CheckProcessingAttemptRequest.SerializeToString,
+                response_deserializer=memory__core_dot_v1_dot_memory__pb2.CheckProcessingAttemptResponse.FromString,
+                _registered_method=True)
         self.ObserveSourceEventQualified = channel.unary_unary(
                 '/memory.v1.MemoryCore/ObserveSourceEventQualified',
                 request_serializer=memory__core_dot_v1_dot_memory__pb2.ObserveSourceEventQualifiedRequest.SerializeToString,
@@ -117,6 +122,13 @@ class MemoryCoreServicer(object):
 
     def CheckProcessing(self, request, context):
         """Read-only execution check. This grants no fact, control or content-write authority.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def CheckProcessingAttempt(self, request, context):
+        """Required at actual model HTTP sends; old servers cannot silently ignore an origin.
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -202,6 +214,11 @@ def add_MemoryCoreServicer_to_server(servicer, server):
                     servicer.CheckProcessing,
                     request_deserializer=memory__core_dot_v1_dot_memory__pb2.CheckProcessingRequest.FromString,
                     response_serializer=memory__core_dot_v1_dot_memory__pb2.CheckProcessingResponse.SerializeToString,
+            ),
+            'CheckProcessingAttempt': grpc.unary_unary_rpc_method_handler(
+                    servicer.CheckProcessingAttempt,
+                    request_deserializer=memory__core_dot_v1_dot_memory__pb2.CheckProcessingAttemptRequest.FromString,
+                    response_serializer=memory__core_dot_v1_dot_memory__pb2.CheckProcessingAttemptResponse.SerializeToString,
             ),
             'ObserveSourceEventQualified': grpc.unary_unary_rpc_method_handler(
                     servicer.ObserveSourceEventQualified,
@@ -331,6 +348,33 @@ class MemoryCore(object):
             '/memory.v1.MemoryCore/CheckProcessing',
             memory__core_dot_v1_dot_memory__pb2.CheckProcessingRequest.SerializeToString,
             memory__core_dot_v1_dot_memory__pb2.CheckProcessingResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def CheckProcessingAttempt(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/memory.v1.MemoryCore/CheckProcessingAttempt',
+            memory__core_dot_v1_dot_memory__pb2.CheckProcessingAttemptRequest.SerializeToString,
+            memory__core_dot_v1_dot_memory__pb2.CheckProcessingAttemptResponse.FromString,
             options,
             channel_credentials,
             insecure,

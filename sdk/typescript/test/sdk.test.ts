@@ -114,6 +114,7 @@ describe("MemoryCoreClient", () => {
     await client.setProcessingControl({control:{controllerRef:"tenant-1",generation:7n,enabled:true}});
     await client.getProcessingControl({controllerRef:"tenant-1"});
     await client.checkProcessing({tenantRef:"tenant-1",purpose:"memory.select"});
+    await client.checkProcessingAttempt({tenantRef:"tenant-1",purpose:"memory.consolidation",origin:"https://model.example"});
 
     expect(transport.calls.map((call) => call.method)).toEqual([
       "observeSourceEventQualified",
@@ -121,10 +122,10 @@ describe("MemoryCoreClient", () => {
       "replayMemoryContext",
       "recordMemoryDeliveryQualified",
       "reportOutcomeQualified",
- "setProcessingControl", "getProcessingControl", "checkProcessing",
+ "setProcessingControl", "getProcessingControl", "checkProcessing", "checkProcessingAttempt",
     ]);
     expect(transport.calls[0]!.wireInput).toEqual({ request: { sourceEvent: { scope } } });
-    expect(tenants).toEqual(Array(8).fill("tenant-1"));
+    expect(tenants).toEqual(Array(9).fill("tenant-1"));
     expect(transport.calls.every((call) => call.timeoutMs === 7_000)).toBe(true);
     expect(
       transport.calls.every(

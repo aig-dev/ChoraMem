@@ -33,6 +33,11 @@ func (r *processingRPC) CheckProcessing(ctx context.Context, q *memoryv1.CheckPr
 	r.contexts = append(r.contexts, ctx)
 	return &memoryv1.CheckProcessingResponse{}, nil
 }
+func (r *processingRPC) CheckProcessingAttempt(ctx context.Context, q *memoryv1.CheckProcessingAttemptRequest, _ ...grpc.CallOption) (*memoryv1.CheckProcessingAttemptResponse, error) {
+	r.calls = append(r.calls, q)
+	r.contexts = append(r.contexts, ctx)
+	return &memoryv1.CheckProcessingAttemptResponse{}, nil
+}
 func TestProcessingSDKUsesExactControllerOrTenantWithBoundedAuth(t *testing.T) {
 	rpc := &processingRPC{}
 	var tenants []string
@@ -47,6 +52,7 @@ func TestProcessingSDKUsesExactControllerOrTenantWithBoundedAuth(t *testing.T) {
 	set := &memoryv1.SetProcessingControlRequest{Control: &processingv1.Control{ControllerRef: "owner-a", Generation: 7, Enabled: true}}
 	get := &memoryv1.GetProcessingControlRequest{ControllerRef: "owner-b"}
 	check := &memoryv1.CheckProcessingRequest{TenantRef: "requester", Purpose: "memory.select"}
+	attempt := &memoryv1.CheckProcessingAttemptRequest{TenantRef: "requester", Purpose: "memory.consolidation", Origin: "https://model.example"}
 	if _, err := client.SetProcessingControl(ctx, set); err != nil {
 		t.Fatal(err)
 	}
@@ -56,7 +62,10 @@ func TestProcessingSDKUsesExactControllerOrTenantWithBoundedAuth(t *testing.T) {
 	if _, err := client.CheckProcessing(ctx, check); err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(tenants, []string{"owner-a", "owner-b", "requester"}) || !reflect.DeepEqual(rpc.calls, []any{set, get, check}) {
+	if _, err := client.CheckProcessingAttempt(ctx, attempt); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(tenants, []string{"owner-a", "owner-b", "requester", "requester"}) || !reflect.DeepEqual(rpc.calls, []any{set, get, check, attempt}) {
 		t.Fatalf("routing: %v %v", tenants, rpc.calls)
 	}
 	for i, ctx := range rpc.contexts {
@@ -74,12 +83,16 @@ func TestProcessingSDKUsesExactControllerOrTenantWithBoundedAuth(t *testing.T) {
 		},
 		func() error { _, err := client.GetProcessingControl(ctx, nil); return err },
 		func() error { _, err := client.CheckProcessing(ctx, &memoryv1.CheckProcessingRequest{}); return err },
+		func() error {
+			_, err := client.CheckProcessingAttempt(ctx, &memoryv1.CheckProcessingAttemptRequest{})
+			return err
+		},
 	} {
 		if err := call(); !errors.Is(err, ErrInvalidRequest) {
 			t.Fatalf("missing tenant: %v", err)
 		}
 	}
-	if len(rpc.calls) != 3 || len(tenants) != 3 {
+	if len(rpc.calls) != 4 || len(tenants) != 4 {
 		t.Fatal("invalid request used a token or RPC")
 	}
 }

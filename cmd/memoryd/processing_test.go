@@ -48,13 +48,13 @@ func TestProcessingConfigRequiresCompleteAuthorityAndRestrictsChecker(t *testing
 		t.Fatal(err)
 	}
 	ctx := metadata.NewIncomingContext(context.Background(), metadata.Pairs("authorization", "Bearer "+c.processingCheckerToken))
-	for _, method := range []string{"CheckProcessing", "SetProcessingControl", "SelectMemory"} {
+	for _, method := range []string{"CheckProcessing", "CheckProcessingAttempt", "SetProcessingControl", "SelectMemory"} {
 		called := false
 		_, err := a.GRPCUnaryServerInterceptor()(ctx, nil, &grpc.UnaryServerInfo{FullMethod: "/memory.v1.MemoryCore/" + method}, func(ctx context.Context, _ any) (any, error) {
 			called = true
 			return nil, auth.AuthorizeProcessingCheck(ctx, "any-owner")
 		})
-		if method == "CheckProcessing" {
+		if method == "CheckProcessing" || method == "CheckProcessingAttempt" {
 			if err != nil || !called {
 				t.Fatalf("checker missing: %v", err)
 			}
