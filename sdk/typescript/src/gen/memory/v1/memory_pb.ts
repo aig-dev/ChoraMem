@@ -4,13 +4,15 @@
 
 import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
 import { enumDesc, fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import type { Control, Snapshot } from "../../processing/v1/processing_pb.js";
+import { file_processing_v1_processing } from "../../processing/v1/processing_pb.js";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file memory/v1/memory.proto.
  */
 export const file_memory_v1_memory: GenFile = /*@__PURE__*/
-  fileDesc("ChZtZW1vcnkvdjEvbWVtb3J5LnByb3RvEgltZW1vcnkudjEijQEKC01lbW9yeVNjb3BlEhIKCnRlbmFudF9yZWYYASABKAkSEQoJYWdlbnRfcmVmGAIgASgJEhgKEHJlbGF0aW9uc2hpcF9yZWYYAyABKAkSEwoLc2Vzc2lvbl9yZWYYBCABKAkSKAoEa2luZBgFIAEoDjIaLm1lbW9yeS52MS5NZW1vcnlTY29wZUtpbmQiyAEKC1NvdXJjZUV2ZW50EiUKBXNjb3BlGAEgASgLMhYubWVtb3J5LnYxLk1lbW9yeVNjb3BlEgwKBHRleHQYAiABKAkSEgoKc291cmNlX3JlZhgDIAEoCRIuCgphY3Rvcl9raW5kGAQgASgOMhoubWVtb3J5LnYxLlNvdXJjZUFjdG9yS2luZBIRCglhY3Rvcl9yZWYYBSABKAkSLQoMY29uc3RpdHV0aW9uGAYgASgLMhcubWVtb3J5LnYxLkNvbnN0aXR1dGlvbiJnCg5FcGlzb2RlQmluZGluZxIPCgdydW5fcmVmGAEgASgJEhgKEHNvdXJjZV9ncm91cF9yZWYYAiABKAkSKgoEcm9sZRgDIAEoDjIcLm1lbW9yeS52MS5FcGlzb2RlU291cmNlUm9sZSKWAQoZT2JzZXJ2ZVNvdXJjZUV2ZW50UmVxdWVzdBIXCg9pZGVtcG90ZW5jeV9rZXkYASABKAkSLAoMc291cmNlX2V2ZW50GAIgASgLMhYubWVtb3J5LnYxLlNvdXJjZUV2ZW50EjIKD2VwaXNvZGVfYmluZGluZxgDIAEoCzIZLm1lbW9yeS52MS5FcGlzb2RlQmluZGluZyJDChJTb3VyY2VFdmVudFJlY2VpcHQSGAoQc291cmNlX2V2ZW50X3JlZhgBIAEoCRITCgtlcGlzb2RlX3JlZhgCIAEoCSLFAQoTU2VsZWN0TWVtb3J5UmVxdWVzdBIlCgVzY29wZRgBIAEoCzIWLm1lbW9yeS52MS5NZW1vcnlTY29wZRIPCgdydW5fcmVmGAIgASgJEiMKG3NpdHVhdGlvbl9zb3VyY2VfZXZlbnRfcmVmcxgDIAMoCRItCgxjb25zdGl0dXRpb24YBCABKAsyFy5tZW1vcnkudjEuQ29uc3RpdHV0aW9uEiIKGmVwaXNvZGVfZXZpZGVuY2VfbWF4X2J5dGVzGAUgASgFIjAKDENvbnN0aXR1dGlvbhISCgptZW1vcnlfcmVmGAEgASgJEgwKBHRleHQYAiABKAkibgoMUmVjb2xsZWN0aW9uEhIKCm1lbW9yeV9yZWYYASABKAkSDAoEdGV4dBgCIAEoCRI8ChFhcHBsaWNhdGlvbl9zY29wZRgDIAEoDjIhLm1lbW9yeS52MS5NZW1vcnlBcHBsaWNhdGlvblNjb3BlIm0KC0Rpc3Bvc2l0aW9uEhIKCm1lbW9yeV9yZWYYASABKAkSDAoEdGV4dBgCIAEoCRI8ChFhcHBsaWNhdGlvbl9zY29wZRgDIAEoDjIhLm1lbW9yeS52MS5NZW1vcnlBcHBsaWNhdGlvblNjb3BlIjMKD0VwaXNvZGVFdmlkZW5jZRISCgptZW1vcnlfcmVmGAEgASgJEgwKBHRleHQYAiABKAkinwIKDU1lbW9yeUNvbnRleHQSEwoLY29udGV4dF9yZWYYASABKAkSDwoHcnVuX3JlZhgCIAEoCRIlCgVzY29wZRgDIAEoCzIWLm1lbW9yeS52MS5NZW1vcnlTY29wZRItCgxjb25zdGl0dXRpb24YBCABKAsyFy5tZW1vcnkudjEuQ29uc3RpdHV0aW9uEi4KDXJlY29sbGVjdGlvbnMYBSADKAsyFy5tZW1vcnkudjEuUmVjb2xsZWN0aW9uEiwKDGRpc3Bvc2l0aW9ucxgGIAMoCzIWLm1lbW9yeS52MS5EaXNwb3NpdGlvbhI0ChBlcGlzb2RlX2V2aWRlbmNlGAcgAygLMhoubWVtb3J5LnYxLkVwaXNvZGVFdmlkZW5jZSKjAQoVTWVtb3J5RGVsaXZlcnlSZWNlaXB0EhcKD2lkZW1wb3RlbmN5X2tleRgBIAEoCRIlCgVzY29wZRgCIAEoCzIWLm1lbW9yeS52MS5NZW1vcnlTY29wZRIPCgdydW5fcmVmGAMgASgJEhoKEm1lbW9yeV9jb250ZXh0X3JlZhgEIAEoCRIdChVkZWxpdmVyZWRfbWVtb3J5X3JlZnMYBSADKAkiIQoKUmVjZWlwdEFjaxITCgtyZWNlaXB0X3JlZhgBIAEoCSLXAgoUUmVwb3J0T3V0Y29tZVJlcXVlc3QSFwoPaWRlbXBvdGVuY3lfa2V5GAEgASgJEiUKBXNjb3BlGAIgASgLMhYubWVtb3J5LnYxLk1lbW9yeVNjb3BlEg8KB3J1bl9yZWYYAyABKAkSGAoQc291cmNlX2dyb3VwX3JlZhgEIAEoCRIMCgR0ZXh0GAUgASgJEh0KFWRlbGl2ZXJ5X3JlY2VpcHRfcmVmcxgGIAMoCRIhChlyZWxhdGVkX3NvdXJjZV9ldmVudF9yZWZzGAcgAygJEhIKCnNvdXJjZV9yZWYYCCABKAkSLgoKYWN0b3Jfa2luZBgJIAEoDjIaLm1lbW9yeS52MS5Tb3VyY2VBY3RvcktpbmQSEQoJYWN0b3JfcmVmGAogASgJEi0KDGNvbnN0aXR1dGlvbhgLIAEoCzIXLm1lbW9yeS52MS5Db25zdGl0dXRpb24iQAoOT3V0Y29tZVJlY2VpcHQSGQoRb3V0Y29tZV9ldmVudF9yZWYYASABKAkSEwoLZXBpc29kZV9yZWYYAiABKAkqdQoPTWVtb3J5U2NvcGVLaW5kEiEKHU1FTU9SWV9TQ09QRV9LSU5EX1VOU1BFQ0lGSUVEEAASGwoXTUVNT1JZX1NDT1BFX0tJTkRfQUdFTlQQARIiCh5NRU1PUllfU0NPUEVfS0lORF9SRUxBVElPTlNISVAQAiqfAQoRRXBpc29kZVNvdXJjZVJvbGUSIwofRVBJU09ERV9TT1VSQ0VfUk9MRV9VTlNQRUNJRklFRBAAEiEKHUVQSVNPREVfU09VUkNFX1JPTEVfU0lUVUFUSU9OEAESIQodRVBJU09ERV9TT1VSQ0VfUk9MRV9BR0VOVF9BQ1QQAhIfChtFUElTT0RFX1NPVVJDRV9ST0xFX09VVENPTUUQAyrHAQoPU291cmNlQWN0b3JLaW5kEiEKHVNPVVJDRV9BQ1RPUl9LSU5EX1VOU1BFQ0lGSUVEEAASGgoWU09VUkNFX0FDVE9SX0tJTkRfVVNFUhABEhsKF1NPVVJDRV9BQ1RPUl9LSU5EX0FHRU5UEAISHAoYU09VUkNFX0FDVE9SX0tJTkRfU1lTVEVNEAMSGgoWU09VUkNFX0FDVE9SX0tJTkRfVE9PTBAEEh4KGlNPVVJDRV9BQ1RPUl9LSU5EX0VYVEVSTkFMEAUq2AEKFk1lbW9yeUFwcGxpY2F0aW9uU2NvcGUSKAokTUVNT1JZX0FQUExJQ0FUSU9OX1NDT1BFX1VOU1BFQ0lGSUVEEAASIQodTUVNT1JZX0FQUExJQ0FUSU9OX1NDT1BFX1NFTEYQARIiCh5NRU1PUllfQVBQTElDQVRJT05fU0NPUEVfT1RIRVIQAhIlCiFNRU1PUllfQVBQTElDQVRJT05fU0NPUEVfUkVMQVRJT04QAxImCiJNRU1PUllfQVBQTElDQVRJT05fU0NPUEVfU0lUVUFUSU9OEAQyoAMKCk1lbW9yeUNvcmUSWQoST2JzZXJ2ZVNvdXJjZUV2ZW50EiQubWVtb3J5LnYxLk9ic2VydmVTb3VyY2VFdmVudFJlcXVlc3QaHS5tZW1vcnkudjEuU291cmNlRXZlbnRSZWNlaXB0EkgKDFNlbGVjdE1lbW9yeRIeLm1lbW9yeS52MS5TZWxlY3RNZW1vcnlSZXF1ZXN0GhgubWVtb3J5LnYxLk1lbW9yeUNvbnRleHQSTwoTUmVwbGF5TWVtb3J5Q29udGV4dBIeLm1lbW9yeS52MS5TZWxlY3RNZW1vcnlSZXF1ZXN0GhgubWVtb3J5LnYxLk1lbW9yeUNvbnRleHQSTwoUUmVjb3JkTWVtb3J5RGVsaXZlcnkSIC5tZW1vcnkudjEuTWVtb3J5RGVsaXZlcnlSZWNlaXB0GhUubWVtb3J5LnYxLlJlY2VpcHRBY2sSSwoNUmVwb3J0T3V0Y29tZRIfLm1lbW9yeS52MS5SZXBvcnRPdXRjb21lUmVxdWVzdBoZLm1lbW9yeS52MS5PdXRjb21lUmVjZWlwdEI0WjJnaXRodWIuY29tL2FpZy1kZXYvQ2hvcmFNZW0vZ2VuL21lbW9yeS92MTttZW1vcnl2MWIGcHJvdG8z");
+  fileDesc("ChZtZW1vcnkvdjEvbWVtb3J5LnByb3RvEgltZW1vcnkudjEijQEKC01lbW9yeVNjb3BlEhIKCnRlbmFudF9yZWYYASABKAkSEQoJYWdlbnRfcmVmGAIgASgJEhgKEHJlbGF0aW9uc2hpcF9yZWYYAyABKAkSEwoLc2Vzc2lvbl9yZWYYBCABKAkSKAoEa2luZBgFIAEoDjIaLm1lbW9yeS52MS5NZW1vcnlTY29wZUtpbmQiyAEKC1NvdXJjZUV2ZW50EiUKBXNjb3BlGAEgASgLMhYubWVtb3J5LnYxLk1lbW9yeVNjb3BlEgwKBHRleHQYAiABKAkSEgoKc291cmNlX3JlZhgDIAEoCRIuCgphY3Rvcl9raW5kGAQgASgOMhoubWVtb3J5LnYxLlNvdXJjZUFjdG9yS2luZBIRCglhY3Rvcl9yZWYYBSABKAkSLQoMY29uc3RpdHV0aW9uGAYgASgLMhcubWVtb3J5LnYxLkNvbnN0aXR1dGlvbiJnCg5FcGlzb2RlQmluZGluZxIPCgdydW5fcmVmGAEgASgJEhgKEHNvdXJjZV9ncm91cF9yZWYYAiABKAkSKgoEcm9sZRgDIAEoDjIcLm1lbW9yeS52MS5FcGlzb2RlU291cmNlUm9sZSKWAQoZT2JzZXJ2ZVNvdXJjZUV2ZW50UmVxdWVzdBIXCg9pZGVtcG90ZW5jeV9rZXkYASABKAkSLAoMc291cmNlX2V2ZW50GAIgASgLMhYubWVtb3J5LnYxLlNvdXJjZUV2ZW50EjIKD2VwaXNvZGVfYmluZGluZxgDIAEoCzIZLm1lbW9yeS52MS5FcGlzb2RlQmluZGluZyJDChJTb3VyY2VFdmVudFJlY2VpcHQSGAoQc291cmNlX2V2ZW50X3JlZhgBIAEoCRITCgtlcGlzb2RlX3JlZhgCIAEoCSLFAQoTU2VsZWN0TWVtb3J5UmVxdWVzdBIlCgVzY29wZRgBIAEoCzIWLm1lbW9yeS52MS5NZW1vcnlTY29wZRIPCgdydW5fcmVmGAIgASgJEiMKG3NpdHVhdGlvbl9zb3VyY2VfZXZlbnRfcmVmcxgDIAMoCRItCgxjb25zdGl0dXRpb24YBCABKAsyFy5tZW1vcnkudjEuQ29uc3RpdHV0aW9uEiIKGmVwaXNvZGVfZXZpZGVuY2VfbWF4X2J5dGVzGAUgASgFIjAKDENvbnN0aXR1dGlvbhISCgptZW1vcnlfcmVmGAEgASgJEgwKBHRleHQYAiABKAkibgoMUmVjb2xsZWN0aW9uEhIKCm1lbW9yeV9yZWYYASABKAkSDAoEdGV4dBgCIAEoCRI8ChFhcHBsaWNhdGlvbl9zY29wZRgDIAEoDjIhLm1lbW9yeS52MS5NZW1vcnlBcHBsaWNhdGlvblNjb3BlIm0KC0Rpc3Bvc2l0aW9uEhIKCm1lbW9yeV9yZWYYASABKAkSDAoEdGV4dBgCIAEoCRI8ChFhcHBsaWNhdGlvbl9zY29wZRgDIAEoDjIhLm1lbW9yeS52MS5NZW1vcnlBcHBsaWNhdGlvblNjb3BlIjMKD0VwaXNvZGVFdmlkZW5jZRISCgptZW1vcnlfcmVmGAEgASgJEgwKBHRleHQYAiABKAkinwIKDU1lbW9yeUNvbnRleHQSEwoLY29udGV4dF9yZWYYASABKAkSDwoHcnVuX3JlZhgCIAEoCRIlCgVzY29wZRgDIAEoCzIWLm1lbW9yeS52MS5NZW1vcnlTY29wZRItCgxjb25zdGl0dXRpb24YBCABKAsyFy5tZW1vcnkudjEuQ29uc3RpdHV0aW9uEi4KDXJlY29sbGVjdGlvbnMYBSADKAsyFy5tZW1vcnkudjEuUmVjb2xsZWN0aW9uEiwKDGRpc3Bvc2l0aW9ucxgGIAMoCzIWLm1lbW9yeS52MS5EaXNwb3NpdGlvbhI0ChBlcGlzb2RlX2V2aWRlbmNlGAcgAygLMhoubWVtb3J5LnYxLkVwaXNvZGVFdmlkZW5jZSKjAQoVTWVtb3J5RGVsaXZlcnlSZWNlaXB0EhcKD2lkZW1wb3RlbmN5X2tleRgBIAEoCRIlCgVzY29wZRgCIAEoCzIWLm1lbW9yeS52MS5NZW1vcnlTY29wZRIPCgdydW5fcmVmGAMgASgJEhoKEm1lbW9yeV9jb250ZXh0X3JlZhgEIAEoCRIdChVkZWxpdmVyZWRfbWVtb3J5X3JlZnMYBSADKAkiIQoKUmVjZWlwdEFjaxITCgtyZWNlaXB0X3JlZhgBIAEoCSLXAgoUUmVwb3J0T3V0Y29tZVJlcXVlc3QSFwoPaWRlbXBvdGVuY3lfa2V5GAEgASgJEiUKBXNjb3BlGAIgASgLMhYubWVtb3J5LnYxLk1lbW9yeVNjb3BlEg8KB3J1bl9yZWYYAyABKAkSGAoQc291cmNlX2dyb3VwX3JlZhgEIAEoCRIMCgR0ZXh0GAUgASgJEh0KFWRlbGl2ZXJ5X3JlY2VpcHRfcmVmcxgGIAMoCRIhChlyZWxhdGVkX3NvdXJjZV9ldmVudF9yZWZzGAcgAygJEhIKCnNvdXJjZV9yZWYYCCABKAkSLgoKYWN0b3Jfa2luZBgJIAEoDjIaLm1lbW9yeS52MS5Tb3VyY2VBY3RvcktpbmQSEQoJYWN0b3JfcmVmGAogASgJEi0KDGNvbnN0aXR1dGlvbhgLIAEoCzIXLm1lbW9yeS52MS5Db25zdGl0dXRpb24iQAoOT3V0Y29tZVJlY2VpcHQSGQoRb3V0Y29tZV9ldmVudF9yZWYYASABKAkSEwoLZXBpc29kZV9yZWYYAiABKAkiXQoWUHJvY2Vzc2luZ0NvbnRyb2xTdGF0ZRInCgdjb250cm9sGAEgASgLMhYucHJvY2Vzc2luZy52MS5Db250cm9sEhoKEmFwcGxpZWRfZ2VuZXJhdGlvbhgCIAEoBCJGChtTZXRQcm9jZXNzaW5nQ29udHJvbFJlcXVlc3QSJwoHY29udHJvbBgBIAEoCzIWLnByb2Nlc3NpbmcudjEuQ29udHJvbCJQChxTZXRQcm9jZXNzaW5nQ29udHJvbFJlc3BvbnNlEjAKBXN0YXRlGAEgASgLMiEubWVtb3J5LnYxLlByb2Nlc3NpbmdDb250cm9sU3RhdGUiNQobR2V0UHJvY2Vzc2luZ0NvbnRyb2xSZXF1ZXN0EhYKDmNvbnRyb2xsZXJfcmVmGAEgASgJIlAKHEdldFByb2Nlc3NpbmdDb250cm9sUmVzcG9uc2USMAoFc3RhdGUYASABKAsyIS5tZW1vcnkudjEuUHJvY2Vzc2luZ0NvbnRyb2xTdGF0ZSJqChZDaGVja1Byb2Nlc3NpbmdSZXF1ZXN0EhIKCnRlbmFudF9yZWYYASABKAkSKwoKcHJvY2Vzc2luZxgCIAEoCzIXLnByb2Nlc3NpbmcudjEuU25hcHNob3QSDwoHcHVycG9zZRgDIAEoCSIZChdDaGVja1Byb2Nlc3NpbmdSZXNwb25zZSp1Cg9NZW1vcnlTY29wZUtpbmQSIQodTUVNT1JZX1NDT1BFX0tJTkRfVU5TUEVDSUZJRUQQABIbChdNRU1PUllfU0NPUEVfS0lORF9BR0VOVBABEiIKHk1FTU9SWV9TQ09QRV9LSU5EX1JFTEFUSU9OU0hJUBACKp8BChFFcGlzb2RlU291cmNlUm9sZRIjCh9FUElTT0RFX1NPVVJDRV9ST0xFX1VOU1BFQ0lGSUVEEAASIQodRVBJU09ERV9TT1VSQ0VfUk9MRV9TSVRVQVRJT04QARIhCh1FUElTT0RFX1NPVVJDRV9ST0xFX0FHRU5UX0FDVBACEh8KG0VQSVNPREVfU09VUkNFX1JPTEVfT1VUQ09NRRADKscBCg9Tb3VyY2VBY3RvcktpbmQSIQodU09VUkNFX0FDVE9SX0tJTkRfVU5TUEVDSUZJRUQQABIaChZTT1VSQ0VfQUNUT1JfS0lORF9VU0VSEAESGwoXU09VUkNFX0FDVE9SX0tJTkRfQUdFTlQQAhIcChhTT1VSQ0VfQUNUT1JfS0lORF9TWVNURU0QAxIaChZTT1VSQ0VfQUNUT1JfS0lORF9UT09MEAQSHgoaU09VUkNFX0FDVE9SX0tJTkRfRVhURVJOQUwQBSrYAQoWTWVtb3J5QXBwbGljYXRpb25TY29wZRIoCiRNRU1PUllfQVBQTElDQVRJT05fU0NPUEVfVU5TUEVDSUZJRUQQABIhCh1NRU1PUllfQVBQTElDQVRJT05fU0NPUEVfU0VMRhABEiIKHk1FTU9SWV9BUFBMSUNBVElPTl9TQ09QRV9PVEhFUhACEiUKIU1FTU9SWV9BUFBMSUNBVElPTl9TQ09QRV9SRUxBVElPThADEiYKIk1FTU9SWV9BUFBMSUNBVElPTl9TQ09QRV9TSVRVQVRJT04QBDLMBQoKTWVtb3J5Q29yZRJnChRTZXRQcm9jZXNzaW5nQ29udHJvbBImLm1lbW9yeS52MS5TZXRQcm9jZXNzaW5nQ29udHJvbFJlcXVlc3QaJy5tZW1vcnkudjEuU2V0UHJvY2Vzc2luZ0NvbnRyb2xSZXNwb25zZRJnChRHZXRQcm9jZXNzaW5nQ29udHJvbBImLm1lbW9yeS52MS5HZXRQcm9jZXNzaW5nQ29udHJvbFJlcXVlc3QaJy5tZW1vcnkudjEuR2V0UHJvY2Vzc2luZ0NvbnRyb2xSZXNwb25zZRJYCg9DaGVja1Byb2Nlc3NpbmcSIS5tZW1vcnkudjEuQ2hlY2tQcm9jZXNzaW5nUmVxdWVzdBoiLm1lbW9yeS52MS5DaGVja1Byb2Nlc3NpbmdSZXNwb25zZRJZChJPYnNlcnZlU291cmNlRXZlbnQSJC5tZW1vcnkudjEuT2JzZXJ2ZVNvdXJjZUV2ZW50UmVxdWVzdBodLm1lbW9yeS52MS5Tb3VyY2VFdmVudFJlY2VpcHQSSAoMU2VsZWN0TWVtb3J5Eh4ubWVtb3J5LnYxLlNlbGVjdE1lbW9yeVJlcXVlc3QaGC5tZW1vcnkudjEuTWVtb3J5Q29udGV4dBJPChNSZXBsYXlNZW1vcnlDb250ZXh0Eh4ubWVtb3J5LnYxLlNlbGVjdE1lbW9yeVJlcXVlc3QaGC5tZW1vcnkudjEuTWVtb3J5Q29udGV4dBJPChRSZWNvcmRNZW1vcnlEZWxpdmVyeRIgLm1lbW9yeS52MS5NZW1vcnlEZWxpdmVyeVJlY2VpcHQaFS5tZW1vcnkudjEuUmVjZWlwdEFjaxJLCg1SZXBvcnRPdXRjb21lEh8ubWVtb3J5LnYxLlJlcG9ydE91dGNvbWVSZXF1ZXN0GhkubWVtb3J5LnYxLk91dGNvbWVSZWNlaXB0QjRaMmdpdGh1Yi5jb20vYWlnLWRldi9DaG9yYU1lbS9nZW4vbWVtb3J5L3YxO21lbW9yeXYxYgZwcm90bzM", [file_processing_v1_processing]);
 
 /**
  * MemoryScope is the complete caller and causal isolation boundary carried by every public call.
@@ -531,6 +533,146 @@ export const OutcomeReceiptSchema: GenMessage<OutcomeReceipt> = /*@__PURE__*/
   messageDesc(file_memory_v1_memory, 14);
 
 /**
+ * Intent and confirmed downstream publication barrier for one controller.
+ *
+ * @generated from message memory.v1.ProcessingControlState
+ */
+export type ProcessingControlState = Message<"memory.v1.ProcessingControlState"> & {
+  /**
+   * @generated from field: processing.v1.Control control = 1;
+   */
+  control?: Control | undefined;
+
+  /**
+   * @generated from field: uint64 applied_generation = 2;
+   */
+  appliedGeneration: bigint;
+};
+
+/**
+ * Describes the message memory.v1.ProcessingControlState.
+ * Use `create(ProcessingControlStateSchema)` to create a new message.
+ */
+export const ProcessingControlStateSchema: GenMessage<ProcessingControlState> = /*@__PURE__*/
+  messageDesc(file_memory_v1_memory, 15);
+
+/**
+ * @generated from message memory.v1.SetProcessingControlRequest
+ */
+export type SetProcessingControlRequest = Message<"memory.v1.SetProcessingControlRequest"> & {
+  /**
+   * @generated from field: processing.v1.Control control = 1;
+   */
+  control?: Control | undefined;
+};
+
+/**
+ * Describes the message memory.v1.SetProcessingControlRequest.
+ * Use `create(SetProcessingControlRequestSchema)` to create a new message.
+ */
+export const SetProcessingControlRequestSchema: GenMessage<SetProcessingControlRequest> = /*@__PURE__*/
+  messageDesc(file_memory_v1_memory, 16);
+
+/**
+ * @generated from message memory.v1.SetProcessingControlResponse
+ */
+export type SetProcessingControlResponse = Message<"memory.v1.SetProcessingControlResponse"> & {
+  /**
+   * @generated from field: memory.v1.ProcessingControlState state = 1;
+   */
+  state?: ProcessingControlState | undefined;
+};
+
+/**
+ * Describes the message memory.v1.SetProcessingControlResponse.
+ * Use `create(SetProcessingControlResponseSchema)` to create a new message.
+ */
+export const SetProcessingControlResponseSchema: GenMessage<SetProcessingControlResponse> = /*@__PURE__*/
+  messageDesc(file_memory_v1_memory, 17);
+
+/**
+ * @generated from message memory.v1.GetProcessingControlRequest
+ */
+export type GetProcessingControlRequest = Message<"memory.v1.GetProcessingControlRequest"> & {
+  /**
+   * @generated from field: string controller_ref = 1;
+   */
+  controllerRef: string;
+};
+
+/**
+ * Describes the message memory.v1.GetProcessingControlRequest.
+ * Use `create(GetProcessingControlRequestSchema)` to create a new message.
+ */
+export const GetProcessingControlRequestSchema: GenMessage<GetProcessingControlRequest> = /*@__PURE__*/
+  messageDesc(file_memory_v1_memory, 18);
+
+/**
+ * @generated from message memory.v1.GetProcessingControlResponse
+ */
+export type GetProcessingControlResponse = Message<"memory.v1.GetProcessingControlResponse"> & {
+  /**
+   * Absent only for an unregistered controller; absence is never an enabled grant.
+   *
+   * @generated from field: memory.v1.ProcessingControlState state = 1;
+   */
+  state?: ProcessingControlState | undefined;
+};
+
+/**
+ * Describes the message memory.v1.GetProcessingControlResponse.
+ * Use `create(GetProcessingControlResponseSchema)` to create a new message.
+ */
+export const GetProcessingControlResponseSchema: GenMessage<GetProcessingControlResponse> = /*@__PURE__*/
+  messageDesc(file_memory_v1_memory, 19);
+
+/**
+ * @generated from message memory.v1.CheckProcessingRequest
+ */
+export type CheckProcessingRequest = Message<"memory.v1.CheckProcessingRequest"> & {
+  /**
+   * @generated from field: string tenant_ref = 1;
+   */
+  tenantRef: string;
+
+  /**
+   * Absent only for an independent unregistered caller.
+   *
+   * @generated from field: processing.v1.Snapshot processing = 2;
+   */
+  processing?: Snapshot | undefined;
+
+  /**
+   * memory.index.search, memory.index.upsert, memory.consolidation or memory.select.
+   *
+   * @generated from field: string purpose = 3;
+   */
+  purpose: string;
+};
+
+/**
+ * Describes the message memory.v1.CheckProcessingRequest.
+ * Use `create(CheckProcessingRequestSchema)` to create a new message.
+ */
+export const CheckProcessingRequestSchema: GenMessage<CheckProcessingRequest> = /*@__PURE__*/
+  messageDesc(file_memory_v1_memory, 20);
+
+/**
+ * Empty success means allowed at check time, not a reusable capability.
+ *
+ * @generated from message memory.v1.CheckProcessingResponse
+ */
+export type CheckProcessingResponse = Message<"memory.v1.CheckProcessingResponse"> & {
+};
+
+/**
+ * Describes the message memory.v1.CheckProcessingResponse.
+ * Use `create(CheckProcessingResponseSchema)` to create a new message.
+ */
+export const CheckProcessingResponseSchema: GenMessage<CheckProcessingResponse> = /*@__PURE__*/
+  messageDesc(file_memory_v1_memory, 21);
+
+/**
  * @generated from enum memory.v1.MemoryScopeKind
  */
 export enum MemoryScopeKind {
@@ -673,6 +815,35 @@ export const MemoryApplicationScopeSchema: GenEnum<MemoryApplicationScope> = /*@
  * @generated from service memory.v1.MemoryCore
  */
 export const MemoryCore: GenService<{
+  /**
+   * Intent is effective only when applied_generation equals control.generation.
+   * A newer intent may be returned; callers must never acknowledge an older one.
+   *
+   * @generated from rpc memory.v1.MemoryCore.SetProcessingControl
+   */
+  setProcessingControl: {
+    methodKind: "unary";
+    input: typeof SetProcessingControlRequestSchema;
+    output: typeof SetProcessingControlResponseSchema;
+  },
+  /**
+   * @generated from rpc memory.v1.MemoryCore.GetProcessingControl
+   */
+  getProcessingControl: {
+    methodKind: "unary";
+    input: typeof GetProcessingControlRequestSchema;
+    output: typeof GetProcessingControlResponseSchema;
+  },
+  /**
+   * Read-only execution check. This grants no fact, control or content-write authority.
+   *
+   * @generated from rpc memory.v1.MemoryCore.CheckProcessing
+   */
+  checkProcessing: {
+    methodKind: "unary";
+    input: typeof CheckProcessingRequestSchema;
+    output: typeof CheckProcessingResponseSchema;
+  },
   /**
    * @generated from rpc memory.v1.MemoryCore.ObserveSourceEvent
    */

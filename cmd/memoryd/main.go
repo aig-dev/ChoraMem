@@ -17,6 +17,7 @@ import (
 	memoryv1 "github.com/aig-dev/ChoraMem/gen/memory/v1"
 	"github.com/aig-dev/ChoraMem/gen/memory/v1/memoryv1connect"
 	"github.com/aig-dev/ChoraMem/internal/core/consolidation"
+	controlservice "github.com/aig-dev/ChoraMem/internal/core/processing"
 	"github.com/aig-dev/ChoraMem/internal/inference/grpcworker"
 	"github.com/aig-dev/ChoraMem/internal/scheduler"
 	"github.com/aig-dev/ChoraMem/internal/server"
@@ -53,6 +54,10 @@ func run(ctx context.Context, configuration config) error {
 	authenticator, err := authenticatorFromConfig(configuration)
 	if err != nil {
 		return fmt.Errorf("configure public Memory authentication: %w", err)
+	}
+	qualifier, err := processingQualifierFromConfig(configuration)
+	if err != nil {
+		return err
 	}
 	var indexClient *memoryindexgrpc.Client
 	var index memoryindex.Index
@@ -111,7 +116,8 @@ func run(ctx context.Context, configuration config) error {
 	}
 	defer grpcListener.Close()
 
-	transportService := memorygrpc.NewServer(store)
+	processingService := controlservice.NewService(store, index, qualifier)
+	transportService := memorygrpc.NewServer(store, memorygrpc.WithProcessingService(processingService))
 	connectPath, connectHandler := memoryv1connect.NewMemoryCoreHandler(
 		memoryconnect.NewServer(transportService),
 		connect.WithInterceptors(authenticator.ConnectInterceptor()),
@@ -245,7 +251,7 @@ func openCoreStore(ctx context.Context, configuration config, index memoryindex.
 func authenticatorFromConfig(configuration config) (*auth.Authenticator, error) {
 	switch configuration.authMode {
 	case authModeTrustedLoopback:
-		return auth.NewTrustedLoopbackAuthenticator(), nil
+		return auth.NewTrustedLoopbackAuthenticator(auth.WithProcessingCheckerToken(configuration.processingCheckerToken)), nil
 	case authModeJWT:
 		verifier := configuration.authVerifier
 		if verifier == nil {
@@ -257,7 +263,7 @@ func authenticatorFromConfig(configuration config) (*auth.Authenticator, error) 
 				return nil, err
 			}
 		}
-		return auth.NewBearerAuthenticator(verifier)
+		return auth.NewBearerAuthenticator(verifier, auth.WithProcessingCheckerToken(configuration.processingCheckerToken))
 	default:
 		return nil, errors.New("unknown public Memory auth mode")
 	}

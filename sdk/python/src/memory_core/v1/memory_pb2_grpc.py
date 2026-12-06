@@ -35,6 +35,21 @@ class MemoryCoreStub(object):
         Args:
             channel: A grpc.Channel.
         """
+        self.SetProcessingControl = channel.unary_unary(
+                '/memory.v1.MemoryCore/SetProcessingControl',
+                request_serializer=memory__core_dot_v1_dot_memory__pb2.SetProcessingControlRequest.SerializeToString,
+                response_deserializer=memory__core_dot_v1_dot_memory__pb2.SetProcessingControlResponse.FromString,
+                _registered_method=True)
+        self.GetProcessingControl = channel.unary_unary(
+                '/memory.v1.MemoryCore/GetProcessingControl',
+                request_serializer=memory__core_dot_v1_dot_memory__pb2.GetProcessingControlRequest.SerializeToString,
+                response_deserializer=memory__core_dot_v1_dot_memory__pb2.GetProcessingControlResponse.FromString,
+                _registered_method=True)
+        self.CheckProcessing = channel.unary_unary(
+                '/memory.v1.MemoryCore/CheckProcessing',
+                request_serializer=memory__core_dot_v1_dot_memory__pb2.CheckProcessingRequest.SerializeToString,
+                response_deserializer=memory__core_dot_v1_dot_memory__pb2.CheckProcessingResponse.FromString,
+                _registered_method=True)
         self.ObserveSourceEvent = channel.unary_unary(
                 '/memory.v1.MemoryCore/ObserveSourceEvent',
                 request_serializer=memory__core_dot_v1_dot_memory__pb2.ObserveSourceEventRequest.SerializeToString,
@@ -65,6 +80,27 @@ class MemoryCoreStub(object):
 class MemoryCoreServicer(object):
     """MemoryCore is the harness-neutral public boundary of the authoritative core.
     """
+
+    def SetProcessingControl(self, request, context):
+        """Intent is effective only when applied_generation equals control.generation.
+        A newer intent may be returned; callers must never acknowledge an older one.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def GetProcessingControl(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def CheckProcessing(self, request, context):
+        """Read-only execution check. This grants no fact, control or content-write authority.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
 
     def ObserveSourceEvent(self, request, context):
         """Missing associated documentation comment in .proto file."""
@@ -106,6 +142,21 @@ class MemoryCoreServicer(object):
 
 def add_MemoryCoreServicer_to_server(servicer, server):
     rpc_method_handlers = {
+            'SetProcessingControl': grpc.unary_unary_rpc_method_handler(
+                    servicer.SetProcessingControl,
+                    request_deserializer=memory__core_dot_v1_dot_memory__pb2.SetProcessingControlRequest.FromString,
+                    response_serializer=memory__core_dot_v1_dot_memory__pb2.SetProcessingControlResponse.SerializeToString,
+            ),
+            'GetProcessingControl': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetProcessingControl,
+                    request_deserializer=memory__core_dot_v1_dot_memory__pb2.GetProcessingControlRequest.FromString,
+                    response_serializer=memory__core_dot_v1_dot_memory__pb2.GetProcessingControlResponse.SerializeToString,
+            ),
+            'CheckProcessing': grpc.unary_unary_rpc_method_handler(
+                    servicer.CheckProcessing,
+                    request_deserializer=memory__core_dot_v1_dot_memory__pb2.CheckProcessingRequest.FromString,
+                    response_serializer=memory__core_dot_v1_dot_memory__pb2.CheckProcessingResponse.SerializeToString,
+            ),
             'ObserveSourceEvent': grpc.unary_unary_rpc_method_handler(
                     servicer.ObserveSourceEvent,
                     request_deserializer=memory__core_dot_v1_dot_memory__pb2.ObserveSourceEventRequest.FromString,
@@ -142,6 +193,87 @@ def add_MemoryCoreServicer_to_server(servicer, server):
 class MemoryCore(object):
     """MemoryCore is the harness-neutral public boundary of the authoritative core.
     """
+
+    @staticmethod
+    def SetProcessingControl(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/memory.v1.MemoryCore/SetProcessingControl',
+            memory__core_dot_v1_dot_memory__pb2.SetProcessingControlRequest.SerializeToString,
+            memory__core_dot_v1_dot_memory__pb2.SetProcessingControlResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def GetProcessingControl(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/memory.v1.MemoryCore/GetProcessingControl',
+            memory__core_dot_v1_dot_memory__pb2.GetProcessingControlRequest.SerializeToString,
+            memory__core_dot_v1_dot_memory__pb2.GetProcessingControlResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def CheckProcessing(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/memory.v1.MemoryCore/CheckProcessing',
+            memory__core_dot_v1_dot_memory__pb2.CheckProcessingRequest.SerializeToString,
+            memory__core_dot_v1_dot_memory__pb2.CheckProcessingResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
 
     @staticmethod
     def ObserveSourceEvent(request,

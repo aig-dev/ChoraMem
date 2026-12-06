@@ -312,18 +312,20 @@ Select 的顺序是：
 新安装按顺序执行对应方言的 `001_v1.sql`、幂等 `002_episode_evidence.sql`、`003_source_constitution.sql`、`004_disposition_formation_outcome.sql` 与 `005_processing_control.sql`，逻辑上恰好包含 20 张活动表；005 新增下面的 `processing_controls` 控制权威；004 只把 Seed Outcome Basis 的合法角色扩展到 formation，003 只增加 SourceEvent 的 Constitution 快照列与首次接纳序号，二者都不新增表；002 只增加 `memory_context_episode_evidence` 派生快照表。`persona_contexts`、`seed_activations`、`context_delivery_receipts` 不属于干净 V1；普通启动也不会破坏性删除旧环境里的历史表或搬运行数据。
 
 
-## 受控处理的接入边界（内部基础，2026-12-06）
+## 受控处理的接入边界（控制接口已接线，执行链路实施中，2026-12-06）
 
-公共中立类型包 `processing` 与 `CoreStore.StageProcessingControl` / `ReadProcessingControl` 管理产品无关的 controller intent。唯一新表 `processing_controls` 保存 byte-exact `controller_ref`、正数 signed-BIGINT 范围内的 generation、enabled 意图和 applied_generation。controller ref 沿用 Core 的 384 UTF-8 字节上限，另拒绝空白和控制字符。它不是内容访问凭证；将来公共入口必须单独验证认证租户与控制者权威。
+公共中立类型包 `processing` 与 `CoreStore.StageProcessingControl` / `ReadProcessingControl` 管理产品无关的 controller intent。唯一新表 `processing_controls` 保存 byte-exact `controller_ref`、正数 signed-BIGINT 范围内的 generation、enabled 意图和 applied_generation。controller ref 沿用 Core 的 384 UTF-8 字节上限，另拒绝空白和控制字符。它不是内容访问凭证；公共 Set/GetProcessingControl 验证认证租户与控制者一致，CheckProcessing 使用同租户身份或仅限该方法的服务凭据。
 
 Stage 只接受较新 generation；同代同态重放返回原状态，同代冲突拒绝，晚到旧命令返回较新状态且不修改。Stage 与最终事实提交使用同一 controller 锁；MySQL 首次登记先通过唯一键 materialize 再做 current locking read，避免不同控制者因空记录 gap lock 相互死锁。两种 Adapter 的行为相同；明确的事务失败返回空结果并回滚，重复迁移与重新连接保留状态。网络中丢失 COMMIT 回执仍属于结果不确定，调用者必须按同一 generation 重读／重放。MySQL 在事务结束后用脱离请求取消、限时 5 秒的 context 释放 named locks；任一释放结果无法确认时丢弃物理连接，禁止把仍持锁连接放回池。
 
-**当前没有公共控制 RPC、SDK 方法或 confirmation 路径，applied_generation 始终为 0。** 记录 `enabled=true` 不代表已获得处理资格。未登记的独立调用者保持现行协议；一旦登记，现有协议没有 generation 和来源依赖，故新的 Select / ConsolidateWindow 拒绝为 `processing.ErrContextRequired`，两种传输映射为 FailedPrecondition。后续 intent 变成 enabled 也不能恢复旧入口；控制记录不可通过删除退回旧模式。
+**公共控制 RPC、三个 SDK、memoryd 接线和精确 confirmation 已实现。** Set 先 Stage，事务结束后调用 Index 的 ApplyProcessingControl，只有返回完全匹配的状态才 Confirm；没有 Index 的独立部署直接进入本地精确确认。较新意图不会被旧确认覆盖；网络、数据库或配置失败保持 pending。开启意图要求配置来源 authority，关闭不依赖该 authority 在线。记录 `enabled=true` 本身仍不代表已获得处理资格。未登记的独立调用者保持现行协议；一旦登记，现有协议没有 generation 和来源依赖，故新的 Select / ConsolidateWindow 拒绝为 `processing.ErrContextRequired`，两种传输映射为 FailedPrecondition。后续 intent 变成 enabled 也不能恢复旧入口；控制记录不可通过删除退回旧模式。
 
 登记后仍可保存 Observe、Delivery 和 Outcome 因果事实，且不新增或扩展旧 consolidation / UPSERT 队列。已登记租户的旧 Job 不再出租，不影响其他租户的队列进展。MemoryIndex direct rehydrate 和 rebuild 不返回其 document；旧 UPSERT 可按无合格文档 ack，让后续 DELETE 继续执行。已有 Context / completed consolidation receipt 仍可精确重放，且不触发 Search / Worker；是否可再向外部 Provider 使用这些已读内容，仍是调用方新操作的资格问题。
 
 Select 的 Index I/O 在 input-read 结束之后、最终 controller / run / owner 锁之前；Consolidate 的 Index / Worker I/O 也不持有这些锁或关系库事务。最终写入先取得 controller 锁，再重读当前控制记录，登记已经提交时拒绝迟到 Context、Memory、receipt 与投影 enqueue。并发的首次同 run 请求可能重复可丢弃的查询，但 canonical 结果仍只冻结一次；已冻结请求重放不再调用 Index。
 
-这不是完整的跨进程撤回：它只关闭本租户旧调用，不证明跨控制者来源依赖完整；已经放行的 Worker 内部后续模型 lane 仍无逐次 generation 检查。Index 协议和 Chorai sidecar 已补独立屏障（见 [Index 合同](memory-index.zh-CN.md)），但 Core 尚未传播来源／任务快照或完成 Index 确认接线。因此绝不能把 Stage 当成 applied acknowledgement。接下来必须补齐可信来源 anchors、每次操作的 generation snapshots、持久队列、Worker 每次模型调用、Index 每批 embedding 与最终写入的资格检查，再开放带认证的公共控制及精确确认协议。保留已完成记忆和未来重新授权的合法复用，不能通过重新启用复活旧无上下文工作。
+这不是完整的跨进程撤回：它只关闭本租户旧调用，不证明跨控制者来源依赖完整；已经放行的 Worker 内部后续模型 lane 仍无逐次 generation 检查。Index 协议和 Chorai sidecar 已补独立屏障（见 [Index 合同](memory-index.zh-CN.md)），Core 已接线控制确认和独立 CheckProcessing，但尚未传播来源／任务快照，Worker 也尚未逐次检查。因此本阶段 applied 只确认已实现的控制／Index 屏障，不能声称整个执行链路已支持跨进程撤回。接下来必须补齐可信来源 anchors、每次操作的 generation snapshots、持久队列、Worker 每次模型调用、Index 资格回查接线与 Core 最终写入检查，再开放受控处理的正向业务入口。保留已完成记忆和未来重新授权的合法复用，不能通过重新启用复活旧无上下文工作。
 
-本批验证与限定范围见 [处理控制证据](evidence/2026-12-06-processing-control.md)。
+CheckProcessing 先在单次语句快照中检查所有控制者的 enabled、generation 和 applied_generation，再在无事务状态下查询来源 authority，最后重新检查所有代次。它不缓存允许结果；声明的来源 anchors 不授予读取权限。具体协议与运行配置见 [公共处理控制](processing-control.zh-CN.md)。
+
+最初的内部基础证据见 [处理控制证据](evidence/2026-12-06-processing-control.md)；公共控制阶段见 [公开控制证据](evidence/2026-12-06-public-processing-control.md)。

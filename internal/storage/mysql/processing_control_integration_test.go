@@ -3,9 +3,9 @@ package mysql_test
 import (
 	"context"
 	"database/sql"
-	"github.com/aig-dev/ChoraMem/processing"
 	"github.com/aig-dev/ChoraMem/internal/storage/contracttest"
 	storemysql "github.com/aig-dev/ChoraMem/internal/storage/mysql"
+	"github.com/aig-dev/ChoraMem/processing"
 	"os"
 	"testing"
 )
@@ -52,6 +52,9 @@ func TestProcessingControlWriteFailureAndRestart(t *testing.T) {
 			t.Fatalf("failed write returned success: %#v, %v", got, err)
 		}
 	}
+	if got, err := store.ConfirmProcessingControl(ctx, initial); err == nil || got != (processing.State{}) {
+		t.Fatalf("failed confirmation returned success: %+v %v", got, err)
+	}
 	for _, operation := range []string{"INSERT", "UPDATE"} {
 		if _, err := db.ExecContext(ctx, `DROP TRIGGER reject_processing_`+operation); err != nil {
 			t.Fatal(err)
@@ -80,4 +83,20 @@ func TestProcessingExecutionContract(t *testing.T) {
 		t.Skip("MEMORY_TEST_MYSQL_DATABASE_URL is not set")
 	}
 	contracttest.RunProcessingExecution(t, mysqlIndexedContractFactory(url))
+}
+
+func TestProcessingQualificationContract(t *testing.T) {
+	url := os.Getenv("MEMORY_TEST_MYSQL_DATABASE_URL")
+	if url == "" {
+		t.Skip("MEMORY_TEST_MYSQL_DATABASE_URL is not set")
+	}
+	contracttest.RunProcessingQualification(t, mysqlContractFactory(url))
+}
+
+func TestProcessingPublicContract(t *testing.T) {
+	value := os.Getenv("MEMORY_TEST_MYSQL_DATABASE_URL")
+	if value == "" {
+		t.Skip("MEMORY_TEST_MYSQL_DATABASE_URL is not set")
+	}
+	contracttest.RunProcessingPublic(t, mysqlContractFactory(value))
 }

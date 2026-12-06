@@ -19,6 +19,9 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
+	MemoryCore_SetProcessingControl_FullMethodName = "/memory.v1.MemoryCore/SetProcessingControl"
+	MemoryCore_GetProcessingControl_FullMethodName = "/memory.v1.MemoryCore/GetProcessingControl"
+	MemoryCore_CheckProcessing_FullMethodName      = "/memory.v1.MemoryCore/CheckProcessing"
 	MemoryCore_ObserveSourceEvent_FullMethodName   = "/memory.v1.MemoryCore/ObserveSourceEvent"
 	MemoryCore_SelectMemory_FullMethodName         = "/memory.v1.MemoryCore/SelectMemory"
 	MemoryCore_ReplayMemoryContext_FullMethodName  = "/memory.v1.MemoryCore/ReplayMemoryContext"
@@ -32,6 +35,12 @@ const (
 //
 // MemoryCore is the harness-neutral public boundary of the authoritative core.
 type MemoryCoreClient interface {
+	// Intent is effective only when applied_generation equals control.generation.
+	// A newer intent may be returned; callers must never acknowledge an older one.
+	SetProcessingControl(ctx context.Context, in *SetProcessingControlRequest, opts ...grpc.CallOption) (*SetProcessingControlResponse, error)
+	GetProcessingControl(ctx context.Context, in *GetProcessingControlRequest, opts ...grpc.CallOption) (*GetProcessingControlResponse, error)
+	// Read-only execution check. This grants no fact, control or content-write authority.
+	CheckProcessing(ctx context.Context, in *CheckProcessingRequest, opts ...grpc.CallOption) (*CheckProcessingResponse, error)
 	ObserveSourceEvent(ctx context.Context, in *ObserveSourceEventRequest, opts ...grpc.CallOption) (*SourceEventReceipt, error)
 	// Select and read replay intentionally share the frozen request/Context shape.
 	// buf:lint:ignore RPC_REQUEST_RESPONSE_UNIQUE
@@ -52,6 +61,36 @@ type memoryCoreClient struct {
 
 func NewMemoryCoreClient(cc grpc.ClientConnInterface) MemoryCoreClient {
 	return &memoryCoreClient{cc}
+}
+
+func (c *memoryCoreClient) SetProcessingControl(ctx context.Context, in *SetProcessingControlRequest, opts ...grpc.CallOption) (*SetProcessingControlResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SetProcessingControlResponse)
+	err := c.cc.Invoke(ctx, MemoryCore_SetProcessingControl_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *memoryCoreClient) GetProcessingControl(ctx context.Context, in *GetProcessingControlRequest, opts ...grpc.CallOption) (*GetProcessingControlResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetProcessingControlResponse)
+	err := c.cc.Invoke(ctx, MemoryCore_GetProcessingControl_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *memoryCoreClient) CheckProcessing(ctx context.Context, in *CheckProcessingRequest, opts ...grpc.CallOption) (*CheckProcessingResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CheckProcessingResponse)
+	err := c.cc.Invoke(ctx, MemoryCore_CheckProcessing_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (c *memoryCoreClient) ObserveSourceEvent(ctx context.Context, in *ObserveSourceEventRequest, opts ...grpc.CallOption) (*SourceEventReceipt, error) {
@@ -110,6 +149,12 @@ func (c *memoryCoreClient) ReportOutcome(ctx context.Context, in *ReportOutcomeR
 //
 // MemoryCore is the harness-neutral public boundary of the authoritative core.
 type MemoryCoreServer interface {
+	// Intent is effective only when applied_generation equals control.generation.
+	// A newer intent may be returned; callers must never acknowledge an older one.
+	SetProcessingControl(context.Context, *SetProcessingControlRequest) (*SetProcessingControlResponse, error)
+	GetProcessingControl(context.Context, *GetProcessingControlRequest) (*GetProcessingControlResponse, error)
+	// Read-only execution check. This grants no fact, control or content-write authority.
+	CheckProcessing(context.Context, *CheckProcessingRequest) (*CheckProcessingResponse, error)
 	ObserveSourceEvent(context.Context, *ObserveSourceEventRequest) (*SourceEventReceipt, error)
 	// Select and read replay intentionally share the frozen request/Context shape.
 	// buf:lint:ignore RPC_REQUEST_RESPONSE_UNIQUE
@@ -132,6 +177,15 @@ type MemoryCoreServer interface {
 // pointer dereference when methods are called.
 type UnimplementedMemoryCoreServer struct{}
 
+func (UnimplementedMemoryCoreServer) SetProcessingControl(context.Context, *SetProcessingControlRequest) (*SetProcessingControlResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetProcessingControl not implemented")
+}
+func (UnimplementedMemoryCoreServer) GetProcessingControl(context.Context, *GetProcessingControlRequest) (*GetProcessingControlResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetProcessingControl not implemented")
+}
+func (UnimplementedMemoryCoreServer) CheckProcessing(context.Context, *CheckProcessingRequest) (*CheckProcessingResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CheckProcessing not implemented")
+}
 func (UnimplementedMemoryCoreServer) ObserveSourceEvent(context.Context, *ObserveSourceEventRequest) (*SourceEventReceipt, error) {
 	return nil, status.Error(codes.Unimplemented, "method ObserveSourceEvent not implemented")
 }
@@ -166,6 +220,60 @@ func RegisterMemoryCoreServer(s grpc.ServiceRegistrar, srv MemoryCoreServer) {
 		t.testEmbeddedByValue()
 	}
 	s.RegisterService(&MemoryCore_ServiceDesc, srv)
+}
+
+func _MemoryCore_SetProcessingControl_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetProcessingControlRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MemoryCoreServer).SetProcessingControl(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MemoryCore_SetProcessingControl_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MemoryCoreServer).SetProcessingControl(ctx, req.(*SetProcessingControlRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MemoryCore_GetProcessingControl_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetProcessingControlRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MemoryCoreServer).GetProcessingControl(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MemoryCore_GetProcessingControl_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MemoryCoreServer).GetProcessingControl(ctx, req.(*GetProcessingControlRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MemoryCore_CheckProcessing_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CheckProcessingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MemoryCoreServer).CheckProcessing(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MemoryCore_CheckProcessing_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MemoryCoreServer).CheckProcessing(ctx, req.(*CheckProcessingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
 }
 
 func _MemoryCore_ObserveSourceEvent_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
@@ -265,6 +373,18 @@ var MemoryCore_ServiceDesc = grpc.ServiceDesc{
 	ServiceName: "memory.v1.MemoryCore",
 	HandlerType: (*MemoryCoreServer)(nil),
 	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "SetProcessingControl",
+			Handler:    _MemoryCore_SetProcessingControl_Handler,
+		},
+		{
+			MethodName: "GetProcessingControl",
+			Handler:    _MemoryCore_GetProcessingControl_Handler,
+		},
+		{
+			MethodName: "CheckProcessing",
+			Handler:    _MemoryCore_CheckProcessing_Handler,
+		},
 		{
 			MethodName: "ObserveSourceEvent",
 			Handler:    _MemoryCore_ObserveSourceEvent_Handler,

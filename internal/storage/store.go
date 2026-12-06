@@ -20,6 +20,8 @@ import (
 // causal lifecycle, scheduler, or disposable MemoryIndex projection.
 type CoreStore interface {
 	StageProcessingControl(context.Context, processing.Control) (processing.State, error)
+	ConfirmProcessingControl(context.Context, processing.Control) (processing.State, error)
+	CheckProcessing(context.Context, string, *processing.Snapshot) error
 	ReadProcessingControl(context.Context, string) (processing.State, bool, error)
 
 	Observe(context.Context, string, ledger.SourceEvent, ledger.EpisodeBinding) (ledger.ObserveReceipt, error)

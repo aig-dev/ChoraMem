@@ -69,7 +69,7 @@ memoryd 只在配置 Provider 时启动独立 `Projector`。UPSERT 执行时从�
 
 ## 受控处理接入中的限制
 
-2026-12-06 起，Core 的内部 `processing_controls` 可登记 controller intent；公共协议尚未开放。已登记租户的现行请求没有处理上下文，Core 在每次实际 Search 前拒绝，direct document 与 rebuild 不返回其内容，新的 UPSERT 不入队。旧 UPSERT 以无可用 document 结束，DELETE 不受限制。未登记独立调用者的行为保持不变。
+2026-12-06 起，Core 的内部 `processing_controls` 可登记 controller intent；公共 Set/GetProcessingControl 与 CheckProcessing 已开放并接线，详见 [处理控制](processing-control.zh-CN.md)。已登记租户的现行请求没有处理上下文，Core 在每次实际 Search 前拒绝，direct document 与 rebuild 不返回其内容，新的 UPSERT 不入队。旧 UPSERT 以无可用 document 结束，DELETE 不受限制。未登记独立调用者的行为保持不变。
 
 Index 搜索位于关系库输入读取结束后、权威 snapshot 或最终提交锁之前，避免状态回查消耗另一条连接时阻塞单连接池。候选仍由 Core 真源重取验证，授权拒绝不会使迟到结果继续提交。
 

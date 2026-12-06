@@ -57,7 +57,7 @@ ChoraMem 脱胎于 Chorai，独立拥有公共协议和记忆状态。Go `memory
 | Python | OpenAI Agents SDK Adapter | [Python SDK](sdk/python/README.md) |
 | TypeScript | Vercel AI SDK Adapter | [TypeScript SDK](sdk/typescript/README.md) |
 
-公共协议提供 `ObserveSourceEvent`、`SelectMemory`、`RecordMemoryDelivery` 与 `ReportOutcome` 四个生命周期方法。Harness 维护角色基准，选择提示词放置方式，并运行模型、工具与行动。
+公共协议提供 `ObserveSourceEvent`、`SelectMemory`、`RecordMemoryDelivery` 与 `ReportOutcome` 四个生命周期方法，以及只读的 `ReplayMemoryContext`。另有 Set/GetProcessingControl 和 CheckProcessing 控制接口；受控处理正向链路仍在实施，登记前参见 [控制语义和配置](docs/processing-control.zh-CN.md)。Harness 维护角色基准，选择提示词放置方式，并运行模型、工具与行动。
 
 ## 快速开始
 

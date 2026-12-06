@@ -113,6 +113,12 @@ function wrapClient(
   };
 
   return {
+    setProcessingControl: (request, callOptions) =>
+      call(request.control?.controllerRef ?? "", (boundedOptions) => raw.setProcessingControl(request, boundedOptions), callOptions),
+    getProcessingControl: (request, callOptions) =>
+      call(request.controllerRef ?? "", (boundedOptions) => raw.getProcessingControl(request, boundedOptions), callOptions),
+    checkProcessing: (request, callOptions) =>
+      call(request.tenantRef ?? "", (boundedOptions) => raw.checkProcessing(request, boundedOptions), callOptions),
     observeSourceEvent: (request, callOptions) =>
       call(
         request.sourceEvent?.scope?.tenantRef ?? "",

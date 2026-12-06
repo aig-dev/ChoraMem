@@ -7,9 +7,10 @@ import (
 	memoryv1 "github.com/aig-dev/ChoraMem/gen/memory/v1"
 	"github.com/aig-dev/ChoraMem/internal/core/fault"
 	"github.com/aig-dev/ChoraMem/internal/core/ledger"
-	"github.com/aig-dev/ChoraMem/processing"
+	controlservice "github.com/aig-dev/ChoraMem/internal/core/processing"
 	"github.com/aig-dev/ChoraMem/internal/core/selection"
 	"github.com/aig-dev/ChoraMem/internal/transport/auth"
+	"github.com/aig-dev/ChoraMem/processing"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -23,11 +24,16 @@ type Core interface {
 
 type Server struct {
 	memoryv1.UnimplementedMemoryCoreServer
-	core Core
+	core       Core
+	processing *controlservice.Service
 }
 
-func NewServer(core Core) *Server {
-	return &Server{core: core}
+func NewServer(core Core, options ...Option) *Server {
+	server := &Server{core: core}
+	for _, option := range options {
+		option(server)
+	}
+	return server
 }
 
 func (server *Server) ObserveSourceEvent(ctx context.Context, request *memoryv1.ObserveSourceEventRequest) (*memoryv1.SourceEventReceipt, error) {
@@ -332,6 +338,14 @@ func mapEpisodeBinding(value *memoryv1.EpisodeBinding) (ledger.EpisodeBinding, e
 
 func coreStatus(operation string, err error) error {
 	switch {
+	case errors.Is(err, processing.ErrInvalidControl), errors.Is(err, processing.ErrInvalidSnapshot):
+		return status.Error(codes.InvalidArgument, "invalid processing metadata")
+	case errors.Is(err, processing.ErrControlConflict):
+		return status.Error(codes.AlreadyExists, "processing generation conflicts with current state")
+	case errors.Is(err, processing.ErrDenied), errors.Is(err, processing.ErrContextRequired):
+		return status.Error(codes.FailedPrecondition, "processing is not currently permitted")
+	case errors.Is(err, processing.ErrUnavailable):
+		return status.Error(codes.Unavailable, "processing authority is temporarily unavailable")
 	case errors.Is(err, selection.ErrMemoryContextNotFound):
 		return status.Error(codes.NotFound, "frozen MemoryContext not found")
 	case errors.Is(err, ledger.ErrInvalidSourceEvent),
@@ -345,8 +359,7 @@ func coreStatus(operation string, err error) error {
 		errors.Is(err, ledger.ErrMemoryDeliveryConflict),
 		errors.Is(err, ledger.ErrOutcomeReportConflict):
 		return status.Error(codes.AlreadyExists, err.Error())
-	case errors.Is(err, processing.ErrContextRequired),
-		errors.Is(err, ledger.ErrSourceEventConflict),
+	case errors.Is(err, ledger.ErrSourceEventConflict),
 		errors.Is(err, ledger.ErrEpisodeSealed),
 		errors.Is(err, selection.ErrAmbiguousMemoryRef):
 		return status.Error(codes.FailedPrecondition, err.Error())

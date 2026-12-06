@@ -14,6 +14,7 @@ const MaxStableRefBytes = 384
 const MaxSnapshotBytes = 64 * 1024
 
 var ErrInvalidSnapshot = errors.New("invalid processing snapshot")
+var ErrUnavailable = errors.New("processing authority is unavailable")
 var ErrDenied = errors.New("processing is not currently permitted")
 
 // Source is immutable provenance, not a content-access capability. The authority

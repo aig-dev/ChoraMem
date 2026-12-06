@@ -18,7 +18,7 @@
     }
   },
   "scripts": {
-    "generate": "cd ../.. && sdk/typescript/node_modules/.bin/buf generate api/memory/v1/memory.proto --template sdk/typescript/buf.gen.yaml",
+    "generate": "cd ../.. && sdk/typescript/node_modules/.bin/buf generate api/memory/v1/memory.proto --include-imports --template sdk/typescript/buf.gen.yaml",
     "generate:check": "./scripts/check-generated.sh",
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",

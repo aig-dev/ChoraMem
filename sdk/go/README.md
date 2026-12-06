@@ -10,6 +10,9 @@ The Go SDK is a thin client for the generated `memory.v1.MemoryCore` RPCs:
 3. `ReplayMemoryContext` (read-only frozen Context)
 4. `RecordMemoryDelivery`
 5. `ReportOutcome`
+6. `SetProcessingControl`
+7. `GetProcessingControl`
+8. `CheckProcessing`
 
 It owns no Memory state machine. Requests and responses remain the generated protobuf types.
 
@@ -93,3 +96,18 @@ client, err := memorycore.New(generatedClient, memorycore.Config{TokenProvider: 
 `Close` is an idempotent no-op for an injected client or a client created with `NewFromConnection`; callers retain that transport's lifecycle.
 
 `ReplayMemoryContext` uses `SelectMemoryRequest` with no Constitution and the original exact scope/run, ordered source refs and evidence budget. It restores only an existing frozen Context, including its historical Constitution; missing Contexts return NotFound and changed requests conflict. Deploy a compatible Core before clients that need this recovery.
+
+## Processing control
+
+Set/GetProcessingControl use the exact `controller_ref` as the token-provider tenant;
+CheckProcessing uses `tenant_ref`. Python exposes the corresponding snake_case methods,
+TypeScript lowerCamelCase, and Go the generated method names. All preserve the normal
+bounded deadline and per-call authentication. A checker-only credential cannot change
+controls or submit lifecycle facts.
+
+A successful Set response acknowledges this intent only when its controller, generation,
+enabled value and applied generation match. Get with no state means unregistered, not
+permission. Check success must not be cached or reused across external attempts.
+Controlled lifecycle execution is still being implemented; enrollment currently closes
+legacy processing. See the repository's `docs/processing-control.zh-CN.md` for the
+source-authority contract and deployment boundary.

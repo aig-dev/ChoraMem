@@ -4,10 +4,10 @@ import (
 	"context"
 	"github.com/aig-dev/ChoraMem/internal/core/consolidation"
 	"github.com/aig-dev/ChoraMem/internal/core/ledger"
-	"github.com/aig-dev/ChoraMem/processing"
 	"github.com/aig-dev/ChoraMem/internal/storage/contracttest"
 	"github.com/aig-dev/ChoraMem/internal/storage/postgres"
 	"github.com/aig-dev/ChoraMem/memoryindex"
+	"github.com/aig-dev/ChoraMem/processing"
 	"net/url"
 	"os"
 	"testing"
@@ -46,6 +46,9 @@ func TestProcessingControlCommitFailureAndRestart(t *testing.T) {
 		if got, err := store.StageProcessingControl(ctx, input); err == nil || got != (processing.State{}) {
 			t.Fatalf("failed commit returned success state: %#v, %v", got, err)
 		}
+	}
+	if got, err := store.ConfirmProcessingControl(ctx, initial); err == nil || got != (processing.State{}) {
+		t.Fatalf("failed confirmation returned success: %+v %v", got, err)
 	}
 	if _, err := store.database.Exec(ctx, `DROP TRIGGER processing_commit_failure ON processing_controls`); err != nil {
 		t.Fatal(err)
@@ -127,4 +130,20 @@ type processingNoopWorker struct{}
 
 func (processingNoopWorker) ProcessConsolidationWindow(context.Context, consolidation.WorkerRequest) (string, error) {
 	return "", nil
+}
+
+func TestProcessingQualificationContract(t *testing.T) {
+	url := os.Getenv("MEMORY_TEST_DATABASE_URL")
+	if url == "" {
+		t.Skip("MEMORY_TEST_DATABASE_URL is not set")
+	}
+	contracttest.RunProcessingQualification(t, postgresContractFactory(url))
+}
+
+func TestProcessingPublicContract(t *testing.T) {
+	value := os.Getenv("MEMORY_TEST_DATABASE_URL")
+	if value == "" {
+		t.Skip("MEMORY_TEST_DATABASE_URL is not set")
+	}
+	contracttest.RunProcessingPublic(t, postgresContractFactory(value))
 }

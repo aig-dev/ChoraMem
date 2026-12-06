@@ -19,6 +19,7 @@ import (
 func TestGeneratedPublicMemoryCoreServiceHasOnlyFrozenRPCs(t *testing.T) {
 	got := methodNames(memoryv1.MemoryCore_ServiceDesc.Methods)
 	want := []string{
+		"SetProcessingControl", "GetProcessingControl", "CheckProcessing",
 		"ObserveSourceEvent",
 		"SelectMemory",
 		"ReplayMemoryContext",
@@ -35,6 +36,7 @@ func TestGeneratedPublicMemoryCoreServiceHasOnlyFrozenRPCs(t *testing.T) {
 
 func TestGeneratedConnectSurfaceHasOnlyFrozenMemoryProcedures(t *testing.T) {
 	got := []string{
+		memoryv1connect.MemoryCoreSetProcessingControlProcedure, memoryv1connect.MemoryCoreGetProcessingControlProcedure, memoryv1connect.MemoryCoreCheckProcessingProcedure,
 		memoryv1connect.MemoryCoreObserveSourceEventProcedure,
 		memoryv1connect.MemoryCoreSelectMemoryProcedure,
 		memoryv1connect.MemoryCoreReplayMemoryContextProcedure,
@@ -42,6 +44,7 @@ func TestGeneratedConnectSurfaceHasOnlyFrozenMemoryProcedures(t *testing.T) {
 		memoryv1connect.MemoryCoreReportOutcomeProcedure,
 	}
 	want := []string{
+		"/memory.v1.MemoryCore/SetProcessingControl", "/memory.v1.MemoryCore/GetProcessingControl", "/memory.v1.MemoryCore/CheckProcessing",
 		"/memory.v1.MemoryCore/ObserveSourceEvent",
 		"/memory.v1.MemoryCore/SelectMemory",
 		"/memory.v1.MemoryCore/ReplayMemoryContext",
@@ -88,6 +91,9 @@ func TestPublicMemoryCoreHasOnlyFrozenRPCs(t *testing.T) {
 
 	got := rpcSignatures(proto)
 	want := []rpcSignature{
+		{"SetProcessingControl", "SetProcessingControlRequest", "SetProcessingControlResponse"},
+		{"GetProcessingControl", "GetProcessingControlRequest", "GetProcessingControlResponse"},
+		{"CheckProcessing", "CheckProcessingRequest", "CheckProcessingResponse"},
 		{"ObserveSourceEvent", "ObserveSourceEventRequest", "SourceEventReceipt"},
 		{"SelectMemory", "SelectMemoryRequest", "MemoryContext"},
 		{"ReplayMemoryContext", "SelectMemoryRequest", "MemoryContext"},

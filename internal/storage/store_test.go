@@ -18,8 +18,10 @@ func TestCoreStoreMethodSetIsMinimalAndFrozen(t *testing.T) {
 
 	want := []string{
 		"AcknowledgeMemoryIndexOperation",
+		"CheckProcessing",
 		"Close",
 		"CompleteConsolidationJob",
+		"ConfirmProcessingControl",
 		"ConsolidateWindow",
 		"EnumerateMemoryIndexDocuments",
 		"LeaseConsolidationJob",

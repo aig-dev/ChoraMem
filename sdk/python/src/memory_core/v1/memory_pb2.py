@@ -22,9 +22,10 @@ _runtime_version.ValidateProtobufRuntimeVersion(
 _sym_db = _symbol_database.Default()
 
 
+from processing.v1 import processing_pb2 as processing_dot_v1_dot_processing__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x1bmemory_core/v1/memory.proto\x12\tmemory.v1\"\x8d\x01\n\x0bMemoryScope\x12\x12\n\ntenant_ref\x18\x01 \x01(\t\x12\x11\n\tagent_ref\x18\x02 \x01(\t\x12\x18\n\x10relationship_ref\x18\x03 \x01(\t\x12\x13\n\x0bsession_ref\x18\x04 \x01(\t\x12(\n\x04kind\x18\x05 \x01(\x0e\x32\x1a.memory.v1.MemoryScopeKind\"\xc8\x01\n\x0bSourceEvent\x12%\n\x05scope\x18\x01 \x01(\x0b\x32\x16.memory.v1.MemoryScope\x12\x0c\n\x04text\x18\x02 \x01(\t\x12\x12\n\nsource_ref\x18\x03 \x01(\t\x12.\n\nactor_kind\x18\x04 \x01(\x0e\x32\x1a.memory.v1.SourceActorKind\x12\x11\n\tactor_ref\x18\x05 \x01(\t\x12-\n\x0c\x63onstitution\x18\x06 \x01(\x0b\x32\x17.memory.v1.Constitution\"g\n\x0e\x45pisodeBinding\x12\x0f\n\x07run_ref\x18\x01 \x01(\t\x12\x18\n\x10source_group_ref\x18\x02 \x01(\t\x12*\n\x04role\x18\x03 \x01(\x0e\x32\x1c.memory.v1.EpisodeSourceRole\"\x96\x01\n\x19ObserveSourceEventRequest\x12\x17\n\x0fidempotency_key\x18\x01 \x01(\t\x12,\n\x0csource_event\x18\x02 \x01(\x0b\x32\x16.memory.v1.SourceEvent\x12\x32\n\x0f\x65pisode_binding\x18\x03 \x01(\x0b\x32\x19.memory.v1.EpisodeBinding\"C\n\x12SourceEventReceipt\x12\x18\n\x10source_event_ref\x18\x01 \x01(\t\x12\x13\n\x0b\x65pisode_ref\x18\x02 \x01(\t\"\xc5\x01\n\x13SelectMemoryRequest\x12%\n\x05scope\x18\x01 \x01(\x0b\x32\x16.memory.v1.MemoryScope\x12\x0f\n\x07run_ref\x18\x02 \x01(\t\x12#\n\x1bsituation_source_event_refs\x18\x03 \x03(\t\x12-\n\x0c\x63onstitution\x18\x04 \x01(\x0b\x32\x17.memory.v1.Constitution\x12\"\n\x1a\x65pisode_evidence_max_bytes\x18\x05 \x01(\x05\"0\n\x0c\x43onstitution\x12\x12\n\nmemory_ref\x18\x01 \x01(\t\x12\x0c\n\x04text\x18\x02 \x01(\t\"n\n\x0cRecollection\x12\x12\n\nmemory_ref\x18\x01 \x01(\t\x12\x0c\n\x04text\x18\x02 \x01(\t\x12<\n\x11\x61pplication_scope\x18\x03 \x01(\x0e\x32!.memory.v1.MemoryApplicationScope\"m\n\x0b\x44isposition\x12\x12\n\nmemory_ref\x18\x01 \x01(\t\x12\x0c\n\x04text\x18\x02 \x01(\t\x12<\n\x11\x61pplication_scope\x18\x03 \x01(\x0e\x32!.memory.v1.MemoryApplicationScope\"3\n\x0f\x45pisodeEvidence\x12\x12\n\nmemory_ref\x18\x01 \x01(\t\x12\x0c\n\x04text\x18\x02 \x01(\t\"\x9f\x02\n\rMemoryContext\x12\x13\n\x0b\x63ontext_ref\x18\x01 \x01(\t\x12\x0f\n\x07run_ref\x18\x02 \x01(\t\x12%\n\x05scope\x18\x03 \x01(\x0b\x32\x16.memory.v1.MemoryScope\x12-\n\x0c\x63onstitution\x18\x04 \x01(\x0b\x32\x17.memory.v1.Constitution\x12.\n\rrecollections\x18\x05 \x03(\x0b\x32\x17.memory.v1.Recollection\x12,\n\x0c\x64ispositions\x18\x06 \x03(\x0b\x32\x16.memory.v1.Disposition\x12\x34\n\x10\x65pisode_evidence\x18\x07 \x03(\x0b\x32\x1a.memory.v1.EpisodeEvidence\"\xa3\x01\n\x15MemoryDeliveryReceipt\x12\x17\n\x0fidempotency_key\x18\x01 \x01(\t\x12%\n\x05scope\x18\x02 \x01(\x0b\x32\x16.memory.v1.MemoryScope\x12\x0f\n\x07run_ref\x18\x03 \x01(\t\x12\x1a\n\x12memory_context_ref\x18\x04 \x01(\t\x12\x1d\n\x15\x64\x65livered_memory_refs\x18\x05 \x03(\t\"!\n\nReceiptAck\x12\x13\n\x0breceipt_ref\x18\x01 \x01(\t\"\xd7\x02\n\x14ReportOutcomeRequest\x12\x17\n\x0fidempotency_key\x18\x01 \x01(\t\x12%\n\x05scope\x18\x02 \x01(\x0b\x32\x16.memory.v1.MemoryScope\x12\x0f\n\x07run_ref\x18\x03 \x01(\t\x12\x18\n\x10source_group_ref\x18\x04 \x01(\t\x12\x0c\n\x04text\x18\x05 \x01(\t\x12\x1d\n\x15\x64\x65livery_receipt_refs\x18\x06 \x03(\t\x12!\n\x19related_source_event_refs\x18\x07 \x03(\t\x12\x12\n\nsource_ref\x18\x08 \x01(\t\x12.\n\nactor_kind\x18\t \x01(\x0e\x32\x1a.memory.v1.SourceActorKind\x12\x11\n\tactor_ref\x18\n \x01(\t\x12-\n\x0c\x63onstitution\x18\x0b \x01(\x0b\x32\x17.memory.v1.Constitution\"@\n\x0eOutcomeReceipt\x12\x19\n\x11outcome_event_ref\x18\x01 \x01(\t\x12\x13\n\x0b\x65pisode_ref\x18\x02 \x01(\t*u\n\x0fMemoryScopeKind\x12!\n\x1dMEMORY_SCOPE_KIND_UNSPECIFIED\x10\x00\x12\x1b\n\x17MEMORY_SCOPE_KIND_AGENT\x10\x01\x12\"\n\x1eMEMORY_SCOPE_KIND_RELATIONSHIP\x10\x02*\x9f\x01\n\x11\x45pisodeSourceRole\x12#\n\x1f\x45PISODE_SOURCE_ROLE_UNSPECIFIED\x10\x00\x12!\n\x1d\x45PISODE_SOURCE_ROLE_SITUATION\x10\x01\x12!\n\x1d\x45PISODE_SOURCE_ROLE_AGENT_ACT\x10\x02\x12\x1f\n\x1b\x45PISODE_SOURCE_ROLE_OUTCOME\x10\x03*\xc7\x01\n\x0fSourceActorKind\x12!\n\x1dSOURCE_ACTOR_KIND_UNSPECIFIED\x10\x00\x12\x1a\n\x16SOURCE_ACTOR_KIND_USER\x10\x01\x12\x1b\n\x17SOURCE_ACTOR_KIND_AGENT\x10\x02\x12\x1c\n\x18SOURCE_ACTOR_KIND_SYSTEM\x10\x03\x12\x1a\n\x16SOURCE_ACTOR_KIND_TOOL\x10\x04\x12\x1e\n\x1aSOURCE_ACTOR_KIND_EXTERNAL\x10\x05*\xd8\x01\n\x16MemoryApplicationScope\x12(\n$MEMORY_APPLICATION_SCOPE_UNSPECIFIED\x10\x00\x12!\n\x1dMEMORY_APPLICATION_SCOPE_SELF\x10\x01\x12\"\n\x1eMEMORY_APPLICATION_SCOPE_OTHER\x10\x02\x12%\n!MEMORY_APPLICATION_SCOPE_RELATION\x10\x03\x12&\n\"MEMORY_APPLICATION_SCOPE_SITUATION\x10\x04\x32\xa0\x03\n\nMemoryCore\x12Y\n\x12ObserveSourceEvent\x12$.memory.v1.ObserveSourceEventRequest\x1a\x1d.memory.v1.SourceEventReceipt\x12H\n\x0cSelectMemory\x12\x1e.memory.v1.SelectMemoryRequest\x1a\x18.memory.v1.MemoryContext\x12O\n\x13ReplayMemoryContext\x12\x1e.memory.v1.SelectMemoryRequest\x1a\x18.memory.v1.MemoryContext\x12O\n\x14RecordMemoryDelivery\x12 .memory.v1.MemoryDeliveryReceipt\x1a\x15.memory.v1.ReceiptAck\x12K\n\rReportOutcome\x12\x1f.memory.v1.ReportOutcomeRequest\x1a\x19.memory.v1.OutcomeReceiptB4Z2github.com/aig-dev/ChoraMem/gen/memory/v1;memoryv1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x1bmemory_core/v1/memory.proto\x12\tmemory.v1\x1a\x1eprocessing/v1/processing.proto\"\x8d\x01\n\x0bMemoryScope\x12\x12\n\ntenant_ref\x18\x01 \x01(\t\x12\x11\n\tagent_ref\x18\x02 \x01(\t\x12\x18\n\x10relationship_ref\x18\x03 \x01(\t\x12\x13\n\x0bsession_ref\x18\x04 \x01(\t\x12(\n\x04kind\x18\x05 \x01(\x0e\x32\x1a.memory.v1.MemoryScopeKind\"\xc8\x01\n\x0bSourceEvent\x12%\n\x05scope\x18\x01 \x01(\x0b\x32\x16.memory.v1.MemoryScope\x12\x0c\n\x04text\x18\x02 \x01(\t\x12\x12\n\nsource_ref\x18\x03 \x01(\t\x12.\n\nactor_kind\x18\x04 \x01(\x0e\x32\x1a.memory.v1.SourceActorKind\x12\x11\n\tactor_ref\x18\x05 \x01(\t\x12-\n\x0c\x63onstitution\x18\x06 \x01(\x0b\x32\x17.memory.v1.Constitution\"g\n\x0e\x45pisodeBinding\x12\x0f\n\x07run_ref\x18\x01 \x01(\t\x12\x18\n\x10source_group_ref\x18\x02 \x01(\t\x12*\n\x04role\x18\x03 \x01(\x0e\x32\x1c.memory.v1.EpisodeSourceRole\"\x96\x01\n\x19ObserveSourceEventRequest\x12\x17\n\x0fidempotency_key\x18\x01 \x01(\t\x12,\n\x0csource_event\x18\x02 \x01(\x0b\x32\x16.memory.v1.SourceEvent\x12\x32\n\x0f\x65pisode_binding\x18\x03 \x01(\x0b\x32\x19.memory.v1.EpisodeBinding\"C\n\x12SourceEventReceipt\x12\x18\n\x10source_event_ref\x18\x01 \x01(\t\x12\x13\n\x0b\x65pisode_ref\x18\x02 \x01(\t\"\xc5\x01\n\x13SelectMemoryRequest\x12%\n\x05scope\x18\x01 \x01(\x0b\x32\x16.memory.v1.MemoryScope\x12\x0f\n\x07run_ref\x18\x02 \x01(\t\x12#\n\x1bsituation_source_event_refs\x18\x03 \x03(\t\x12-\n\x0c\x63onstitution\x18\x04 \x01(\x0b\x32\x17.memory.v1.Constitution\x12\"\n\x1a\x65pisode_evidence_max_bytes\x18\x05 \x01(\x05\"0\n\x0c\x43onstitution\x12\x12\n\nmemory_ref\x18\x01 \x01(\t\x12\x0c\n\x04text\x18\x02 \x01(\t\"n\n\x0cRecollection\x12\x12\n\nmemory_ref\x18\x01 \x01(\t\x12\x0c\n\x04text\x18\x02 \x01(\t\x12<\n\x11\x61pplication_scope\x18\x03 \x01(\x0e\x32!.memory.v1.MemoryApplicationScope\"m\n\x0b\x44isposition\x12\x12\n\nmemory_ref\x18\x01 \x01(\t\x12\x0c\n\x04text\x18\x02 \x01(\t\x12<\n\x11\x61pplication_scope\x18\x03 \x01(\x0e\x32!.memory.v1.MemoryApplicationScope\"3\n\x0f\x45pisodeEvidence\x12\x12\n\nmemory_ref\x18\x01 \x01(\t\x12\x0c\n\x04text\x18\x02 \x01(\t\"\x9f\x02\n\rMemoryContext\x12\x13\n\x0b\x63ontext_ref\x18\x01 \x01(\t\x12\x0f\n\x07run_ref\x18\x02 \x01(\t\x12%\n\x05scope\x18\x03 \x01(\x0b\x32\x16.memory.v1.MemoryScope\x12-\n\x0c\x63onstitution\x18\x04 \x01(\x0b\x32\x17.memory.v1.Constitution\x12.\n\rrecollections\x18\x05 \x03(\x0b\x32\x17.memory.v1.Recollection\x12,\n\x0c\x64ispositions\x18\x06 \x03(\x0b\x32\x16.memory.v1.Disposition\x12\x34\n\x10\x65pisode_evidence\x18\x07 \x03(\x0b\x32\x1a.memory.v1.EpisodeEvidence\"\xa3\x01\n\x15MemoryDeliveryReceipt\x12\x17\n\x0fidempotency_key\x18\x01 \x01(\t\x12%\n\x05scope\x18\x02 \x01(\x0b\x32\x16.memory.v1.MemoryScope\x12\x0f\n\x07run_ref\x18\x03 \x01(\t\x12\x1a\n\x12memory_context_ref\x18\x04 \x01(\t\x12\x1d\n\x15\x64\x65livered_memory_refs\x18\x05 \x03(\t\"!\n\nReceiptAck\x12\x13\n\x0breceipt_ref\x18\x01 \x01(\t\"\xd7\x02\n\x14ReportOutcomeRequest\x12\x17\n\x0fidempotency_key\x18\x01 \x01(\t\x12%\n\x05scope\x18\x02 \x01(\x0b\x32\x16.memory.v1.MemoryScope\x12\x0f\n\x07run_ref\x18\x03 \x01(\t\x12\x18\n\x10source_group_ref\x18\x04 \x01(\t\x12\x0c\n\x04text\x18\x05 \x01(\t\x12\x1d\n\x15\x64\x65livery_receipt_refs\x18\x06 \x03(\t\x12!\n\x19related_source_event_refs\x18\x07 \x03(\t\x12\x12\n\nsource_ref\x18\x08 \x01(\t\x12.\n\nactor_kind\x18\t \x01(\x0e\x32\x1a.memory.v1.SourceActorKind\x12\x11\n\tactor_ref\x18\n \x01(\t\x12-\n\x0c\x63onstitution\x18\x0b \x01(\x0b\x32\x17.memory.v1.Constitution\"@\n\x0eOutcomeReceipt\x12\x19\n\x11outcome_event_ref\x18\x01 \x01(\t\x12\x13\n\x0b\x65pisode_ref\x18\x02 \x01(\t\"]\n\x16ProcessingControlState\x12\'\n\x07\x63ontrol\x18\x01 \x01(\x0b\x32\x16.processing.v1.Control\x12\x1a\n\x12\x61pplied_generation\x18\x02 \x01(\x04\"F\n\x1bSetProcessingControlRequest\x12\'\n\x07\x63ontrol\x18\x01 \x01(\x0b\x32\x16.processing.v1.Control\"P\n\x1cSetProcessingControlResponse\x12\x30\n\x05state\x18\x01 \x01(\x0b\x32!.memory.v1.ProcessingControlState\"5\n\x1bGetProcessingControlRequest\x12\x16\n\x0e\x63ontroller_ref\x18\x01 \x01(\t\"P\n\x1cGetProcessingControlResponse\x12\x30\n\x05state\x18\x01 \x01(\x0b\x32!.memory.v1.ProcessingControlState\"j\n\x16\x43heckProcessingRequest\x12\x12\n\ntenant_ref\x18\x01 \x01(\t\x12+\n\nprocessing\x18\x02 \x01(\x0b\x32\x17.processing.v1.Snapshot\x12\x0f\n\x07purpose\x18\x03 \x01(\t\"\x19\n\x17\x43heckProcessingResponse*u\n\x0fMemoryScopeKind\x12!\n\x1dMEMORY_SCOPE_KIND_UNSPECIFIED\x10\x00\x12\x1b\n\x17MEMORY_SCOPE_KIND_AGENT\x10\x01\x12\"\n\x1eMEMORY_SCOPE_KIND_RELATIONSHIP\x10\x02*\x9f\x01\n\x11\x45pisodeSourceRole\x12#\n\x1f\x45PISODE_SOURCE_ROLE_UNSPECIFIED\x10\x00\x12!\n\x1d\x45PISODE_SOURCE_ROLE_SITUATION\x10\x01\x12!\n\x1d\x45PISODE_SOURCE_ROLE_AGENT_ACT\x10\x02\x12\x1f\n\x1b\x45PISODE_SOURCE_ROLE_OUTCOME\x10\x03*\xc7\x01\n\x0fSourceActorKind\x12!\n\x1dSOURCE_ACTOR_KIND_UNSPECIFIED\x10\x00\x12\x1a\n\x16SOURCE_ACTOR_KIND_USER\x10\x01\x12\x1b\n\x17SOURCE_ACTOR_KIND_AGENT\x10\x02\x12\x1c\n\x18SOURCE_ACTOR_KIND_SYSTEM\x10\x03\x12\x1a\n\x16SOURCE_ACTOR_KIND_TOOL\x10\x04\x12\x1e\n\x1aSOURCE_ACTOR_KIND_EXTERNAL\x10\x05*\xd8\x01\n\x16MemoryApplicationScope\x12(\n$MEMORY_APPLICATION_SCOPE_UNSPECIFIED\x10\x00\x12!\n\x1dMEMORY_APPLICATION_SCOPE_SELF\x10\x01\x12\"\n\x1eMEMORY_APPLICATION_SCOPE_OTHER\x10\x02\x12%\n!MEMORY_APPLICATION_SCOPE_RELATION\x10\x03\x12&\n\"MEMORY_APPLICATION_SCOPE_SITUATION\x10\x04\x32\xcc\x05\n\nMemoryCore\x12g\n\x14SetProcessingControl\x12&.memory.v1.SetProcessingControlRequest\x1a\'.memory.v1.SetProcessingControlResponse\x12g\n\x14GetProcessingControl\x12&.memory.v1.GetProcessingControlRequest\x1a\'.memory.v1.GetProcessingControlResponse\x12X\n\x0f\x43heckProcessing\x12!.memory.v1.CheckProcessingRequest\x1a\".memory.v1.CheckProcessingResponse\x12Y\n\x12ObserveSourceEvent\x12$.memory.v1.ObserveSourceEventRequest\x1a\x1d.memory.v1.SourceEventReceipt\x12H\n\x0cSelectMemory\x12\x1e.memory.v1.SelectMemoryRequest\x1a\x18.memory.v1.MemoryContext\x12O\n\x13ReplayMemoryContext\x12\x1e.memory.v1.SelectMemoryRequest\x1a\x18.memory.v1.MemoryContext\x12O\n\x14RecordMemoryDelivery\x12 .memory.v1.MemoryDeliveryReceipt\x1a\x15.memory.v1.ReceiptAck\x12K\n\rReportOutcome\x12\x1f.memory.v1.ReportOutcomeRequest\x1a\x19.memory.v1.OutcomeReceiptB4Z2github.com/aig-dev/ChoraMem/gen/memory/v1;memoryv1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -32,44 +33,58 @@ _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'memory_core.v1.memory_pb2',
 if not _descriptor._USE_C_DESCRIPTORS:
   _globals['DESCRIPTOR']._loaded_options = None
   _globals['DESCRIPTOR']._serialized_options = b'Z2github.com/aig-dev/ChoraMem/gen/memory/v1;memoryv1'
-  _globals['_MEMORYSCOPEKIND']._serialized_start=2145
-  _globals['_MEMORYSCOPEKIND']._serialized_end=2262
-  _globals['_EPISODESOURCEROLE']._serialized_start=2265
-  _globals['_EPISODESOURCEROLE']._serialized_end=2424
-  _globals['_SOURCEACTORKIND']._serialized_start=2427
-  _globals['_SOURCEACTORKIND']._serialized_end=2626
-  _globals['_MEMORYAPPLICATIONSCOPE']._serialized_start=2629
-  _globals['_MEMORYAPPLICATIONSCOPE']._serialized_end=2845
-  _globals['_MEMORYSCOPE']._serialized_start=43
-  _globals['_MEMORYSCOPE']._serialized_end=184
-  _globals['_SOURCEEVENT']._serialized_start=187
-  _globals['_SOURCEEVENT']._serialized_end=387
-  _globals['_EPISODEBINDING']._serialized_start=389
-  _globals['_EPISODEBINDING']._serialized_end=492
-  _globals['_OBSERVESOURCEEVENTREQUEST']._serialized_start=495
-  _globals['_OBSERVESOURCEEVENTREQUEST']._serialized_end=645
-  _globals['_SOURCEEVENTRECEIPT']._serialized_start=647
-  _globals['_SOURCEEVENTRECEIPT']._serialized_end=714
-  _globals['_SELECTMEMORYREQUEST']._serialized_start=717
-  _globals['_SELECTMEMORYREQUEST']._serialized_end=914
-  _globals['_CONSTITUTION']._serialized_start=916
-  _globals['_CONSTITUTION']._serialized_end=964
-  _globals['_RECOLLECTION']._serialized_start=966
-  _globals['_RECOLLECTION']._serialized_end=1076
-  _globals['_DISPOSITION']._serialized_start=1078
-  _globals['_DISPOSITION']._serialized_end=1187
-  _globals['_EPISODEEVIDENCE']._serialized_start=1189
-  _globals['_EPISODEEVIDENCE']._serialized_end=1240
-  _globals['_MEMORYCONTEXT']._serialized_start=1243
-  _globals['_MEMORYCONTEXT']._serialized_end=1530
-  _globals['_MEMORYDELIVERYRECEIPT']._serialized_start=1533
-  _globals['_MEMORYDELIVERYRECEIPT']._serialized_end=1696
-  _globals['_RECEIPTACK']._serialized_start=1698
-  _globals['_RECEIPTACK']._serialized_end=1731
-  _globals['_REPORTOUTCOMEREQUEST']._serialized_start=1734
-  _globals['_REPORTOUTCOMEREQUEST']._serialized_end=2077
-  _globals['_OUTCOMERECEIPT']._serialized_start=2079
-  _globals['_OUTCOMERECEIPT']._serialized_end=2143
-  _globals['_MEMORYCORE']._serialized_start=2848
-  _globals['_MEMORYCORE']._serialized_end=3264
+  _globals['_MEMORYSCOPEKIND']._serialized_start=2698
+  _globals['_MEMORYSCOPEKIND']._serialized_end=2815
+  _globals['_EPISODESOURCEROLE']._serialized_start=2818
+  _globals['_EPISODESOURCEROLE']._serialized_end=2977
+  _globals['_SOURCEACTORKIND']._serialized_start=2980
+  _globals['_SOURCEACTORKIND']._serialized_end=3179
+  _globals['_MEMORYAPPLICATIONSCOPE']._serialized_start=3182
+  _globals['_MEMORYAPPLICATIONSCOPE']._serialized_end=3398
+  _globals['_MEMORYSCOPE']._serialized_start=75
+  _globals['_MEMORYSCOPE']._serialized_end=216
+  _globals['_SOURCEEVENT']._serialized_start=219
+  _globals['_SOURCEEVENT']._serialized_end=419
+  _globals['_EPISODEBINDING']._serialized_start=421
+  _globals['_EPISODEBINDING']._serialized_end=524
+  _globals['_OBSERVESOURCEEVENTREQUEST']._serialized_start=527
+  _globals['_OBSERVESOURCEEVENTREQUEST']._serialized_end=677
+  _globals['_SOURCEEVENTRECEIPT']._serialized_start=679
+  _globals['_SOURCEEVENTRECEIPT']._serialized_end=746
+  _globals['_SELECTMEMORYREQUEST']._serialized_start=749
+  _globals['_SELECTMEMORYREQUEST']._serialized_end=946
+  _globals['_CONSTITUTION']._serialized_start=948
+  _globals['_CONSTITUTION']._serialized_end=996
+  _globals['_RECOLLECTION']._serialized_start=998
+  _globals['_RECOLLECTION']._serialized_end=1108
+  _globals['_DISPOSITION']._serialized_start=1110
+  _globals['_DISPOSITION']._serialized_end=1219
+  _globals['_EPISODEEVIDENCE']._serialized_start=1221
+  _globals['_EPISODEEVIDENCE']._serialized_end=1272
+  _globals['_MEMORYCONTEXT']._serialized_start=1275
+  _globals['_MEMORYCONTEXT']._serialized_end=1562
+  _globals['_MEMORYDELIVERYRECEIPT']._serialized_start=1565
+  _globals['_MEMORYDELIVERYRECEIPT']._serialized_end=1728
+  _globals['_RECEIPTACK']._serialized_start=1730
+  _globals['_RECEIPTACK']._serialized_end=1763
+  _globals['_REPORTOUTCOMEREQUEST']._serialized_start=1766
+  _globals['_REPORTOUTCOMEREQUEST']._serialized_end=2109
+  _globals['_OUTCOMERECEIPT']._serialized_start=2111
+  _globals['_OUTCOMERECEIPT']._serialized_end=2175
+  _globals['_PROCESSINGCONTROLSTATE']._serialized_start=2177
+  _globals['_PROCESSINGCONTROLSTATE']._serialized_end=2270
+  _globals['_SETPROCESSINGCONTROLREQUEST']._serialized_start=2272
+  _globals['_SETPROCESSINGCONTROLREQUEST']._serialized_end=2342
+  _globals['_SETPROCESSINGCONTROLRESPONSE']._serialized_start=2344
+  _globals['_SETPROCESSINGCONTROLRESPONSE']._serialized_end=2424
+  _globals['_GETPROCESSINGCONTROLREQUEST']._serialized_start=2426
+  _globals['_GETPROCESSINGCONTROLREQUEST']._serialized_end=2479
+  _globals['_GETPROCESSINGCONTROLRESPONSE']._serialized_start=2481
+  _globals['_GETPROCESSINGCONTROLRESPONSE']._serialized_end=2561
+  _globals['_CHECKPROCESSINGREQUEST']._serialized_start=2563
+  _globals['_CHECKPROCESSINGREQUEST']._serialized_end=2669
+  _globals['_CHECKPROCESSINGRESPONSE']._serialized_start=2671
+  _globals['_CHECKPROCESSINGRESPONSE']._serialized_end=2696
+  _globals['_MEMORYCORE']._serialized_start=3401
+  _globals['_MEMORYCORE']._serialized_end=4117
 # @@protoc_insertion_point(module_scope)

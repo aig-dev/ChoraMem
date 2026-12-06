@@ -7,6 +7,7 @@ from typing import Any
 import pytest
 
 from memory_core import AsyncMemoryClient, memory_pb2
+from processing.v1 import processing_pb2
 
 
 def scope(tenant_ref: str = "tenant-1") -> memory_pb2.MemoryScope:
@@ -19,6 +20,13 @@ def scope(tenant_ref: str = "tenant-1") -> memory_pb2.MemoryScope:
 
 def rpc_cases() -> list[tuple[str, str, Any, Any]]:
     return [
+        ("set_processing_control", "/memory.v1.MemoryCore/SetProcessingControl",
+         memory_pb2.SetProcessingControlRequest(control=processing_pb2.Control(controller_ref="tenant-1", generation=7, enabled=True)),
+         memory_pb2.SetProcessingControlResponse()),
+        ("get_processing_control", "/memory.v1.MemoryCore/GetProcessingControl",
+         memory_pb2.GetProcessingControlRequest(controller_ref="tenant-1"), memory_pb2.GetProcessingControlResponse()),
+        ("check_processing", "/memory.v1.MemoryCore/CheckProcessing",
+         memory_pb2.CheckProcessingRequest(tenant_ref="tenant-1", purpose="memory.select"), memory_pb2.CheckProcessingResponse()),
         (
             "observe_source_event",
             "/memory.v1.MemoryCore/ObserveSourceEvent",

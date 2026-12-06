@@ -105,6 +105,9 @@ describe("MemoryCoreClient", () => {
     await client.replayMemoryContext({ scope });
     await client.recordMemoryDelivery({ scope });
     await client.reportOutcome({ scope });
+    await client.setProcessingControl({control:{controllerRef:"tenant-1",generation:7n,enabled:true}});
+    await client.getProcessingControl({controllerRef:"tenant-1"});
+    await client.checkProcessing({tenantRef:"tenant-1",purpose:"memory.select"});
 
     expect(transport.calls.map((call) => call.method)).toEqual([
       "observeSourceEvent",
@@ -112,8 +115,9 @@ describe("MemoryCoreClient", () => {
       "replayMemoryContext",
       "recordMemoryDelivery",
       "reportOutcome",
+ "setProcessingControl", "getProcessingControl", "checkProcessing",
     ]);
-    expect(tenants).toEqual(Array(5).fill("tenant-1"));
+    expect(tenants).toEqual(Array(8).fill("tenant-1"));
     expect(transport.calls.every((call) => call.timeoutMs === 7_000)).toBe(true);
     expect(
       transport.calls.every(

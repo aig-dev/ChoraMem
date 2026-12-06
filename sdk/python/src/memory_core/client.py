@@ -75,6 +75,33 @@ class AsyncMemoryClient:
         target = f"{host}:{port}" if port else host
         return target, parsed.scheme == "https"
 
+    async def set_processing_control(
+        self,
+        request: memory_pb2.SetProcessingControlRequest,
+        **options: Any,
+    ) -> memory_pb2.SetProcessingControlResponse:
+        return await self._call(
+            self._stub.SetProcessingControl, request, request.control.controller_ref, options,
+        )
+
+    async def get_processing_control(
+        self,
+        request: memory_pb2.GetProcessingControlRequest,
+        **options: Any,
+    ) -> memory_pb2.GetProcessingControlResponse:
+        return await self._call(
+            self._stub.GetProcessingControl, request, request.controller_ref, options,
+        )
+
+    async def check_processing(
+        self,
+        request: memory_pb2.CheckProcessingRequest,
+        **options: Any,
+    ) -> memory_pb2.CheckProcessingResponse:
+        return await self._call(
+            self._stub.CheckProcessing, request, request.tenant_ref, options,
+        )
+
     async def observe_source_event(
         self,
         request: memory_pb2.ObserveSourceEventRequest,

@@ -33,6 +33,15 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
+	// MemoryCoreSetProcessingControlProcedure is the fully-qualified name of the MemoryCore's
+	// SetProcessingControl RPC.
+	MemoryCoreSetProcessingControlProcedure = "/memory.v1.MemoryCore/SetProcessingControl"
+	// MemoryCoreGetProcessingControlProcedure is the fully-qualified name of the MemoryCore's
+	// GetProcessingControl RPC.
+	MemoryCoreGetProcessingControlProcedure = "/memory.v1.MemoryCore/GetProcessingControl"
+	// MemoryCoreCheckProcessingProcedure is the fully-qualified name of the MemoryCore's
+	// CheckProcessing RPC.
+	MemoryCoreCheckProcessingProcedure = "/memory.v1.MemoryCore/CheckProcessing"
 	// MemoryCoreObserveSourceEventProcedure is the fully-qualified name of the MemoryCore's
 	// ObserveSourceEvent RPC.
 	MemoryCoreObserveSourceEventProcedure = "/memory.v1.MemoryCore/ObserveSourceEvent"
@@ -51,6 +60,12 @@ const (
 
 // MemoryCoreClient is a client for the memory.v1.MemoryCore service.
 type MemoryCoreClient interface {
+	// Intent is effective only when applied_generation equals control.generation.
+	// A newer intent may be returned; callers must never acknowledge an older one.
+	SetProcessingControl(context.Context, *connect.Request[v1.SetProcessingControlRequest]) (*connect.Response[v1.SetProcessingControlResponse], error)
+	GetProcessingControl(context.Context, *connect.Request[v1.GetProcessingControlRequest]) (*connect.Response[v1.GetProcessingControlResponse], error)
+	// Read-only execution check. This grants no fact, control or content-write authority.
+	CheckProcessing(context.Context, *connect.Request[v1.CheckProcessingRequest]) (*connect.Response[v1.CheckProcessingResponse], error)
 	ObserveSourceEvent(context.Context, *connect.Request[v1.ObserveSourceEventRequest]) (*connect.Response[v1.SourceEventReceipt], error)
 	// Select and read replay intentionally share the frozen request/Context shape.
 	// buf:lint:ignore RPC_REQUEST_RESPONSE_UNIQUE
@@ -76,6 +91,24 @@ func NewMemoryCoreClient(httpClient connect.HTTPClient, baseURL string, opts ...
 	baseURL = strings.TrimRight(baseURL, "/")
 	memoryCoreMethods := v1.File_memory_v1_memory_proto.Services().ByName("MemoryCore").Methods()
 	return &memoryCoreClient{
+		setProcessingControl: connect.NewClient[v1.SetProcessingControlRequest, v1.SetProcessingControlResponse](
+			httpClient,
+			baseURL+MemoryCoreSetProcessingControlProcedure,
+			connect.WithSchema(memoryCoreMethods.ByName("SetProcessingControl")),
+			connect.WithClientOptions(opts...),
+		),
+		getProcessingControl: connect.NewClient[v1.GetProcessingControlRequest, v1.GetProcessingControlResponse](
+			httpClient,
+			baseURL+MemoryCoreGetProcessingControlProcedure,
+			connect.WithSchema(memoryCoreMethods.ByName("GetProcessingControl")),
+			connect.WithClientOptions(opts...),
+		),
+		checkProcessing: connect.NewClient[v1.CheckProcessingRequest, v1.CheckProcessingResponse](
+			httpClient,
+			baseURL+MemoryCoreCheckProcessingProcedure,
+			connect.WithSchema(memoryCoreMethods.ByName("CheckProcessing")),
+			connect.WithClientOptions(opts...),
+		),
 		observeSourceEvent: connect.NewClient[v1.ObserveSourceEventRequest, v1.SourceEventReceipt](
 			httpClient,
 			baseURL+MemoryCoreObserveSourceEventProcedure,
@@ -111,11 +144,29 @@ func NewMemoryCoreClient(httpClient connect.HTTPClient, baseURL string, opts ...
 
 // memoryCoreClient implements MemoryCoreClient.
 type memoryCoreClient struct {
+	setProcessingControl *connect.Client[v1.SetProcessingControlRequest, v1.SetProcessingControlResponse]
+	getProcessingControl *connect.Client[v1.GetProcessingControlRequest, v1.GetProcessingControlResponse]
+	checkProcessing      *connect.Client[v1.CheckProcessingRequest, v1.CheckProcessingResponse]
 	observeSourceEvent   *connect.Client[v1.ObserveSourceEventRequest, v1.SourceEventReceipt]
 	selectMemory         *connect.Client[v1.SelectMemoryRequest, v1.MemoryContext]
 	replayMemoryContext  *connect.Client[v1.SelectMemoryRequest, v1.MemoryContext]
 	recordMemoryDelivery *connect.Client[v1.MemoryDeliveryReceipt, v1.ReceiptAck]
 	reportOutcome        *connect.Client[v1.ReportOutcomeRequest, v1.OutcomeReceipt]
+}
+
+// SetProcessingControl calls memory.v1.MemoryCore.SetProcessingControl.
+func (c *memoryCoreClient) SetProcessingControl(ctx context.Context, req *connect.Request[v1.SetProcessingControlRequest]) (*connect.Response[v1.SetProcessingControlResponse], error) {
+	return c.setProcessingControl.CallUnary(ctx, req)
+}
+
+// GetProcessingControl calls memory.v1.MemoryCore.GetProcessingControl.
+func (c *memoryCoreClient) GetProcessingControl(ctx context.Context, req *connect.Request[v1.GetProcessingControlRequest]) (*connect.Response[v1.GetProcessingControlResponse], error) {
+	return c.getProcessingControl.CallUnary(ctx, req)
+}
+
+// CheckProcessing calls memory.v1.MemoryCore.CheckProcessing.
+func (c *memoryCoreClient) CheckProcessing(ctx context.Context, req *connect.Request[v1.CheckProcessingRequest]) (*connect.Response[v1.CheckProcessingResponse], error) {
+	return c.checkProcessing.CallUnary(ctx, req)
 }
 
 // ObserveSourceEvent calls memory.v1.MemoryCore.ObserveSourceEvent.
@@ -145,6 +196,12 @@ func (c *memoryCoreClient) ReportOutcome(ctx context.Context, req *connect.Reque
 
 // MemoryCoreHandler is an implementation of the memory.v1.MemoryCore service.
 type MemoryCoreHandler interface {
+	// Intent is effective only when applied_generation equals control.generation.
+	// A newer intent may be returned; callers must never acknowledge an older one.
+	SetProcessingControl(context.Context, *connect.Request[v1.SetProcessingControlRequest]) (*connect.Response[v1.SetProcessingControlResponse], error)
+	GetProcessingControl(context.Context, *connect.Request[v1.GetProcessingControlRequest]) (*connect.Response[v1.GetProcessingControlResponse], error)
+	// Read-only execution check. This grants no fact, control or content-write authority.
+	CheckProcessing(context.Context, *connect.Request[v1.CheckProcessingRequest]) (*connect.Response[v1.CheckProcessingResponse], error)
 	ObserveSourceEvent(context.Context, *connect.Request[v1.ObserveSourceEventRequest]) (*connect.Response[v1.SourceEventReceipt], error)
 	// Select and read replay intentionally share the frozen request/Context shape.
 	// buf:lint:ignore RPC_REQUEST_RESPONSE_UNIQUE
@@ -166,6 +223,24 @@ type MemoryCoreHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewMemoryCoreHandler(svc MemoryCoreHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	memoryCoreMethods := v1.File_memory_v1_memory_proto.Services().ByName("MemoryCore").Methods()
+	memoryCoreSetProcessingControlHandler := connect.NewUnaryHandler(
+		MemoryCoreSetProcessingControlProcedure,
+		svc.SetProcessingControl,
+		connect.WithSchema(memoryCoreMethods.ByName("SetProcessingControl")),
+		connect.WithHandlerOptions(opts...),
+	)
+	memoryCoreGetProcessingControlHandler := connect.NewUnaryHandler(
+		MemoryCoreGetProcessingControlProcedure,
+		svc.GetProcessingControl,
+		connect.WithSchema(memoryCoreMethods.ByName("GetProcessingControl")),
+		connect.WithHandlerOptions(opts...),
+	)
+	memoryCoreCheckProcessingHandler := connect.NewUnaryHandler(
+		MemoryCoreCheckProcessingProcedure,
+		svc.CheckProcessing,
+		connect.WithSchema(memoryCoreMethods.ByName("CheckProcessing")),
+		connect.WithHandlerOptions(opts...),
+	)
 	memoryCoreObserveSourceEventHandler := connect.NewUnaryHandler(
 		MemoryCoreObserveSourceEventProcedure,
 		svc.ObserveSourceEvent,
@@ -198,6 +273,12 @@ func NewMemoryCoreHandler(svc MemoryCoreHandler, opts ...connect.HandlerOption) 
 	)
 	return "/memory.v1.MemoryCore/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
+		case MemoryCoreSetProcessingControlProcedure:
+			memoryCoreSetProcessingControlHandler.ServeHTTP(w, r)
+		case MemoryCoreGetProcessingControlProcedure:
+			memoryCoreGetProcessingControlHandler.ServeHTTP(w, r)
+		case MemoryCoreCheckProcessingProcedure:
+			memoryCoreCheckProcessingHandler.ServeHTTP(w, r)
 		case MemoryCoreObserveSourceEventProcedure:
 			memoryCoreObserveSourceEventHandler.ServeHTTP(w, r)
 		case MemoryCoreSelectMemoryProcedure:
@@ -216,6 +297,18 @@ func NewMemoryCoreHandler(svc MemoryCoreHandler, opts ...connect.HandlerOption) 
 
 // UnimplementedMemoryCoreHandler returns CodeUnimplemented from all methods.
 type UnimplementedMemoryCoreHandler struct{}
+
+func (UnimplementedMemoryCoreHandler) SetProcessingControl(context.Context, *connect.Request[v1.SetProcessingControlRequest]) (*connect.Response[v1.SetProcessingControlResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memory.v1.MemoryCore.SetProcessingControl is not implemented"))
+}
+
+func (UnimplementedMemoryCoreHandler) GetProcessingControl(context.Context, *connect.Request[v1.GetProcessingControlRequest]) (*connect.Response[v1.GetProcessingControlResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memory.v1.MemoryCore.GetProcessingControl is not implemented"))
+}
+
+func (UnimplementedMemoryCoreHandler) CheckProcessing(context.Context, *connect.Request[v1.CheckProcessingRequest]) (*connect.Response[v1.CheckProcessingResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memory.v1.MemoryCore.CheckProcessing is not implemented"))
+}
 
 func (UnimplementedMemoryCoreHandler) ObserveSourceEvent(context.Context, *connect.Request[v1.ObserveSourceEventRequest]) (*connect.Response[v1.SourceEventReceipt], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memory.v1.MemoryCore.ObserveSourceEvent is not implemented"))

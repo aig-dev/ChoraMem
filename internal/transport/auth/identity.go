@@ -17,6 +17,7 @@ type Identity struct {
 
 type identityContextKey struct{}
 type trustedLoopbackContextKey struct{}
+type processingCheckerContextKey struct{}
 
 func ContextWithIdentity(ctx context.Context, identity Identity) context.Context {
 	return context.WithValue(ctx, identityContextKey{}, identity)
@@ -27,6 +28,9 @@ func trustedLoopbackContext(ctx context.Context) context.Context {
 }
 
 func AuthorizeTenant(ctx context.Context, tenantRef string) error {
+	if checker, _ := ctx.Value(processingCheckerContextKey{}).(bool); checker {
+		return ErrPermissionDenied
+	}
 	if trusted, _ := ctx.Value(trustedLoopbackContextKey{}).(bool); trusted {
 		return nil
 	}
@@ -38,4 +42,12 @@ func AuthorizeTenant(ctx context.Context, tenantRef string) error {
 		return ErrPermissionDenied
 	}
 	return nil
+}
+
+// AuthorizeProcessingCheck grants only qualification, not tenant write authority.
+func AuthorizeProcessingCheck(ctx context.Context, tenantRef string) error {
+	if checker, _ := ctx.Value(processingCheckerContextKey{}).(bool); checker {
+		return nil
+	}
+	return AuthorizeTenant(ctx, tenantRef)
 }

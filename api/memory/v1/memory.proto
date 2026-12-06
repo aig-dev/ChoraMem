@@ -2,10 +2,18 @@ syntax = "proto3";
 
 package memory.v1;
 
+import "processing/v1/processing.proto";
+
 option go_package = "github.com/aig-dev/ChoraMem/gen/memory/v1;memoryv1";
 
 // MemoryCore is the harness-neutral public boundary of the authoritative core.
 service MemoryCore {
+  // Intent is effective only when applied_generation equals control.generation.
+  // A newer intent may be returned; callers must never acknowledge an older one.
+  rpc SetProcessingControl(SetProcessingControlRequest) returns (SetProcessingControlResponse);
+  rpc GetProcessingControl(GetProcessingControlRequest) returns (GetProcessingControlResponse);
+  // Read-only execution check. This grants no fact, control or content-write authority.
+  rpc CheckProcessing(CheckProcessingRequest) returns (CheckProcessingResponse);
   rpc ObserveSourceEvent(ObserveSourceEventRequest) returns (SourceEventReceipt);
   // Select and read replay intentionally share the frozen request/Context shape.
   // buf:lint:ignore RPC_REQUEST_RESPONSE_UNIQUE
@@ -182,3 +190,32 @@ message OutcomeReceipt {
   string outcome_event_ref = 1;
   string episode_ref = 2;
 }
+
+// Intent and confirmed downstream publication barrier for one controller.
+message ProcessingControlState {
+  .processing.v1.Control control = 1;
+  uint64 applied_generation = 2;
+}
+
+message SetProcessingControlRequest {
+  .processing.v1.Control control = 1;
+}
+message SetProcessingControlResponse {
+  ProcessingControlState state = 1;
+}
+message GetProcessingControlRequest {
+  string controller_ref = 1;
+}
+message GetProcessingControlResponse {
+  // Absent only for an unregistered controller; absence is never an enabled grant.
+  ProcessingControlState state = 1;
+}
+message CheckProcessingRequest {
+  string tenant_ref = 1;
+  // Absent only for an independent unregistered caller.
+  .processing.v1.Snapshot processing = 2;
+  // memory.index.search, memory.index.upsert, memory.consolidation or memory.select.
+  string purpose = 3;
+}
+// Empty success means allowed at check time, not a reusable capability.
+message CheckProcessingResponse {}

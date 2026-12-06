@@ -24,27 +24,39 @@ const (
 )
 
 type config struct {
-	diagnosticsToken   string
-	databaseDriver     databaseDriver
-	databaseURL        string
-	httpAddress        string
-	grpcAddress        string
-	inferenceAddress   string
-	memoryIndexAddress string
-	memoryIndexToken   string
-	memoryIndexTimeout time.Duration
-	authMode           authMode
-	jwtSecret          []byte
-	jwtIssuer          string
-	jwtAudience        string
-	authVerifier       auth.Verifier
-	projector          memoryindex.ProjectorConfig
-	scheduler          scheduler.Config
+	processingAuthorityURL     string
+	processingAuthorityToken   string
+	processingAuthorityTimeout time.Duration
+	processingCheckerToken     string
+	diagnosticsToken           string
+	databaseDriver             databaseDriver
+	databaseURL                string
+	httpAddress                string
+	grpcAddress                string
+	inferenceAddress           string
+	memoryIndexAddress         string
+	memoryIndexToken           string
+	memoryIndexTimeout         time.Duration
+	authMode                   authMode
+	jwtSecret                  []byte
+	jwtIssuer                  string
+	jwtAudience                string
+	authVerifier               auth.Verifier
+	projector                  memoryindex.ProjectorConfig
+	scheduler                  scheduler.Config
 }
 
 func configFromEnvironment() (config, error) {
 	schedulerConfig := scheduler.DefaultConfig()
 	memoryIndexTimeout := 5 * time.Second
+	authorityTimeout := 5 * time.Second
+	if value := os.Getenv("MEMORYD_PROCESSING_AUTHORITY_TIMEOUT"); value != "" {
+		parsed, err := time.ParseDuration(value)
+		if err != nil || parsed <= 0 {
+			return config{}, errors.New("MEMORYD_PROCESSING_AUTHORITY_TIMEOUT must be a positive duration")
+		}
+		authorityTimeout = parsed
+	}
 	projectorConfig := memoryindex.DefaultProjectorConfig()
 	if value := os.Getenv("MEMORYD_CONSOLIDATION_QUIET_PERIOD"); value != "" {
 		parsed, err := time.ParseDuration(value)
@@ -98,21 +110,25 @@ func configFromEnvironment() (config, error) {
 		projectorConfig.PageSize = parsed
 	}
 	configuration := config{
-		diagnosticsToken:   os.Getenv("MEMORYD_DIAGNOSTICS_TOKEN"),
-		databaseDriver:     databaseDriver(strings.ToLower(strings.TrimSpace(os.Getenv("MEMORYD_DATABASE_DRIVER")))),
-		databaseURL:        os.Getenv("MEMORYD_DATABASE_URL"),
-		httpAddress:        os.Getenv("MEMORYD_HTTP_ADDR"),
-		grpcAddress:        os.Getenv("MEMORYD_GRPC_ADDR"),
-		inferenceAddress:   os.Getenv("MEMORYD_INFERENCE_GRPC_ADDR"),
-		memoryIndexAddress: os.Getenv("MEMORYD_MEMORY_INDEX_GRPC_ADDR"),
-		memoryIndexToken:   os.Getenv("MEMORYD_MEMORY_INDEX_RPC_TOKEN"),
-		memoryIndexTimeout: memoryIndexTimeout,
-		authMode:           authMode(os.Getenv("MEMORYD_AUTH_MODE")),
-		jwtSecret:          []byte(os.Getenv("MEMORYD_JWT_HS256_SECRET")),
-		jwtIssuer:          os.Getenv("MEMORYD_JWT_ISSUER"),
-		jwtAudience:        os.Getenv("MEMORYD_JWT_AUDIENCE"),
-		projector:          projectorConfig,
-		scheduler:          schedulerConfig,
+		processingAuthorityURL:     os.Getenv("MEMORYD_PROCESSING_AUTHORITY_URL"),
+		processingAuthorityToken:   os.Getenv("MEMORYD_PROCESSING_AUTHORITY_TOKEN"),
+		processingAuthorityTimeout: authorityTimeout,
+		processingCheckerToken:     os.Getenv("MEMORYD_PROCESSING_CHECKER_TOKEN"),
+		diagnosticsToken:           os.Getenv("MEMORYD_DIAGNOSTICS_TOKEN"),
+		databaseDriver:             databaseDriver(strings.ToLower(strings.TrimSpace(os.Getenv("MEMORYD_DATABASE_DRIVER")))),
+		databaseURL:                os.Getenv("MEMORYD_DATABASE_URL"),
+		httpAddress:                os.Getenv("MEMORYD_HTTP_ADDR"),
+		grpcAddress:                os.Getenv("MEMORYD_GRPC_ADDR"),
+		inferenceAddress:           os.Getenv("MEMORYD_INFERENCE_GRPC_ADDR"),
+		memoryIndexAddress:         os.Getenv("MEMORYD_MEMORY_INDEX_GRPC_ADDR"),
+		memoryIndexToken:           os.Getenv("MEMORYD_MEMORY_INDEX_RPC_TOKEN"),
+		memoryIndexTimeout:         memoryIndexTimeout,
+		authMode:                   authMode(os.Getenv("MEMORYD_AUTH_MODE")),
+		jwtSecret:                  []byte(os.Getenv("MEMORYD_JWT_HS256_SECRET")),
+		jwtIssuer:                  os.Getenv("MEMORYD_JWT_ISSUER"),
+		jwtAudience:                os.Getenv("MEMORYD_JWT_AUDIENCE"),
+		projector:                  projectorConfig,
+		scheduler:                  schedulerConfig,
 	}
 	switch configuration.databaseDriver {
 	case databaseDriverPostgres, databaseDriverMySQL:
@@ -135,6 +151,9 @@ func configFromEnvironment() (config, error) {
 		configuration.authMode = authModeJWT
 	}
 	if err := validateAuthConfiguration(configuration); err != nil {
+		return config{}, err
+	}
+	if _, err := processingQualifierFromConfig(configuration); err != nil {
 		return config{}, err
 	}
 	return configuration, nil

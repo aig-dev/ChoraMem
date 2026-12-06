@@ -4,8 +4,10 @@ import (
 	"context"
 	"encoding/binary"
 	"errors"
+	"fmt"
 	"github.com/aig-dev/ChoraMem/processing"
 	"github.com/jackc/pgx/v5"
+	"strings"
 )
 
 type processingQuerier interface {
@@ -114,6 +116,89 @@ func requireLegacyProcessingLocked(ctx context.Context, tx pgx.Tx, controllerRef
 	}
 	if enrolled {
 		return processing.ErrContextRequired
+	}
+	return nil
+}
+
+// ConfirmProcessingControl acknowledges only the exact intent whose external
+// barrier the caller verified. A newer intent is returned unchanged.
+func (store *Store) ConfirmProcessingControl(ctx context.Context, expected processing.Control) (processing.State, error) {
+	if err := processing.Validate(expected); err != nil {
+		return processing.State{}, err
+	}
+	tx, err := store.pool.BeginTx(ctx, pgx.TxOptions{})
+	if err != nil {
+		return processing.State{}, storageError("begin processing confirmation", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if err := lockProcessingController(ctx, tx, expected.ControllerRef); err != nil {
+		return processing.State{}, err
+	}
+	current, found, err := readProcessingControl(ctx, tx, expected.ControllerRef, true)
+	if err != nil {
+		return processing.State{}, err
+	}
+	if !found || current.Generation < expected.Generation || current.Generation == expected.Generation && current.Enabled != expected.Enabled {
+		return processing.State{}, processing.ErrControlConflict
+	}
+	if current.Control == expected && current.AppliedGeneration != current.Generation {
+		if _, err := tx.Exec(ctx, `UPDATE processing_controls SET applied_generation=$2 WHERE controller_ref=$1`, expected.ControllerRef, int64(expected.Generation)); err != nil {
+			return processing.State{}, storageError("confirm processing control", err)
+		}
+		current.AppliedGeneration = current.Generation
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return processing.State{}, storageError("commit processing confirmation", err)
+	}
+	return current, nil
+}
+
+// CheckProcessing uses one fresh statement snapshot for every controller. It
+// neither creates control rows nor holds any transaction across external I/O.
+// Content readability is independently checked by the configured authority.
+func (store *Store) CheckProcessing(ctx context.Context, tenant string, input *processing.Snapshot) error {
+	if !processing.ValidControllerRef(tenant) {
+		return processing.ErrInvalidSnapshot
+	}
+	if input == nil {
+		return store.requireLegacyProcessing(ctx, tenant)
+	}
+	snapshot, err := processing.Normalize(*input)
+	if err != nil {
+		return err
+	}
+	if snapshot.RequesterRef != tenant {
+		return processing.ErrInvalidSnapshot
+	}
+	markers := make([]string, len(snapshot.Grants))
+	args := make([]any, len(snapshot.Grants))
+	expected := make(map[string]uint64, len(snapshot.Grants))
+	for i, g := range snapshot.Grants {
+		markers[i] = fmt.Sprintf("$%d", i+1)
+		args[i] = g.ControllerRef
+		expected[g.ControllerRef] = g.Generation
+	}
+	rows, err := store.pool.Query(ctx, `SELECT controller_ref,generation,enabled,applied_generation FROM processing_controls WHERE controller_ref IN (`+strings.Join(markers, ",")+`)`, args...)
+	if err != nil {
+		return storageError("check processing snapshot", err)
+	}
+	defer rows.Close()
+	count := 0
+	for rows.Next() {
+		var state processing.State
+		if err := rows.Scan(&state.ControllerRef, &state.Generation, &state.Enabled, &state.AppliedGeneration); err != nil {
+			return storageError("read processing snapshot", err)
+		}
+		if !state.Enabled || state.Generation != expected[state.ControllerRef] || state.AppliedGeneration != state.Generation {
+			return processing.ErrDenied
+		}
+		count++
+	}
+	if err := rows.Err(); err != nil {
+		return storageError("iterate processing snapshot", err)
+	}
+	if count != len(expected) {
+		return processing.ErrDenied
 	}
 	return nil
 }

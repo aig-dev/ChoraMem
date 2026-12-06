@@ -13,7 +13,7 @@ trap cleanup EXIT HUP INT TERM
 
 (
 	cd "$core_dir"
-	"$sdk_dir/node_modules/.bin/buf" generate api/memory/v1/memory.proto \
+	"$sdk_dir/node_modules/.bin/buf" generate api/memory/v1/memory.proto --include-imports \
 		--template "$sdk_dir/buf.gen.yaml" \
 		--output "$typescript_proto_tmp"
 )

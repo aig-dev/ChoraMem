@@ -371,6 +371,7 @@ func (counting *countingCredentials) ClientHandshake(
 }
 
 type fakeRPC struct {
+	memoryv1.MemoryCoreClient
 	observe        *memoryv1.ObserveSourceEventRequest
 	selectRequest  *memoryv1.SelectMemoryRequest
 	replayRequest  *memoryv1.SelectMemoryRequest

@@ -48,6 +48,9 @@ diff -u \
 	"$core_dir/sdk/python/src/memory_core/v1/memory_pb2_grpc.py" \
 	"$python_generated/memory_core/v1/memory_pb2_grpc.py"
 
+diff -u "$core_dir/sdk/python/src/processing/v1/processing_pb2.py" "$python_generated/processing/v1/processing_pb2.py"
+diff -u "$core_dir/sdk/python/src/processing/v1/processing_pb2_grpc.py" "$python_generated/processing/v1/processing_pb2_grpc.py"
+
 (
 	cd "$python_stage"
 	python -m pytest -q -p no:cacheprovider

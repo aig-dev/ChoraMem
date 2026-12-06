@@ -16,6 +16,10 @@ MEMORY_POSTGRES_PASSWORD=release-gate-password \
 	MEMORYD_JWT_HS256_SECRET=release-gate-memory-auth-secret-32 \
 	MEMORYD_JWT_ISSUER=release-gate-issuer \
 	MEMORYD_JWT_AUDIENCE=memory-core \
+ MEMORYD_PROCESSING_AUTHORITY_URL=http://source-authority/check \
+ MEMORYD_PROCESSING_AUTHORITY_TOKEN=release-gate-source-authority-token \
+ MEMORYD_PROCESSING_CHECKER_TOKEN=release-gate-checker-token-32-bytes \
+ MEMORYD_PROCESSING_AUTHORITY_TIMEOUT=2s \
 	docker compose --project-directory "$core_dir" -f "$core_dir/compose.yaml" \
 	config --format json >"$standalone_rendered"
 
@@ -79,6 +83,14 @@ if memoryd_environment.get("MEMORYD_AUTH_MODE") != "jwt":
     raise SystemExit("memoryd public data plane must default to JWT auth in Compose")
 if memoryd_environment.get("MEMORYD_JWT_ISSUER") != "release-gate-issuer":
     raise SystemExit("memoryd JWT issuer was not forwarded")
+for name, expected in {
+    "MEMORYD_PROCESSING_AUTHORITY_URL": "http://source-authority/check",
+    "MEMORYD_PROCESSING_AUTHORITY_TOKEN": "release-gate-source-authority-token",
+    "MEMORYD_PROCESSING_CHECKER_TOKEN": "release-gate-checker-token-32-bytes",
+    "MEMORYD_PROCESSING_AUTHORITY_TIMEOUT": "2s",
+}.items():
+    if memoryd_environment.get(name) != expected:
+        raise SystemExit(f"{name} was not forwarded")
 if memoryd_environment.get("MEMORYD_JWT_AUDIENCE") != "memory-core":
     raise SystemExit("memoryd JWT audience was not forwarded")
 PY
