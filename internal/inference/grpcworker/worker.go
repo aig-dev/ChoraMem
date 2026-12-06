@@ -8,6 +8,7 @@ import (
 
 	inferencev1 "github.com/aig-dev/ChoraMem/gen/memory/inference/v1"
 	"github.com/aig-dev/ChoraMem/internal/core/consolidation"
+	"github.com/aig-dev/ChoraMem/processing"
 )
 
 var (
@@ -36,6 +37,11 @@ func (worker *Worker) ProcessConsolidationWindow(
 ) (string, error) {
 	if worker == nil || worker.client == nil {
 		return "", errClientRequired
+	}
+
+	// Until the qualified Worker transport is installed, never strip a control snapshot.
+	if request.Processing != nil {
+		return "", processing.ErrDenied
 	}
 
 	response, err := worker.client.ProcessConsolidationWindow(ctx, &inferencev1.ProcessConsolidationWindowRequest{

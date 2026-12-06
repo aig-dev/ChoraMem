@@ -309,7 +309,7 @@ Select 的顺序是：
 
 `memoryd` 通过 `MEMORYD_DATABASE_DRIVER=postgres|mysql` 只选择一个关系库真源。两个 Adapter 实现完全相同的高层 `CoreStore`，但不共享 SQL 方言层：PostgreSQL 保留 advisory lock、array 与 partial index；MySQL 8 使用 connection-bound `GET_LOCK`、JSON refs 与 generated nullable unique slots。公开协议、Worker 输入、选择规则和 Harness 不知道这些差异。
 
-新安装按顺序执行对应方言的 `001_v1.sql`、幂等 `002_episode_evidence.sql`、`003_source_constitution.sql`、`004_disposition_formation_outcome.sql` 与 `005_processing_control.sql`，逻辑上恰好包含 20 张活动表；005 新增下面的 `processing_controls` 控制权威；004 只把 Seed Outcome Basis 的合法角色扩展到 formation，003 只增加 SourceEvent 的 Constitution 快照列与首次接纳序号，二者都不新增表；002 只增加 `memory_context_episode_evidence` 派生快照表。`persona_contexts`、`seed_activations`、`context_delivery_receipts` 不属于干净 V1；普通启动也不会破坏性删除旧环境里的历史表或搬运行数据。
+新安装按顺序执行对应方言的 `001_v1.sql`、幂等 `002_episode_evidence.sql`、`003_source_constitution.sql`、`004_disposition_formation_outcome.sql` 、`005_processing_control.sql` 与 `006_processing_provenance.sql`，逻辑上恰好包含 20 张活动表；006 只为现有来源、Job、结果版本、投影操作与 Context 增加处理元数据；005 新增下面的 `processing_controls` 控制权威；004 只把 Seed Outcome Basis 的合法角色扩展到 formation，003 只增加 SourceEvent 的 Constitution 快照列与首次接纳序号，二者都不新增表；002 只增加 `memory_context_episode_evidence` 派生快照表。`persona_contexts`、`seed_activations`、`context_delivery_receipts` 不属于干净 V1；普通启动也不会破坏性删除旧环境里的历史表或搬运行数据。
 
 
 ## 受控处理的接入边界（控制接口已接线，执行链路实施中，2026-12-06）
@@ -318,14 +318,14 @@ Select 的顺序是：
 
 Stage 只接受较新 generation；同代同态重放返回原状态，同代冲突拒绝，晚到旧命令返回较新状态且不修改。Stage 与最终事实提交使用同一 controller 锁；MySQL 首次登记先通过唯一键 materialize 再做 current locking read，避免不同控制者因空记录 gap lock 相互死锁。两种 Adapter 的行为相同；明确的事务失败返回空结果并回滚，重复迁移与重新连接保留状态。网络中丢失 COMMIT 回执仍属于结果不确定，调用者必须按同一 generation 重读／重放。MySQL 在事务结束后用脱离请求取消、限时 5 秒的 context 释放 named locks；任一释放结果无法确认时丢弃物理连接，禁止把仍持锁连接放回池。
 
-**公共控制 RPC、三个 SDK、memoryd 接线和精确 confirmation 已实现。** Set 先 Stage，事务结束后调用 Index 的 ApplyProcessingControl，只有返回完全匹配的状态才 Confirm；没有 Index 的独立部署直接进入本地精确确认。较新意图不会被旧确认覆盖；网络、数据库或配置失败保持 pending。开启意图要求配置来源 authority，关闭不依赖该 authority 在线。记录 `enabled=true` 本身仍不代表已获得处理资格。未登记的独立调用者保持现行协议；一旦登记，现有协议没有 generation 和来源依赖，故新的 Select / ConsolidateWindow 拒绝为 `processing.ErrContextRequired`，两种传输映射为 FailedPrecondition。后续 intent 变成 enabled 也不能恢复旧入口；控制记录不可通过删除退回旧模式。
+**公共控制 RPC、三个 SDK、memoryd 接线和精确 confirmation 已实现。** Set 先 Stage，事务结束后调用 Index 的 ApplyProcessingControl，只有返回完全匹配的状态才 Confirm；没有 Index 的独立部署直接进入本地精确确认。较新意图不会被旧确认覆盖；网络、数据库或配置失败保持 pending。开启意图要求配置来源 authority，关闭不依赖该 authority 在线。记录 `enabled=true` 本身仍不代表已获得处理资格。
 
-登记后仍可保存 Observe、Delivery 和 Outcome 因果事实，且不新增或扩展旧 consolidation / UPSERT 队列。已登记租户的旧 Job 不再出租，不影响其他租户的队列进展。MemoryIndex direct rehydrate 和 rebuild 不返回其 document；旧 UPSERT 可按无合格文档 ack，让后续 DELETE 继续执行。已有 Context / completed consolidation receipt 仍可精确重放，且不触发 Search / Worker；是否可再向外部 Provider 使用这些已读内容，仍是调用方新操作的资格问题。
+来源 provenance 与首次 processing admission 分离且不可改写。普通事实保存保持可用，缺少 admission 的历史来源不能被重新授权回填。qualified lifecycle RPC 阻止旧服务忽略新增字段；薄 SDK 一律调用新方法，不回退。旧 Select 对已登记租户关闭。详情与调用方边界见 [公共处理控制](processing-control.zh-CN.md)。
 
-Select 的 Index I/O 在 input-read 结束之后、最终 controller / run / owner 锁之前；Consolidate 的 Index / Worker I/O 也不持有这些锁或关系库事务。最终写入先取得 controller 锁，再重读当前控制记录，登记已经提交时拒绝迟到 Context、Memory、receipt 与投影 enqueue。并发的首次同 run 请求可能重复可丢弃的查询，但 canonical 结果仍只冻结一次；已冻结请求重放不再调用 Index。
+既有 Job 冻结每次实际消费的全部来源和代次，Worker 看到的辅助输入也必须加入，不能只看模型 BASIS。全部控制者按稳定顺序先于 Job／run／owner 锁定；外部 Index、authority 和 Worker 调用不持事务；返回后重构输入、校验快照再提交。失效 Job 终止，让后续合格任务继续；已提交回执精确重放不重新执行。
 
-这不是完整的跨进程撤回：它只关闭本租户旧调用，不证明跨控制者来源依赖完整；已经放行的 Worker 内部后续模型 lane 仍无逐次 generation 检查。Index 协议和 Chorai sidecar 已补独立屏障（见 [Index 合同](memory-index.zh-CN.md)），Core 已接线控制确认和独立 CheckProcessing，但尚未传播来源／任务快照，Worker 也尚未逐次检查。因此本阶段 applied 只确认已实现的控制／Index 屏障，不能声称整个执行链路已支持跨进程撤回。接下来必须补齐可信来源 anchors、每次操作的 generation snapshots、持久队列、Worker 每次模型调用、Index 资格回查接线与 Core 最终写入检查，再开放受控处理的正向业务入口。保留已完成记忆和未来重新授权的合法复用，不能通过重新启用复活旧无上下文工作。
+完成的 Recollection／Seed 版本保存不可变来源闭包；新任务可按当前资格复用完成结果，但旧 raw Episode 仍须首次 admission。Select 排除不合格的原文匹配与 EpisodeEvidence，保留来源身份用于证明已完成结果，冻结 `MemoryContext.processing`。冻结 Context 的读取不等于获准再次外发。持久投影操作保留原快照；独立结果重建可取得当前代次，raw 重建不能刷新，DELETE 可继续。
 
-CheckProcessing 先在单次语句快照中检查所有控制者的 enabled、generation 和 applied_generation，再在无事务状态下查询来源 authority，最后重新检查所有代次。它不缓存允许结果；声明的来源 anchors 不授予读取权限。具体协议与运行配置见 [公共处理控制](processing-control.zh-CN.md)。
+CheckProcessing 在单次语句快照核对全部控制者，在无事务状态下查询来源 authority，再重新检查；无允许缓存。来源 anchors 不授予读取权限。Core 的完整来源／任务存储与公共生命周期已通过两种数据库验收，但实际旧 Worker 明确拒绝带 processing 的请求，Worker 每次模型调用、Index 的 Core 回查和 Chorai CONTROL 消费仍待接线，尚不能宣称完整跨进程撤回和正向模型流程。
 
-最初的内部基础证据见 [处理控制证据](evidence/2026-12-06-processing-control.md)；公共控制阶段见 [公开控制证据](evidence/2026-12-06-public-processing-control.md)。
+证据按阶段保留：[处理控制基础](evidence/2026-12-06-processing-control.md)、[公开控制](evidence/2026-12-06-public-processing-control.md)、[来源与任务](evidence/2026-12-06-qualified-memory-lifecycle.md)。

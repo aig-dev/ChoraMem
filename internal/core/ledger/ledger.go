@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"github.com/aig-dev/ChoraMem/processing"
 	"sort"
 	"strings"
 	"sync"
@@ -71,6 +72,10 @@ const (
 // SourceEvent is an immutable input value within its exact Scope. Episode
 // membership and role are separate relations, not properties of the source.
 type SourceEvent struct {
+	// Provenance preserves every trusted original content controller. It is not permission.
+	Provenance []processing.Source
+	// Processing is the immutable first admission; nil ordinary facts never gain it later.
+	Processing   *processing.Snapshot
 	Ref          string
 	Scope        Scope
 	ActorKind    ActorKind
@@ -168,10 +173,15 @@ func New() *Ledger {
 // not a retry of the transport request. Complete invalid bindings fail before
 // either the source or relation is mutated.
 func (l *Ledger) Observe(event SourceEvent, binding EpisodeBinding) (Episode, bool, error) {
-	if err := Validate(event, binding); err != nil {
+	var err error
+	event, err = NormalizeSource(event)
+	if err != nil {
 		return Episode{}, false, err
 	}
-	groupRef, grouped, _ := groupOf(event, binding)
+	groupRef, grouped, err := groupOf(event, binding)
+	if err != nil {
+		return Episode{}, false, err
+	}
 
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -179,7 +189,7 @@ func (l *Ledger) Observe(event SourceEvent, binding EpisodeBinding) (Episode, bo
 	eventRef := scopedSourceRef{scope: event.Scope, ref: event.Ref}
 	_, eventExists := l.events[eventRef]
 	if existing, ok := l.events[eventRef]; ok {
-		if existing != event {
+		if !SameSource(existing, event) {
 			return Episode{}, false, fmt.Errorf("%w: %s", ErrSourceEventConflict, event.Ref)
 		}
 	}
@@ -250,7 +260,7 @@ func snapshot(ref stableGroupRef, group *episodeGroup) (Episode, bool) {
 // Validate deterministically validates one causal intake command without
 // reading or mutating storage.
 func Validate(event SourceEvent, binding EpisodeBinding) error {
-	if err := validateSourceEvent(event); err != nil {
+	if _, err := NormalizeSource(event); err != nil {
 		return err
 	}
 	_, _, err := groupOf(event, binding)

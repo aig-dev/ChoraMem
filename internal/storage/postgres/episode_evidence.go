@@ -49,6 +49,11 @@ func loadEpisodeEvidence(ctx context.Context, tx pgx.Tx, request selection.Selec
 		if owner != indexedItem.scope || len(episodes) != 1 || episodeContainsCurrentSituation(episodes[0], request) {
 			continue
 		}
+		if _, err := episodeProcessing(ctx, tx, owner, []string{indexedItem.candidate.Ref}); deniedProcessing(err) {
+			continue
+		} else if err != nil {
+			return nil, err
+		}
 		seen[indexedItem.candidate.Ref] = struct{}{}
 		candidates = append(candidates, frozenEpisodeEvidence{
 			MemoryRef: indexedItem.candidate.Ref, QuerySourceRef: indexedItem.querySourceRef,

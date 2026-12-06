@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"github.com/aig-dev/ChoraMem/processing"
 	"log"
 	"sort"
 	"strings"
@@ -95,6 +96,18 @@ func (store *Store) ConsolidateWindow(ctx context.Context, window consolidation.
 		}
 		return receipt, nil
 	}
+	processingSnapshot, err := loadConsolidationProcessing(ctx, discovery, owner, window, false)
+	if err != nil {
+		return consolidation.Receipt{}, err
+	}
+	rawSnapshot, err := windowProcessing(ctx, discovery, owner, window.EpisodeRefs, window.OutcomeEventRefs)
+	if err != nil {
+		return consolidation.Receipt{}, err
+	}
+	processingSnapshot, err = mergeProcessing(processingSnapshot, rawSnapshot)
+	if err != nil {
+		return consolidation.Receipt{}, processing.ErrDenied
+	}
 	// Discovery produces semantic lookup hints only. Release its connection
 	// before per-call eligibility checks and Index I/O; the authoritative Worker
 	// request is still assembled in one fresh repeatable-read snapshot below.
@@ -108,12 +121,21 @@ func (store *Store) ConsolidateWindow(ctx context.Context, window consolidation.
 	if err := discovery.Commit(ctx); err != nil {
 		return consolidation.Receipt{}, storageError("commit consolidation discovery", err)
 	}
-	if err := store.requireLegacyProcessing(ctx, owner.TenantRef); err != nil {
+	if err := store.freezeConsolidationProcessing(ctx, owner, window, processingSnapshot); err != nil {
 		return consolidation.Receipt{}, err
 	}
-	indexedRefs := store.searchConsolidationMemoryIndex(ctx, owner, episodes)
-	formationIndexedRefs, formationIndexed := store.searchDispositionFormationEpisodes(ctx, owner, episodes, discoveryOutcomes)
-	if err := store.requireLegacyProcessing(ctx, owner.TenantRef); err != nil {
+	if err := store.CheckProcessing(ctx, owner.TenantRef, processingSnapshot); err != nil {
+		return consolidation.Receipt{}, err
+	}
+	indexedRefs, err := store.searchConsolidationMemoryIndex(ctx, owner, episodes, processingSnapshot)
+	if err != nil {
+		return consolidation.Receipt{}, err
+	}
+	formationIndexedRefs, formationIndexed, err := store.searchDispositionFormationEpisodes(ctx, owner, episodes, discoveryOutcomes, processingSnapshot)
+	if err != nil {
+		return consolidation.Receipt{}, err
+	}
+	if err := store.CheckProcessing(ctx, owner.TenantRef, processingSnapshot); err != nil {
 		return consolidation.Receipt{}, err
 	}
 	snapshot, err := store.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
@@ -171,12 +193,20 @@ func (store *Store) ConsolidateWindow(ctx context.Context, window consolidation.
 		window.JobRef, episodes, relatedEpisodes, outcomes, targets, activeDispositions, activeRecollections,
 		formationPairs,
 	)
+	workerRequest.TenantRef = owner.TenantRef
+	workerRequest.Processing, err = workerProcessing(ctx, snapshot, owner, processingSnapshot, workerRequest, activeDispositions, targets)
+	if err != nil {
+		return consolidation.Receipt{}, err
+	}
 	workerRequestHash := hashConsolidationWorkerRequest(workerRequest)
 	if err := snapshot.Commit(ctx); err != nil {
 		return consolidation.Receipt{}, storageError("commit consolidation snapshot", err)
 	}
 
-	if err := store.requireLegacyProcessing(ctx, owner.TenantRef); err != nil {
+	if err := store.freezeConsolidationProcessing(ctx, owner, window, workerRequest.Processing); err != nil {
+		return consolidation.Receipt{}, err
+	}
+	if err := store.qualifyProcessing(ctx, owner.TenantRef, processing.PurposeConsolidation, workerRequest.Processing); err != nil {
 		return consolidation.Receipt{}, err
 	}
 
@@ -206,12 +236,16 @@ func (store *Store) ConsolidateWindow(ctx context.Context, window consolidation.
 		log.Printf("memory_consolidation status=no_change episodes=%d", len(episodes))
 	}
 
+	if err := store.qualifyProcessing(ctx, owner.TenantRef, processing.PurposeConsolidation, workerRequest.Processing); err != nil {
+		return consolidation.Receipt{}, err
+	}
+
 	tx, err := store.pool.BeginTx(ctx, pgx.TxOptions{})
 	if err != nil {
 		return consolidation.Receipt{}, storageError("begin consolidation commit", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	if err := lockProcessingController(ctx, tx, owner.TenantRef); err != nil {
+	if err := lockProcessingSnapshot(ctx, tx, owner.TenantRef, workerRequest.Processing); err != nil {
 		return consolidation.Receipt{}, err
 	}
 
@@ -227,10 +261,19 @@ func (store *Store) ConsolidateWindow(ctx context.Context, window consolidation.
 		return receipt, nil
 	}
 
-	if err := requireLegacyProcessingLocked(ctx, tx, owner.TenantRef); err != nil {
+	if err := requireProcessingLocked(ctx, tx, owner.TenantRef, workerRequest.Processing); err != nil {
 		return consolidation.Receipt{}, err
 	}
 
+	if workerRequest.Processing != nil {
+		stored, err := loadConsolidationProcessing(ctx, tx, owner, window, true)
+		if err != nil {
+			return consolidation.Receipt{}, err
+		}
+		if !processing.EqualSnapshots(stored, workerRequest.Processing) {
+			return consolidation.Receipt{}, consolidation.ErrWindowStale
+		}
+	}
 	// Rehydrate the exact canonical snapshot inside the commit transaction.
 	episodes, committedOwner, err := loadConsolidationEpisodes(ctx, tx, window.EpisodeRefs)
 	if err != nil {
@@ -277,6 +320,11 @@ func (store *Store) ConsolidateWindow(ctx context.Context, window consolidation.
 		window.JobRef, episodes, committedRelatedEpisodes, committedOutcomes, committedTargets,
 		committedActiveDispositions, committedActiveRecollections, committedFormationPairs,
 	)
+	committedWorkerRequest.TenantRef = owner.TenantRef
+	committedWorkerRequest.Processing, err = workerProcessing(ctx, tx, owner, workerRequest.Processing, committedWorkerRequest, committedActiveDispositions, committedTargets)
+	if err != nil {
+		return consolidation.Receipt{}, err
+	}
 	if hashFeedbackState(committedTargets) != stateHash ||
 		hashRecollectionState(committedActiveRecollections) != recollectionStateHash ||
 		hashConsolidationWorkerRequest(committedWorkerRequest) != workerRequestHash {
@@ -313,6 +361,9 @@ func (store *Store) ConsolidateWindow(ctx context.Context, window consolidation.
 		case change.Target == consolidation.TargetNewRecollection:
 			versionRef, applied, err = applyRecollectionFormation(ctx, tx, owner, window.JobRef, change, episodeByRef)
 			if err == nil && applied {
+				err = persistVersionSources(ctx, tx, owner.TenantRef, memoryindex.KindRecollection, versionRef, workerRequest.Processing)
+			}
+			if err == nil && applied {
 				err = enqueueMemoryFormation(ctx, tx, memoryindex.KindRecollection, versionRef, owner)
 			}
 			if applied && versionRef != "" {
@@ -320,6 +371,9 @@ func (store *Store) ConsolidateWindow(ctx context.Context, window consolidation.
 			}
 		case change.Target == consolidation.TargetNewDisposition:
 			versionRef, applied, err = applyDispositionFormation(ctx, tx, owner, window.JobRef, change, episodeByRef, committedOutcomes)
+			if err == nil && applied {
+				err = persistVersionSources(ctx, tx, owner.TenantRef, memoryindex.KindDisposition, versionRef, workerRequest.Processing)
+			}
 			if err == nil && applied {
 				err = enqueueMemoryFormation(ctx, tx, memoryindex.KindDisposition, versionRef, owner)
 			}
@@ -333,6 +387,9 @@ func (store *Store) ConsolidateWindow(ctx context.Context, window consolidation.
 				applied, err = applyRecollectionKeep(ctx, tx, target, change.BasisRefs)
 			case consolidation.ChangeText:
 				versionRef, applied, err = applyRecollectionRevision(ctx, tx, window.JobRef, target, change)
+				if err == nil && applied && versionRef != "" {
+					err = persistVersionSources(ctx, tx, owner.TenantRef, memoryindex.KindRecollection, versionRef, workerRequest.Processing)
+				}
 				if err == nil && applied {
 					err = enqueueMemoryRevision(
 						ctx, tx, memoryindex.KindRecollection, target.Recollection,
@@ -352,6 +409,9 @@ func (store *Store) ConsolidateWindow(ctx context.Context, window consolidation.
 				applied, err = applyInhibition(ctx, tx, target.Owner, target, change.BasisRefs)
 			case consolidation.ChangeText, consolidation.ChangeAdapt:
 				versionRef, applied, err = applyRevision(ctx, tx, target.Owner, window.JobRef, target, change)
+				if err == nil && applied && versionRef != "" {
+					err = persistVersionSources(ctx, tx, owner.TenantRef, memoryindex.KindDisposition, versionRef, workerRequest.Processing)
+				}
 				if err == nil && applied && versionRef != "" {
 					err = enqueueMemoryRevision(
 						ctx, tx, memoryindex.KindDisposition, target.SeedRef,
@@ -391,9 +451,10 @@ func (store *Store) searchConsolidationMemoryIndex(
 	ctx context.Context,
 	owner ownerScope,
 	episodes []episodeEvidence,
-) consolidation.MemoryIndexCandidates {
+	snapshot *processing.Snapshot,
+) (consolidation.MemoryIndexCandidates, error) {
 	if store.memoryIndex == nil {
-		return consolidation.MemoryIndexCandidates{}
+		return consolidation.MemoryIndexCandidates{}, nil
 	}
 	scope := memoryindex.Scope{
 		TenantRef: owner.TenantRef, AgentRef: owner.AgentRef, RelationshipRef: owner.RelationshipRef,
@@ -406,7 +467,7 @@ func (store *Store) searchConsolidationMemoryIndex(
 			}
 		}
 	}
-	return consolidation.SearchMemoryIndex(ctx, store.memoryIndex, scope, situationTexts, maxConsolidationIndexCandidates)
+	return consolidation.SearchMemoryIndex(ctx, store.memoryIndex, scope, situationTexts, maxConsolidationIndexCandidates, snapshot)
 }
 
 // loadIndexedConsolidationEpisodes turns untrusted semantic refs into bounded
@@ -437,6 +498,11 @@ func loadIndexedConsolidationEpisodes(
 		}
 		if indexedOwner != owner || len(episodes) != 1 {
 			continue
+		}
+		if _, err := episodeProcessing(ctx, querier, owner, []string{ref}); deniedProcessing(err) {
+			continue
+		} else if err != nil {
+			return nil, err
 		}
 		result = append(result, episodes[0])
 		excluded[ref] = struct{}{}
@@ -835,6 +901,10 @@ func loadActiveDispositions(
 	}
 	rows.Close()
 
+	dispositions, err = eligibleDispositionInputs(ctx, querier, dispositions)
+	if err != nil {
+		return nil, err
+	}
 	// Like Recollection candidates, rank the exact-owner active catalogue by
 	// current Situation before bounding it. Hash-like ref order must not make
 	// an otherwise relevant existing Seed unreachable to a direct correction.
@@ -902,7 +972,8 @@ func loadActiveDispositions(
 	sort.Slice(dispositions, func(left, right int) bool {
 		return dispositions[left].VersionRef < dispositions[right].VersionRef
 	})
-	return dispositions, nil
+	rows.Close()
+	return eligibleDispositionInputs(ctx, querier, dispositions)
 }
 
 func renderConsolidationWindow(episodes []episodeEvidence, activeDispositions []activeDisposition, includeActors bool) string {

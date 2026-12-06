@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"github.com/aig-dev/ChoraMem/processing"
 	"strconv"
 	"strings"
 	"time"
@@ -33,13 +34,17 @@ func enqueueMemoryIndexOperation(
 			return errors.New("MemoryIndex operation cause identity is incomplete")
 		}
 	}
-	// Canonical DELETE remains permitted. New UPSERTs require a processing
-	// context after enrollment; intake/final publication already holds the lock.
+	// DELETE remains possible without processing permission. UPSERT freezes
+	// its original raw admission or the just-completed version's source grants.
+	var snapshot *processing.Snapshot
 	if action == memoryindex.ActionUpsert {
-		if _, enrolled, err := readProcessingControl(ctx, tx, owner.TenantRef, true); err != nil {
-			return err
-		} else if enrolled {
+		var err error
+		snapshot, err = documentProcessing(ctx, tx, owner, kind, documentRef)
+		if deniedProcessing(err) {
 			return nil
+		}
+		if err != nil {
+			return err
 		}
 	}
 	streamHash := hashFields("memory-index-stream.v1", owner.TenantRef, string(kind), streamIdentity)
@@ -74,10 +79,10 @@ func enqueueMemoryIndexOperation(
 	if _, err := tx.Exec(ctx, `
 		INSERT INTO memory_index_operations (
 			operation_id, stream_ref, stream_sequence, operation_kind,
-			document_kind, document_ref, tenant_ref, agent_ref, relationship_ref
-		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+			document_kind, document_ref, tenant_ref, agent_ref, relationship_ref,processing_snapshot
+		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,$10)
 	`, operationID, streamRef, sequence, action, kind, documentRef,
-		owner.TenantRef, owner.AgentRef, owner.RelationshipRef); err != nil {
+		owner.TenantRef, owner.AgentRef, owner.RelationshipRef, processingJSON(snapshot)); err != nil {
 		return storageError("enqueue MemoryIndex operation", err)
 	}
 	return nil
@@ -231,16 +236,20 @@ func (store *Store) RetryMemoryIndexOperation(ctx context.Context, operation mem
 
 func (store *Store) MemoryIndexDocument(ctx context.Context, operation memoryindex.Operation) (memoryindex.Document, bool, error) {
 	scope := operation.Scope
-	if _, enrolled, err := readProcessingControl(ctx, store.pool, scope.TenantRef, false); err != nil {
-		return memoryindex.Document{}, false, err
-	} else if enrolled {
-		return memoryindex.Document{}, false, nil
+	tx, err := store.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+	if err != nil {
+		return memoryindex.Document{}, false, storageError("begin projection snapshot", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	owner := ownerScope{Kind: ledger.ScopeKindAgent, TenantRef: scope.TenantRef, AgentRef: scope.AgentRef, RelationshipRef: scope.RelationshipRef}
+	if scope.RelationshipRef != "" {
+		owner.Kind = ledger.ScopeKindRelationship
 	}
 	document := memoryindex.Document{Kind: operation.Kind, Ref: operation.Ref, Scope: scope}
 	switch operation.Kind {
 	case memoryindex.KindEpisode:
 		var episode episodeEvidence
-		err := store.pool.QueryRow(ctx, `
+		err := tx.QueryRow(ctx, `
 			SELECT scope_kind, tenant_ref, agent_ref, relationship_ref,
 			       session_ref, run_ref, source_group_ref, episode_ref
 			FROM episodes
@@ -256,7 +265,7 @@ func (store *Store) MemoryIndexDocument(ctx context.Context, operation memoryind
 		if err != nil {
 			return memoryindex.Document{}, false, storageError("rehydrate MemoryIndex Episode", err)
 		}
-		rows, err := store.pool.Query(ctx, `
+		rows, err := tx.Query(ctx, `
 			SELECT link.source_event_ref, link.role, source.actor_kind, source.actor_ref, source.source_text
 			FROM episode_links AS link
 			JOIN source_events AS source
@@ -290,7 +299,7 @@ func (store *Store) MemoryIndexDocument(ctx context.Context, operation memoryind
 		}
 		document.Text = renderConsolidationWindow([]episodeEvidence{episode}, nil, false)
 	case memoryindex.KindRecollection:
-		err := store.pool.QueryRow(ctx, `
+		err := tx.QueryRow(ctx, `
 			SELECT version.text
 			FROM recollection_versions AS version
 			JOIN recollections AS recollection
@@ -307,7 +316,7 @@ func (store *Store) MemoryIndexDocument(ctx context.Context, operation memoryind
 			return memoryindex.Document{}, false, storageError("rehydrate MemoryIndex Recollection", err)
 		}
 	case memoryindex.KindDisposition:
-		err := store.pool.QueryRow(ctx, `
+		err := tx.QueryRow(ctx, `
 			SELECT version.tendency_text
 			FROM seed_versions AS version
 			JOIN disposition_seeds AS seed
@@ -323,6 +332,21 @@ func (store *Store) MemoryIndexDocument(ctx context.Context, operation memoryind
 		}
 	default:
 		return memoryindex.Document{}, false, nil
+	}
+	document.Processing, err = projectionProcessing(ctx, tx, owner, operation)
+	if deniedProcessing(err) {
+		return memoryindex.Document{}, false, nil
+	}
+	if err != nil {
+		return memoryindex.Document{}, false, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return memoryindex.Document{}, false, storageError("commit projection snapshot", err)
+	}
+	if err := store.qualifyProcessing(ctx, scope.TenantRef, processing.PurposeIndexUpsert, document.Processing); deniedProcessing(err) {
+		return memoryindex.Document{}, false, nil
+	} else if err != nil {
+		return memoryindex.Document{}, false, err
 	}
 	return document, true, nil
 }
@@ -386,6 +410,7 @@ func (store *Store) EnumerateMemoryIndexDocuments(ctx context.Context, cursor st
 	if err := rows.Err(); err != nil {
 		return nil, "", storageError("iterate MemoryIndex document refs", err)
 	}
+	rows.Close()
 	hasMore := len(refs) > limit
 	if hasMore {
 		refs = refs[:limit]

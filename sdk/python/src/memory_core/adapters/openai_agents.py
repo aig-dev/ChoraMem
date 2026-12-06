@@ -146,6 +146,8 @@ class OpenAIAgentsAdapter:
         if frozen_constitution is not None:
             select_request.constitution.CopyFrom(frozen_constitution)
         memory_context = await self._memory.select_memory(select_request)
+        if memory_context.HasField("processing"):
+            raise RuntimeError("controlled Context requires a Harness with per-attempt qualification")
 
         rendered = render_memory_context(
             memory_context,

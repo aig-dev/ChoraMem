@@ -45,3 +45,9 @@ var PostgresProcessingControlSQL string
 
 //go:embed mysql/005_processing_control.sql
 var MySQLProcessingControlSQL string
+
+//go:embed postgres/006_processing_provenance.sql
+var PostgresProcessingProvenanceSQL string
+
+//go:embed mysql/006_processing_provenance.sql
+var MySQLProcessingProvenanceSQL string

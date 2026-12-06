@@ -83,6 +83,10 @@ func loadActiveRecollections(
 		return nil, storageError("iterate active Recollections", err)
 	}
 	rows.Close()
+	recollections, err = eligibleRecollectionInputs(ctx, querier, recollections)
+	if err != nil {
+		return nil, err
+	}
 	recollections = boundedActiveRecollections(recollections, episodes, indexedRefs)
 
 	for index := range recollections {

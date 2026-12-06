@@ -19,14 +19,18 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	MemoryCore_SetProcessingControl_FullMethodName = "/memory.v1.MemoryCore/SetProcessingControl"
-	MemoryCore_GetProcessingControl_FullMethodName = "/memory.v1.MemoryCore/GetProcessingControl"
-	MemoryCore_CheckProcessing_FullMethodName      = "/memory.v1.MemoryCore/CheckProcessing"
-	MemoryCore_ObserveSourceEvent_FullMethodName   = "/memory.v1.MemoryCore/ObserveSourceEvent"
-	MemoryCore_SelectMemory_FullMethodName         = "/memory.v1.MemoryCore/SelectMemory"
-	MemoryCore_ReplayMemoryContext_FullMethodName  = "/memory.v1.MemoryCore/ReplayMemoryContext"
-	MemoryCore_RecordMemoryDelivery_FullMethodName = "/memory.v1.MemoryCore/RecordMemoryDelivery"
-	MemoryCore_ReportOutcome_FullMethodName        = "/memory.v1.MemoryCore/ReportOutcome"
+	MemoryCore_SetProcessingControl_FullMethodName          = "/memory.v1.MemoryCore/SetProcessingControl"
+	MemoryCore_GetProcessingControl_FullMethodName          = "/memory.v1.MemoryCore/GetProcessingControl"
+	MemoryCore_CheckProcessing_FullMethodName               = "/memory.v1.MemoryCore/CheckProcessing"
+	MemoryCore_ObserveSourceEventQualified_FullMethodName   = "/memory.v1.MemoryCore/ObserveSourceEventQualified"
+	MemoryCore_SelectMemoryQualified_FullMethodName         = "/memory.v1.MemoryCore/SelectMemoryQualified"
+	MemoryCore_RecordMemoryDeliveryQualified_FullMethodName = "/memory.v1.MemoryCore/RecordMemoryDeliveryQualified"
+	MemoryCore_ReportOutcomeQualified_FullMethodName        = "/memory.v1.MemoryCore/ReportOutcomeQualified"
+	MemoryCore_ObserveSourceEvent_FullMethodName            = "/memory.v1.MemoryCore/ObserveSourceEvent"
+	MemoryCore_SelectMemory_FullMethodName                  = "/memory.v1.MemoryCore/SelectMemory"
+	MemoryCore_ReplayMemoryContext_FullMethodName           = "/memory.v1.MemoryCore/ReplayMemoryContext"
+	MemoryCore_RecordMemoryDelivery_FullMethodName          = "/memory.v1.MemoryCore/RecordMemoryDelivery"
+	MemoryCore_ReportOutcome_FullMethodName                 = "/memory.v1.MemoryCore/ReportOutcome"
 )
 
 // MemoryCoreClient is the client API for MemoryCore service.
@@ -41,6 +45,12 @@ type MemoryCoreClient interface {
 	GetProcessingControl(ctx context.Context, in *GetProcessingControlRequest, opts ...grpc.CallOption) (*GetProcessingControlResponse, error)
 	// Read-only execution check. This grants no fact, control or content-write authority.
 	CheckProcessing(ctx context.Context, in *CheckProcessingRequest, opts ...grpc.CallOption) (*CheckProcessingResponse, error)
+	// New clients always use these version-fenced lifecycle methods, including
+	// independent unregistered callers. Never fall back to an unqualified RPC.
+	ObserveSourceEventQualified(ctx context.Context, in *ObserveSourceEventQualifiedRequest, opts ...grpc.CallOption) (*ObserveSourceEventQualifiedResponse, error)
+	SelectMemoryQualified(ctx context.Context, in *SelectMemoryQualifiedRequest, opts ...grpc.CallOption) (*SelectMemoryQualifiedResponse, error)
+	RecordMemoryDeliveryQualified(ctx context.Context, in *RecordMemoryDeliveryQualifiedRequest, opts ...grpc.CallOption) (*RecordMemoryDeliveryQualifiedResponse, error)
+	ReportOutcomeQualified(ctx context.Context, in *ReportOutcomeQualifiedRequest, opts ...grpc.CallOption) (*ReportOutcomeQualifiedResponse, error)
 	ObserveSourceEvent(ctx context.Context, in *ObserveSourceEventRequest, opts ...grpc.CallOption) (*SourceEventReceipt, error)
 	// Select and read replay intentionally share the frozen request/Context shape.
 	// buf:lint:ignore RPC_REQUEST_RESPONSE_UNIQUE
@@ -87,6 +97,46 @@ func (c *memoryCoreClient) CheckProcessing(ctx context.Context, in *CheckProcess
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(CheckProcessingResponse)
 	err := c.cc.Invoke(ctx, MemoryCore_CheckProcessing_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *memoryCoreClient) ObserveSourceEventQualified(ctx context.Context, in *ObserveSourceEventQualifiedRequest, opts ...grpc.CallOption) (*ObserveSourceEventQualifiedResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ObserveSourceEventQualifiedResponse)
+	err := c.cc.Invoke(ctx, MemoryCore_ObserveSourceEventQualified_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *memoryCoreClient) SelectMemoryQualified(ctx context.Context, in *SelectMemoryQualifiedRequest, opts ...grpc.CallOption) (*SelectMemoryQualifiedResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SelectMemoryQualifiedResponse)
+	err := c.cc.Invoke(ctx, MemoryCore_SelectMemoryQualified_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *memoryCoreClient) RecordMemoryDeliveryQualified(ctx context.Context, in *RecordMemoryDeliveryQualifiedRequest, opts ...grpc.CallOption) (*RecordMemoryDeliveryQualifiedResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RecordMemoryDeliveryQualifiedResponse)
+	err := c.cc.Invoke(ctx, MemoryCore_RecordMemoryDeliveryQualified_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *memoryCoreClient) ReportOutcomeQualified(ctx context.Context, in *ReportOutcomeQualifiedRequest, opts ...grpc.CallOption) (*ReportOutcomeQualifiedResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ReportOutcomeQualifiedResponse)
+	err := c.cc.Invoke(ctx, MemoryCore_ReportOutcomeQualified_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -155,6 +205,12 @@ type MemoryCoreServer interface {
 	GetProcessingControl(context.Context, *GetProcessingControlRequest) (*GetProcessingControlResponse, error)
 	// Read-only execution check. This grants no fact, control or content-write authority.
 	CheckProcessing(context.Context, *CheckProcessingRequest) (*CheckProcessingResponse, error)
+	// New clients always use these version-fenced lifecycle methods, including
+	// independent unregistered callers. Never fall back to an unqualified RPC.
+	ObserveSourceEventQualified(context.Context, *ObserveSourceEventQualifiedRequest) (*ObserveSourceEventQualifiedResponse, error)
+	SelectMemoryQualified(context.Context, *SelectMemoryQualifiedRequest) (*SelectMemoryQualifiedResponse, error)
+	RecordMemoryDeliveryQualified(context.Context, *RecordMemoryDeliveryQualifiedRequest) (*RecordMemoryDeliveryQualifiedResponse, error)
+	ReportOutcomeQualified(context.Context, *ReportOutcomeQualifiedRequest) (*ReportOutcomeQualifiedResponse, error)
 	ObserveSourceEvent(context.Context, *ObserveSourceEventRequest) (*SourceEventReceipt, error)
 	// Select and read replay intentionally share the frozen request/Context shape.
 	// buf:lint:ignore RPC_REQUEST_RESPONSE_UNIQUE
@@ -185,6 +241,18 @@ func (UnimplementedMemoryCoreServer) GetProcessingControl(context.Context, *GetP
 }
 func (UnimplementedMemoryCoreServer) CheckProcessing(context.Context, *CheckProcessingRequest) (*CheckProcessingResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CheckProcessing not implemented")
+}
+func (UnimplementedMemoryCoreServer) ObserveSourceEventQualified(context.Context, *ObserveSourceEventQualifiedRequest) (*ObserveSourceEventQualifiedResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ObserveSourceEventQualified not implemented")
+}
+func (UnimplementedMemoryCoreServer) SelectMemoryQualified(context.Context, *SelectMemoryQualifiedRequest) (*SelectMemoryQualifiedResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SelectMemoryQualified not implemented")
+}
+func (UnimplementedMemoryCoreServer) RecordMemoryDeliveryQualified(context.Context, *RecordMemoryDeliveryQualifiedRequest) (*RecordMemoryDeliveryQualifiedResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RecordMemoryDeliveryQualified not implemented")
+}
+func (UnimplementedMemoryCoreServer) ReportOutcomeQualified(context.Context, *ReportOutcomeQualifiedRequest) (*ReportOutcomeQualifiedResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ReportOutcomeQualified not implemented")
 }
 func (UnimplementedMemoryCoreServer) ObserveSourceEvent(context.Context, *ObserveSourceEventRequest) (*SourceEventReceipt, error) {
 	return nil, status.Error(codes.Unimplemented, "method ObserveSourceEvent not implemented")
@@ -272,6 +340,78 @@ func _MemoryCore_CheckProcessing_Handler(srv interface{}, ctx context.Context, d
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(MemoryCoreServer).CheckProcessing(ctx, req.(*CheckProcessingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MemoryCore_ObserveSourceEventQualified_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ObserveSourceEventQualifiedRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MemoryCoreServer).ObserveSourceEventQualified(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MemoryCore_ObserveSourceEventQualified_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MemoryCoreServer).ObserveSourceEventQualified(ctx, req.(*ObserveSourceEventQualifiedRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MemoryCore_SelectMemoryQualified_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SelectMemoryQualifiedRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MemoryCoreServer).SelectMemoryQualified(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MemoryCore_SelectMemoryQualified_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MemoryCoreServer).SelectMemoryQualified(ctx, req.(*SelectMemoryQualifiedRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MemoryCore_RecordMemoryDeliveryQualified_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RecordMemoryDeliveryQualifiedRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MemoryCoreServer).RecordMemoryDeliveryQualified(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MemoryCore_RecordMemoryDeliveryQualified_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MemoryCoreServer).RecordMemoryDeliveryQualified(ctx, req.(*RecordMemoryDeliveryQualifiedRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MemoryCore_ReportOutcomeQualified_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReportOutcomeQualifiedRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MemoryCoreServer).ReportOutcomeQualified(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MemoryCore_ReportOutcomeQualified_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MemoryCoreServer).ReportOutcomeQualified(ctx, req.(*ReportOutcomeQualifiedRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -384,6 +524,22 @@ var MemoryCore_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CheckProcessing",
 			Handler:    _MemoryCore_CheckProcessing_Handler,
+		},
+		{
+			MethodName: "ObserveSourceEventQualified",
+			Handler:    _MemoryCore_ObserveSourceEventQualified_Handler,
+		},
+		{
+			MethodName: "SelectMemoryQualified",
+			Handler:    _MemoryCore_SelectMemoryQualified_Handler,
+		},
+		{
+			MethodName: "RecordMemoryDeliveryQualified",
+			Handler:    _MemoryCore_RecordMemoryDeliveryQualified_Handler,
+		},
+		{
+			MethodName: "ReportOutcomeQualified",
+			Handler:    _MemoryCore_ReportOutcomeQualified_Handler,
 		},
 		{
 			MethodName: "ObserveSourceEvent",

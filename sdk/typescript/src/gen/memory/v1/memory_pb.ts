@@ -4,7 +4,7 @@
 
 import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
 import { enumDesc, fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
-import type { Control, Snapshot } from "../../processing/v1/processing_pb.js";
+import type { Control, Snapshot, Source } from "../../processing/v1/processing_pb.js";
 import { file_processing_v1_processing } from "../../processing/v1/processing_pb.js";
 import type { Message } from "@bufbuild/protobuf";
 
@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file memory/v1/memory.proto.
  */
 export const file_memory_v1_memory: GenFile = /*@__PURE__*/
-  fileDesc("ChZtZW1vcnkvdjEvbWVtb3J5LnByb3RvEgltZW1vcnkudjEijQEKC01lbW9yeVNjb3BlEhIKCnRlbmFudF9yZWYYASABKAkSEQoJYWdlbnRfcmVmGAIgASgJEhgKEHJlbGF0aW9uc2hpcF9yZWYYAyABKAkSEwoLc2Vzc2lvbl9yZWYYBCABKAkSKAoEa2luZBgFIAEoDjIaLm1lbW9yeS52MS5NZW1vcnlTY29wZUtpbmQiyAEKC1NvdXJjZUV2ZW50EiUKBXNjb3BlGAEgASgLMhYubWVtb3J5LnYxLk1lbW9yeVNjb3BlEgwKBHRleHQYAiABKAkSEgoKc291cmNlX3JlZhgDIAEoCRIuCgphY3Rvcl9raW5kGAQgASgOMhoubWVtb3J5LnYxLlNvdXJjZUFjdG9yS2luZBIRCglhY3Rvcl9yZWYYBSABKAkSLQoMY29uc3RpdHV0aW9uGAYgASgLMhcubWVtb3J5LnYxLkNvbnN0aXR1dGlvbiJnCg5FcGlzb2RlQmluZGluZxIPCgdydW5fcmVmGAEgASgJEhgKEHNvdXJjZV9ncm91cF9yZWYYAiABKAkSKgoEcm9sZRgDIAEoDjIcLm1lbW9yeS52MS5FcGlzb2RlU291cmNlUm9sZSKWAQoZT2JzZXJ2ZVNvdXJjZUV2ZW50UmVxdWVzdBIXCg9pZGVtcG90ZW5jeV9rZXkYASABKAkSLAoMc291cmNlX2V2ZW50GAIgASgLMhYubWVtb3J5LnYxLlNvdXJjZUV2ZW50EjIKD2VwaXNvZGVfYmluZGluZxgDIAEoCzIZLm1lbW9yeS52MS5FcGlzb2RlQmluZGluZyJDChJTb3VyY2VFdmVudFJlY2VpcHQSGAoQc291cmNlX2V2ZW50X3JlZhgBIAEoCRITCgtlcGlzb2RlX3JlZhgCIAEoCSLFAQoTU2VsZWN0TWVtb3J5UmVxdWVzdBIlCgVzY29wZRgBIAEoCzIWLm1lbW9yeS52MS5NZW1vcnlTY29wZRIPCgdydW5fcmVmGAIgASgJEiMKG3NpdHVhdGlvbl9zb3VyY2VfZXZlbnRfcmVmcxgDIAMoCRItCgxjb25zdGl0dXRpb24YBCABKAsyFy5tZW1vcnkudjEuQ29uc3RpdHV0aW9uEiIKGmVwaXNvZGVfZXZpZGVuY2VfbWF4X2J5dGVzGAUgASgFIjAKDENvbnN0aXR1dGlvbhISCgptZW1vcnlfcmVmGAEgASgJEgwKBHRleHQYAiABKAkibgoMUmVjb2xsZWN0aW9uEhIKCm1lbW9yeV9yZWYYASABKAkSDAoEdGV4dBgCIAEoCRI8ChFhcHBsaWNhdGlvbl9zY29wZRgDIAEoDjIhLm1lbW9yeS52MS5NZW1vcnlBcHBsaWNhdGlvblNjb3BlIm0KC0Rpc3Bvc2l0aW9uEhIKCm1lbW9yeV9yZWYYASABKAkSDAoEdGV4dBgCIAEoCRI8ChFhcHBsaWNhdGlvbl9zY29wZRgDIAEoDjIhLm1lbW9yeS52MS5NZW1vcnlBcHBsaWNhdGlvblNjb3BlIjMKD0VwaXNvZGVFdmlkZW5jZRISCgptZW1vcnlfcmVmGAEgASgJEgwKBHRleHQYAiABKAkinwIKDU1lbW9yeUNvbnRleHQSEwoLY29udGV4dF9yZWYYASABKAkSDwoHcnVuX3JlZhgCIAEoCRIlCgVzY29wZRgDIAEoCzIWLm1lbW9yeS52MS5NZW1vcnlTY29wZRItCgxjb25zdGl0dXRpb24YBCABKAsyFy5tZW1vcnkudjEuQ29uc3RpdHV0aW9uEi4KDXJlY29sbGVjdGlvbnMYBSADKAsyFy5tZW1vcnkudjEuUmVjb2xsZWN0aW9uEiwKDGRpc3Bvc2l0aW9ucxgGIAMoCzIWLm1lbW9yeS52MS5EaXNwb3NpdGlvbhI0ChBlcGlzb2RlX2V2aWRlbmNlGAcgAygLMhoubWVtb3J5LnYxLkVwaXNvZGVFdmlkZW5jZSKjAQoVTWVtb3J5RGVsaXZlcnlSZWNlaXB0EhcKD2lkZW1wb3RlbmN5X2tleRgBIAEoCRIlCgVzY29wZRgCIAEoCzIWLm1lbW9yeS52MS5NZW1vcnlTY29wZRIPCgdydW5fcmVmGAMgASgJEhoKEm1lbW9yeV9jb250ZXh0X3JlZhgEIAEoCRIdChVkZWxpdmVyZWRfbWVtb3J5X3JlZnMYBSADKAkiIQoKUmVjZWlwdEFjaxITCgtyZWNlaXB0X3JlZhgBIAEoCSLXAgoUUmVwb3J0T3V0Y29tZVJlcXVlc3QSFwoPaWRlbXBvdGVuY3lfa2V5GAEgASgJEiUKBXNjb3BlGAIgASgLMhYubWVtb3J5LnYxLk1lbW9yeVNjb3BlEg8KB3J1bl9yZWYYAyABKAkSGAoQc291cmNlX2dyb3VwX3JlZhgEIAEoCRIMCgR0ZXh0GAUgASgJEh0KFWRlbGl2ZXJ5X3JlY2VpcHRfcmVmcxgGIAMoCRIhChlyZWxhdGVkX3NvdXJjZV9ldmVudF9yZWZzGAcgAygJEhIKCnNvdXJjZV9yZWYYCCABKAkSLgoKYWN0b3Jfa2luZBgJIAEoDjIaLm1lbW9yeS52MS5Tb3VyY2VBY3RvcktpbmQSEQoJYWN0b3JfcmVmGAogASgJEi0KDGNvbnN0aXR1dGlvbhgLIAEoCzIXLm1lbW9yeS52MS5Db25zdGl0dXRpb24iQAoOT3V0Y29tZVJlY2VpcHQSGQoRb3V0Y29tZV9ldmVudF9yZWYYASABKAkSEwoLZXBpc29kZV9yZWYYAiABKAkiXQoWUHJvY2Vzc2luZ0NvbnRyb2xTdGF0ZRInCgdjb250cm9sGAEgASgLMhYucHJvY2Vzc2luZy52MS5Db250cm9sEhoKEmFwcGxpZWRfZ2VuZXJhdGlvbhgCIAEoBCJGChtTZXRQcm9jZXNzaW5nQ29udHJvbFJlcXVlc3QSJwoHY29udHJvbBgBIAEoCzIWLnByb2Nlc3NpbmcudjEuQ29udHJvbCJQChxTZXRQcm9jZXNzaW5nQ29udHJvbFJlc3BvbnNlEjAKBXN0YXRlGAEgASgLMiEubWVtb3J5LnYxLlByb2Nlc3NpbmdDb250cm9sU3RhdGUiNQobR2V0UHJvY2Vzc2luZ0NvbnRyb2xSZXF1ZXN0EhYKDmNvbnRyb2xsZXJfcmVmGAEgASgJIlAKHEdldFByb2Nlc3NpbmdDb250cm9sUmVzcG9uc2USMAoFc3RhdGUYASABKAsyIS5tZW1vcnkudjEuUHJvY2Vzc2luZ0NvbnRyb2xTdGF0ZSJqChZDaGVja1Byb2Nlc3NpbmdSZXF1ZXN0EhIKCnRlbmFudF9yZWYYASABKAkSKwoKcHJvY2Vzc2luZxgCIAEoCzIXLnByb2Nlc3NpbmcudjEuU25hcHNob3QSDwoHcHVycG9zZRgDIAEoCSIZChdDaGVja1Byb2Nlc3NpbmdSZXNwb25zZSp1Cg9NZW1vcnlTY29wZUtpbmQSIQodTUVNT1JZX1NDT1BFX0tJTkRfVU5TUEVDSUZJRUQQABIbChdNRU1PUllfU0NPUEVfS0lORF9BR0VOVBABEiIKHk1FTU9SWV9TQ09QRV9LSU5EX1JFTEFUSU9OU0hJUBACKp8BChFFcGlzb2RlU291cmNlUm9sZRIjCh9FUElTT0RFX1NPVVJDRV9ST0xFX1VOU1BFQ0lGSUVEEAASIQodRVBJU09ERV9TT1VSQ0VfUk9MRV9TSVRVQVRJT04QARIhCh1FUElTT0RFX1NPVVJDRV9ST0xFX0FHRU5UX0FDVBACEh8KG0VQSVNPREVfU09VUkNFX1JPTEVfT1VUQ09NRRADKscBCg9Tb3VyY2VBY3RvcktpbmQSIQodU09VUkNFX0FDVE9SX0tJTkRfVU5TUEVDSUZJRUQQABIaChZTT1VSQ0VfQUNUT1JfS0lORF9VU0VSEAESGwoXU09VUkNFX0FDVE9SX0tJTkRfQUdFTlQQAhIcChhTT1VSQ0VfQUNUT1JfS0lORF9TWVNURU0QAxIaChZTT1VSQ0VfQUNUT1JfS0lORF9UT09MEAQSHgoaU09VUkNFX0FDVE9SX0tJTkRfRVhURVJOQUwQBSrYAQoWTWVtb3J5QXBwbGljYXRpb25TY29wZRIoCiRNRU1PUllfQVBQTElDQVRJT05fU0NPUEVfVU5TUEVDSUZJRUQQABIhCh1NRU1PUllfQVBQTElDQVRJT05fU0NPUEVfU0VMRhABEiIKHk1FTU9SWV9BUFBMSUNBVElPTl9TQ09QRV9PVEhFUhACEiUKIU1FTU9SWV9BUFBMSUNBVElPTl9TQ09QRV9SRUxBVElPThADEiYKIk1FTU9SWV9BUFBMSUNBVElPTl9TQ09QRV9TSVRVQVRJT04QBDLMBQoKTWVtb3J5Q29yZRJnChRTZXRQcm9jZXNzaW5nQ29udHJvbBImLm1lbW9yeS52MS5TZXRQcm9jZXNzaW5nQ29udHJvbFJlcXVlc3QaJy5tZW1vcnkudjEuU2V0UHJvY2Vzc2luZ0NvbnRyb2xSZXNwb25zZRJnChRHZXRQcm9jZXNzaW5nQ29udHJvbBImLm1lbW9yeS52MS5HZXRQcm9jZXNzaW5nQ29udHJvbFJlcXVlc3QaJy5tZW1vcnkudjEuR2V0UHJvY2Vzc2luZ0NvbnRyb2xSZXNwb25zZRJYCg9DaGVja1Byb2Nlc3NpbmcSIS5tZW1vcnkudjEuQ2hlY2tQcm9jZXNzaW5nUmVxdWVzdBoiLm1lbW9yeS52MS5DaGVja1Byb2Nlc3NpbmdSZXNwb25zZRJZChJPYnNlcnZlU291cmNlRXZlbnQSJC5tZW1vcnkudjEuT2JzZXJ2ZVNvdXJjZUV2ZW50UmVxdWVzdBodLm1lbW9yeS52MS5Tb3VyY2VFdmVudFJlY2VpcHQSSAoMU2VsZWN0TWVtb3J5Eh4ubWVtb3J5LnYxLlNlbGVjdE1lbW9yeVJlcXVlc3QaGC5tZW1vcnkudjEuTWVtb3J5Q29udGV4dBJPChNSZXBsYXlNZW1vcnlDb250ZXh0Eh4ubWVtb3J5LnYxLlNlbGVjdE1lbW9yeVJlcXVlc3QaGC5tZW1vcnkudjEuTWVtb3J5Q29udGV4dBJPChRSZWNvcmRNZW1vcnlEZWxpdmVyeRIgLm1lbW9yeS52MS5NZW1vcnlEZWxpdmVyeVJlY2VpcHQaFS5tZW1vcnkudjEuUmVjZWlwdEFjaxJLCg1SZXBvcnRPdXRjb21lEh8ubWVtb3J5LnYxLlJlcG9ydE91dGNvbWVSZXF1ZXN0GhkubWVtb3J5LnYxLk91dGNvbWVSZWNlaXB0QjRaMmdpdGh1Yi5jb20vYWlnLWRldi9DaG9yYU1lbS9nZW4vbWVtb3J5L3YxO21lbW9yeXYxYgZwcm90bzM", [file_processing_v1_processing]);
+  fileDesc("ChZtZW1vcnkvdjEvbWVtb3J5LnByb3RvEgltZW1vcnkudjEijQEKC01lbW9yeVNjb3BlEhIKCnRlbmFudF9yZWYYASABKAkSEQoJYWdlbnRfcmVmGAIgASgJEhgKEHJlbGF0aW9uc2hpcF9yZWYYAyABKAkSEwoLc2Vzc2lvbl9yZWYYBCABKAkSKAoEa2luZBgFIAEoDjIaLm1lbW9yeS52MS5NZW1vcnlTY29wZUtpbmQioAIKC1NvdXJjZUV2ZW50EiUKBXNjb3BlGAEgASgLMhYubWVtb3J5LnYxLk1lbW9yeVNjb3BlEgwKBHRleHQYAiABKAkSEgoKc291cmNlX3JlZhgDIAEoCRIuCgphY3Rvcl9raW5kGAQgASgOMhoubWVtb3J5LnYxLlNvdXJjZUFjdG9yS2luZBIRCglhY3Rvcl9yZWYYBSABKAkSLQoMY29uc3RpdHV0aW9uGAYgASgLMhcubWVtb3J5LnYxLkNvbnN0aXR1dGlvbhIpCgpwcm92ZW5hbmNlGAcgAygLMhUucHJvY2Vzc2luZy52MS5Tb3VyY2USKwoKcHJvY2Vzc2luZxgIIAEoCzIXLnByb2Nlc3NpbmcudjEuU25hcHNob3QiZwoORXBpc29kZUJpbmRpbmcSDwoHcnVuX3JlZhgBIAEoCRIYChBzb3VyY2VfZ3JvdXBfcmVmGAIgASgJEioKBHJvbGUYAyABKA4yHC5tZW1vcnkudjEuRXBpc29kZVNvdXJjZVJvbGUilgEKGU9ic2VydmVTb3VyY2VFdmVudFJlcXVlc3QSFwoPaWRlbXBvdGVuY3lfa2V5GAEgASgJEiwKDHNvdXJjZV9ldmVudBgCIAEoCzIWLm1lbW9yeS52MS5Tb3VyY2VFdmVudBIyCg9lcGlzb2RlX2JpbmRpbmcYAyABKAsyGS5tZW1vcnkudjEuRXBpc29kZUJpbmRpbmciQwoSU291cmNlRXZlbnRSZWNlaXB0EhgKEHNvdXJjZV9ldmVudF9yZWYYASABKAkSEwoLZXBpc29kZV9yZWYYAiABKAkixQEKE1NlbGVjdE1lbW9yeVJlcXVlc3QSJQoFc2NvcGUYASABKAsyFi5tZW1vcnkudjEuTWVtb3J5U2NvcGUSDwoHcnVuX3JlZhgCIAEoCRIjChtzaXR1YXRpb25fc291cmNlX2V2ZW50X3JlZnMYAyADKAkSLQoMY29uc3RpdHV0aW9uGAQgASgLMhcubWVtb3J5LnYxLkNvbnN0aXR1dGlvbhIiChplcGlzb2RlX2V2aWRlbmNlX21heF9ieXRlcxgFIAEoBSIwCgxDb25zdGl0dXRpb24SEgoKbWVtb3J5X3JlZhgBIAEoCRIMCgR0ZXh0GAIgASgJIm4KDFJlY29sbGVjdGlvbhISCgptZW1vcnlfcmVmGAEgASgJEgwKBHRleHQYAiABKAkSPAoRYXBwbGljYXRpb25fc2NvcGUYAyABKA4yIS5tZW1vcnkudjEuTWVtb3J5QXBwbGljYXRpb25TY29wZSJtCgtEaXNwb3NpdGlvbhISCgptZW1vcnlfcmVmGAEgASgJEgwKBHRleHQYAiABKAkSPAoRYXBwbGljYXRpb25fc2NvcGUYAyABKA4yIS5tZW1vcnkudjEuTWVtb3J5QXBwbGljYXRpb25TY29wZSIzCg9FcGlzb2RlRXZpZGVuY2USEgoKbWVtb3J5X3JlZhgBIAEoCRIMCgR0ZXh0GAIgASgJIswCCg1NZW1vcnlDb250ZXh0EhMKC2NvbnRleHRfcmVmGAEgASgJEg8KB3J1bl9yZWYYAiABKAkSJQoFc2NvcGUYAyABKAsyFi5tZW1vcnkudjEuTWVtb3J5U2NvcGUSLQoMY29uc3RpdHV0aW9uGAQgASgLMhcubWVtb3J5LnYxLkNvbnN0aXR1dGlvbhIuCg1yZWNvbGxlY3Rpb25zGAUgAygLMhcubWVtb3J5LnYxLlJlY29sbGVjdGlvbhIsCgxkaXNwb3NpdGlvbnMYBiADKAsyFi5tZW1vcnkudjEuRGlzcG9zaXRpb24SNAoQZXBpc29kZV9ldmlkZW5jZRgHIAMoCzIaLm1lbW9yeS52MS5FcGlzb2RlRXZpZGVuY2USKwoKcHJvY2Vzc2luZxgIIAEoCzIXLnByb2Nlc3NpbmcudjEuU25hcHNob3QiowEKFU1lbW9yeURlbGl2ZXJ5UmVjZWlwdBIXCg9pZGVtcG90ZW5jeV9rZXkYASABKAkSJQoFc2NvcGUYAiABKAsyFi5tZW1vcnkudjEuTWVtb3J5U2NvcGUSDwoHcnVuX3JlZhgDIAEoCRIaChJtZW1vcnlfY29udGV4dF9yZWYYBCABKAkSHQoVZGVsaXZlcmVkX21lbW9yeV9yZWZzGAUgAygJIiEKClJlY2VpcHRBY2sSEwoLcmVjZWlwdF9yZWYYASABKAkirwMKFFJlcG9ydE91dGNvbWVSZXF1ZXN0EhcKD2lkZW1wb3RlbmN5X2tleRgBIAEoCRIlCgVzY29wZRgCIAEoCzIWLm1lbW9yeS52MS5NZW1vcnlTY29wZRIPCgdydW5fcmVmGAMgASgJEhgKEHNvdXJjZV9ncm91cF9yZWYYBCABKAkSDAoEdGV4dBgFIAEoCRIdChVkZWxpdmVyeV9yZWNlaXB0X3JlZnMYBiADKAkSIQoZcmVsYXRlZF9zb3VyY2VfZXZlbnRfcmVmcxgHIAMoCRISCgpzb3VyY2VfcmVmGAggASgJEi4KCmFjdG9yX2tpbmQYCSABKA4yGi5tZW1vcnkudjEuU291cmNlQWN0b3JLaW5kEhEKCWFjdG9yX3JlZhgKIAEoCRItCgxjb25zdGl0dXRpb24YCyABKAsyFy5tZW1vcnkudjEuQ29uc3RpdHV0aW9uEikKCnByb3ZlbmFuY2UYDCADKAsyFS5wcm9jZXNzaW5nLnYxLlNvdXJjZRIrCgpwcm9jZXNzaW5nGA0gASgLMhcucHJvY2Vzc2luZy52MS5TbmFwc2hvdCJACg5PdXRjb21lUmVjZWlwdBIZChFvdXRjb21lX2V2ZW50X3JlZhgBIAEoCRITCgtlcGlzb2RlX3JlZhgCIAEoCSJdChZQcm9jZXNzaW5nQ29udHJvbFN0YXRlEicKB2NvbnRyb2wYASABKAsyFi5wcm9jZXNzaW5nLnYxLkNvbnRyb2wSGgoSYXBwbGllZF9nZW5lcmF0aW9uGAIgASgEIkYKG1NldFByb2Nlc3NpbmdDb250cm9sUmVxdWVzdBInCgdjb250cm9sGAEgASgLMhYucHJvY2Vzc2luZy52MS5Db250cm9sIlAKHFNldFByb2Nlc3NpbmdDb250cm9sUmVzcG9uc2USMAoFc3RhdGUYASABKAsyIS5tZW1vcnkudjEuUHJvY2Vzc2luZ0NvbnRyb2xTdGF0ZSI1ChtHZXRQcm9jZXNzaW5nQ29udHJvbFJlcXVlc3QSFgoOY29udHJvbGxlcl9yZWYYASABKAkiUAocR2V0UHJvY2Vzc2luZ0NvbnRyb2xSZXNwb25zZRIwCgVzdGF0ZRgBIAEoCzIhLm1lbW9yeS52MS5Qcm9jZXNzaW5nQ29udHJvbFN0YXRlImoKFkNoZWNrUHJvY2Vzc2luZ1JlcXVlc3QSEgoKdGVuYW50X3JlZhgBIAEoCRIrCgpwcm9jZXNzaW5nGAIgASgLMhcucHJvY2Vzc2luZy52MS5TbmFwc2hvdBIPCgdwdXJwb3NlGAMgASgJIhkKF0NoZWNrUHJvY2Vzc2luZ1Jlc3BvbnNlIlsKIk9ic2VydmVTb3VyY2VFdmVudFF1YWxpZmllZFJlcXVlc3QSNQoHcmVxdWVzdBgBIAEoCzIkLm1lbW9yeS52MS5PYnNlcnZlU291cmNlRXZlbnRSZXF1ZXN0IlUKI09ic2VydmVTb3VyY2VFdmVudFF1YWxpZmllZFJlc3BvbnNlEi4KB3JlY2VpcHQYASABKAsyHS5tZW1vcnkudjEuU291cmNlRXZlbnRSZWNlaXB0Ik8KHFNlbGVjdE1lbW9yeVF1YWxpZmllZFJlcXVlc3QSLwoHcmVxdWVzdBgBIAEoCzIeLm1lbW9yeS52MS5TZWxlY3RNZW1vcnlSZXF1ZXN0IkoKHVNlbGVjdE1lbW9yeVF1YWxpZmllZFJlc3BvbnNlEikKB2NvbnRleHQYASABKAsyGC5tZW1vcnkudjEuTWVtb3J5Q29udGV4dCJZCiRSZWNvcmRNZW1vcnlEZWxpdmVyeVF1YWxpZmllZFJlcXVlc3QSMQoHcmVxdWVzdBgBIAEoCzIgLm1lbW9yeS52MS5NZW1vcnlEZWxpdmVyeVJlY2VpcHQiTwolUmVjb3JkTWVtb3J5RGVsaXZlcnlRdWFsaWZpZWRSZXNwb25zZRImCgdyZWNlaXB0GAEgASgLMhUubWVtb3J5LnYxLlJlY2VpcHRBY2siUQodUmVwb3J0T3V0Y29tZVF1YWxpZmllZFJlcXVlc3QSMAoHcmVxdWVzdBgBIAEoCzIfLm1lbW9yeS52MS5SZXBvcnRPdXRjb21lUmVxdWVzdCJMCh5SZXBvcnRPdXRjb21lUXVhbGlmaWVkUmVzcG9uc2USKgoHcmVjZWlwdBgBIAEoCzIZLm1lbW9yeS52MS5PdXRjb21lUmVjZWlwdCp1Cg9NZW1vcnlTY29wZUtpbmQSIQodTUVNT1JZX1NDT1BFX0tJTkRfVU5TUEVDSUZJRUQQABIbChdNRU1PUllfU0NPUEVfS0lORF9BR0VOVBABEiIKHk1FTU9SWV9TQ09QRV9LSU5EX1JFTEFUSU9OU0hJUBACKp8BChFFcGlzb2RlU291cmNlUm9sZRIjCh9FUElTT0RFX1NPVVJDRV9ST0xFX1VOU1BFQ0lGSUVEEAASIQodRVBJU09ERV9TT1VSQ0VfUk9MRV9TSVRVQVRJT04QARIhCh1FUElTT0RFX1NPVVJDRV9ST0xFX0FHRU5UX0FDVBACEh8KG0VQSVNPREVfU09VUkNFX1JPTEVfT1VUQ09NRRADKscBCg9Tb3VyY2VBY3RvcktpbmQSIQodU09VUkNFX0FDVE9SX0tJTkRfVU5TUEVDSUZJRUQQABIaChZTT1VSQ0VfQUNUT1JfS0lORF9VU0VSEAESGwoXU09VUkNFX0FDVE9SX0tJTkRfQUdFTlQQAhIcChhTT1VSQ0VfQUNUT1JfS0lORF9TWVNURU0QAxIaChZTT1VSQ0VfQUNUT1JfS0lORF9UT09MEAQSHgoaU09VUkNFX0FDVE9SX0tJTkRfRVhURVJOQUwQBSrYAQoWTWVtb3J5QXBwbGljYXRpb25TY29wZRIoCiRNRU1PUllfQVBQTElDQVRJT05fU0NPUEVfVU5TUEVDSUZJRUQQABIhCh1NRU1PUllfQVBQTElDQVRJT05fU0NPUEVfU0VMRhABEiIKHk1FTU9SWV9BUFBMSUNBVElPTl9TQ09QRV9PVEhFUhACEiUKIU1FTU9SWV9BUFBMSUNBVElPTl9TQ09QRV9SRUxBVElPThADEiYKIk1FTU9SWV9BUFBMSUNBVElPTl9TQ09QRV9TSVRVQVRJT04QBDKqCQoKTWVtb3J5Q29yZRJnChRTZXRQcm9jZXNzaW5nQ29udHJvbBImLm1lbW9yeS52MS5TZXRQcm9jZXNzaW5nQ29udHJvbFJlcXVlc3QaJy5tZW1vcnkudjEuU2V0UHJvY2Vzc2luZ0NvbnRyb2xSZXNwb25zZRJnChRHZXRQcm9jZXNzaW5nQ29udHJvbBImLm1lbW9yeS52MS5HZXRQcm9jZXNzaW5nQ29udHJvbFJlcXVlc3QaJy5tZW1vcnkudjEuR2V0UHJvY2Vzc2luZ0NvbnRyb2xSZXNwb25zZRJYCg9DaGVja1Byb2Nlc3NpbmcSIS5tZW1vcnkudjEuQ2hlY2tQcm9jZXNzaW5nUmVxdWVzdBoiLm1lbW9yeS52MS5DaGVja1Byb2Nlc3NpbmdSZXNwb25zZRJ8ChtPYnNlcnZlU291cmNlRXZlbnRRdWFsaWZpZWQSLS5tZW1vcnkudjEuT2JzZXJ2ZVNvdXJjZUV2ZW50UXVhbGlmaWVkUmVxdWVzdBouLm1lbW9yeS52MS5PYnNlcnZlU291cmNlRXZlbnRRdWFsaWZpZWRSZXNwb25zZRJqChVTZWxlY3RNZW1vcnlRdWFsaWZpZWQSJy5tZW1vcnkudjEuU2VsZWN0TWVtb3J5UXVhbGlmaWVkUmVxdWVzdBooLm1lbW9yeS52MS5TZWxlY3RNZW1vcnlRdWFsaWZpZWRSZXNwb25zZRKCAQodUmVjb3JkTWVtb3J5RGVsaXZlcnlRdWFsaWZpZWQSLy5tZW1vcnkudjEuUmVjb3JkTWVtb3J5RGVsaXZlcnlRdWFsaWZpZWRSZXF1ZXN0GjAubWVtb3J5LnYxLlJlY29yZE1lbW9yeURlbGl2ZXJ5UXVhbGlmaWVkUmVzcG9uc2USbQoWUmVwb3J0T3V0Y29tZVF1YWxpZmllZBIoLm1lbW9yeS52MS5SZXBvcnRPdXRjb21lUXVhbGlmaWVkUmVxdWVzdBopLm1lbW9yeS52MS5SZXBvcnRPdXRjb21lUXVhbGlmaWVkUmVzcG9uc2USWQoST2JzZXJ2ZVNvdXJjZUV2ZW50EiQubWVtb3J5LnYxLk9ic2VydmVTb3VyY2VFdmVudFJlcXVlc3QaHS5tZW1vcnkudjEuU291cmNlRXZlbnRSZWNlaXB0EkgKDFNlbGVjdE1lbW9yeRIeLm1lbW9yeS52MS5TZWxlY3RNZW1vcnlSZXF1ZXN0GhgubWVtb3J5LnYxLk1lbW9yeUNvbnRleHQSTwoTUmVwbGF5TWVtb3J5Q29udGV4dBIeLm1lbW9yeS52MS5TZWxlY3RNZW1vcnlSZXF1ZXN0GhgubWVtb3J5LnYxLk1lbW9yeUNvbnRleHQSTwoUUmVjb3JkTWVtb3J5RGVsaXZlcnkSIC5tZW1vcnkudjEuTWVtb3J5RGVsaXZlcnlSZWNlaXB0GhUubWVtb3J5LnYxLlJlY2VpcHRBY2sSSwoNUmVwb3J0T3V0Y29tZRIfLm1lbW9yeS52MS5SZXBvcnRPdXRjb21lUmVxdWVzdBoZLm1lbW9yeS52MS5PdXRjb21lUmVjZWlwdEI0WjJnaXRodWIuY29tL2FpZy1kZXYvQ2hvcmFNZW0vZ2VuL21lbW9yeS92MTttZW1vcnl2MWIGcHJvdG8z", [file_processing_v1_processing]);
 
 /**
  * MemoryScope is the complete caller and causal isolation boundary carried by every public call.
@@ -95,6 +95,21 @@ export type SourceEvent = Message<"memory.v1.SourceEvent"> & {
    * @generated from field: memory.v1.Constitution constitution = 6;
    */
   constitution?: Constitution | undefined;
+
+  /**
+   * Complete immutable provenance supplied by the trusted source adapter.
+   *
+   * @generated from field: repeated processing.v1.Source provenance = 7;
+   */
+  provenance: Source[];
+
+  /**
+   * Optional FIRST raw-source admission. Nil cannot be retrofitted; generations
+   * cannot be refreshed on source or relation replay.
+   *
+   * @generated from field: processing.v1.Snapshot processing = 8;
+   */
+  processing?: Snapshot | undefined;
 };
 
 /**
@@ -375,6 +390,14 @@ export type MemoryContext = Message<"memory.v1.MemoryContext"> & {
    * @generated from field: repeated memory.v1.EpisodeEvidence episode_evidence = 7;
    */
   episodeEvidence: EpisodeEvidence[];
+
+  /**
+   * Complete dependency closure, frozen with this Context. Harnesses propagate
+   * it and freshly CheckProcessing before every external consuming attempt.
+   *
+   * @generated from field: processing.v1.Snapshot processing = 8;
+   */
+  processing?: Snapshot | undefined;
 };
 
 /**
@@ -501,6 +524,16 @@ export type ReportOutcomeRequest = Message<"memory.v1.ReportOutcomeRequest"> & {
    * @generated from field: memory.v1.Constitution constitution = 11;
    */
   constitution?: Constitution | undefined;
+
+  /**
+   * @generated from field: repeated processing.v1.Source provenance = 12;
+   */
+  provenance: Source[];
+
+  /**
+   * @generated from field: processing.v1.Snapshot processing = 13;
+   */
+  processing?: Snapshot | undefined;
 };
 
 /**
@@ -643,7 +676,7 @@ export type CheckProcessingRequest = Message<"memory.v1.CheckProcessingRequest">
   processing?: Snapshot | undefined;
 
   /**
-   * memory.index.search, memory.index.upsert, memory.consolidation or memory.select.
+   * memory.source.admit, memory.index.search, memory.index.upsert, memory.consolidation or memory.select.
    *
    * @generated from field: string purpose = 3;
    */
@@ -671,6 +704,150 @@ export type CheckProcessingResponse = Message<"memory.v1.CheckProcessingResponse
  */
 export const CheckProcessingResponseSchema: GenMessage<CheckProcessingResponse> = /*@__PURE__*/
   messageDesc(file_memory_v1_memory, 21);
+
+/**
+ * Dedicated envelope makes older servers fail before accepting content.
+ *
+ * @generated from message memory.v1.ObserveSourceEventQualifiedRequest
+ */
+export type ObserveSourceEventQualifiedRequest = Message<"memory.v1.ObserveSourceEventQualifiedRequest"> & {
+  /**
+   * @generated from field: memory.v1.ObserveSourceEventRequest request = 1;
+   */
+  request?: ObserveSourceEventRequest | undefined;
+};
+
+/**
+ * Describes the message memory.v1.ObserveSourceEventQualifiedRequest.
+ * Use `create(ObserveSourceEventQualifiedRequestSchema)` to create a new message.
+ */
+export const ObserveSourceEventQualifiedRequestSchema: GenMessage<ObserveSourceEventQualifiedRequest> = /*@__PURE__*/
+  messageDesc(file_memory_v1_memory, 22);
+
+/**
+ * @generated from message memory.v1.ObserveSourceEventQualifiedResponse
+ */
+export type ObserveSourceEventQualifiedResponse = Message<"memory.v1.ObserveSourceEventQualifiedResponse"> & {
+  /**
+   * @generated from field: memory.v1.SourceEventReceipt receipt = 1;
+   */
+  receipt?: SourceEventReceipt | undefined;
+};
+
+/**
+ * Describes the message memory.v1.ObserveSourceEventQualifiedResponse.
+ * Use `create(ObserveSourceEventQualifiedResponseSchema)` to create a new message.
+ */
+export const ObserveSourceEventQualifiedResponseSchema: GenMessage<ObserveSourceEventQualifiedResponse> = /*@__PURE__*/
+  messageDesc(file_memory_v1_memory, 23);
+
+/**
+ * Dedicated envelope makes older servers fail before accepting content.
+ *
+ * @generated from message memory.v1.SelectMemoryQualifiedRequest
+ */
+export type SelectMemoryQualifiedRequest = Message<"memory.v1.SelectMemoryQualifiedRequest"> & {
+  /**
+   * @generated from field: memory.v1.SelectMemoryRequest request = 1;
+   */
+  request?: SelectMemoryRequest | undefined;
+};
+
+/**
+ * Describes the message memory.v1.SelectMemoryQualifiedRequest.
+ * Use `create(SelectMemoryQualifiedRequestSchema)` to create a new message.
+ */
+export const SelectMemoryQualifiedRequestSchema: GenMessage<SelectMemoryQualifiedRequest> = /*@__PURE__*/
+  messageDesc(file_memory_v1_memory, 24);
+
+/**
+ * @generated from message memory.v1.SelectMemoryQualifiedResponse
+ */
+export type SelectMemoryQualifiedResponse = Message<"memory.v1.SelectMemoryQualifiedResponse"> & {
+  /**
+   * @generated from field: memory.v1.MemoryContext context = 1;
+   */
+  context?: MemoryContext | undefined;
+};
+
+/**
+ * Describes the message memory.v1.SelectMemoryQualifiedResponse.
+ * Use `create(SelectMemoryQualifiedResponseSchema)` to create a new message.
+ */
+export const SelectMemoryQualifiedResponseSchema: GenMessage<SelectMemoryQualifiedResponse> = /*@__PURE__*/
+  messageDesc(file_memory_v1_memory, 25);
+
+/**
+ * Dedicated envelope makes older servers fail before accepting content.
+ *
+ * @generated from message memory.v1.RecordMemoryDeliveryQualifiedRequest
+ */
+export type RecordMemoryDeliveryQualifiedRequest = Message<"memory.v1.RecordMemoryDeliveryQualifiedRequest"> & {
+  /**
+   * @generated from field: memory.v1.MemoryDeliveryReceipt request = 1;
+   */
+  request?: MemoryDeliveryReceipt | undefined;
+};
+
+/**
+ * Describes the message memory.v1.RecordMemoryDeliveryQualifiedRequest.
+ * Use `create(RecordMemoryDeliveryQualifiedRequestSchema)` to create a new message.
+ */
+export const RecordMemoryDeliveryQualifiedRequestSchema: GenMessage<RecordMemoryDeliveryQualifiedRequest> = /*@__PURE__*/
+  messageDesc(file_memory_v1_memory, 26);
+
+/**
+ * @generated from message memory.v1.RecordMemoryDeliveryQualifiedResponse
+ */
+export type RecordMemoryDeliveryQualifiedResponse = Message<"memory.v1.RecordMemoryDeliveryQualifiedResponse"> & {
+  /**
+   * @generated from field: memory.v1.ReceiptAck receipt = 1;
+   */
+  receipt?: ReceiptAck | undefined;
+};
+
+/**
+ * Describes the message memory.v1.RecordMemoryDeliveryQualifiedResponse.
+ * Use `create(RecordMemoryDeliveryQualifiedResponseSchema)` to create a new message.
+ */
+export const RecordMemoryDeliveryQualifiedResponseSchema: GenMessage<RecordMemoryDeliveryQualifiedResponse> = /*@__PURE__*/
+  messageDesc(file_memory_v1_memory, 27);
+
+/**
+ * Dedicated envelope makes older servers fail before accepting content.
+ *
+ * @generated from message memory.v1.ReportOutcomeQualifiedRequest
+ */
+export type ReportOutcomeQualifiedRequest = Message<"memory.v1.ReportOutcomeQualifiedRequest"> & {
+  /**
+   * @generated from field: memory.v1.ReportOutcomeRequest request = 1;
+   */
+  request?: ReportOutcomeRequest | undefined;
+};
+
+/**
+ * Describes the message memory.v1.ReportOutcomeQualifiedRequest.
+ * Use `create(ReportOutcomeQualifiedRequestSchema)` to create a new message.
+ */
+export const ReportOutcomeQualifiedRequestSchema: GenMessage<ReportOutcomeQualifiedRequest> = /*@__PURE__*/
+  messageDesc(file_memory_v1_memory, 28);
+
+/**
+ * @generated from message memory.v1.ReportOutcomeQualifiedResponse
+ */
+export type ReportOutcomeQualifiedResponse = Message<"memory.v1.ReportOutcomeQualifiedResponse"> & {
+  /**
+   * @generated from field: memory.v1.OutcomeReceipt receipt = 1;
+   */
+  receipt?: OutcomeReceipt | undefined;
+};
+
+/**
+ * Describes the message memory.v1.ReportOutcomeQualifiedResponse.
+ * Use `create(ReportOutcomeQualifiedResponseSchema)` to create a new message.
+ */
+export const ReportOutcomeQualifiedResponseSchema: GenMessage<ReportOutcomeQualifiedResponse> = /*@__PURE__*/
+  messageDesc(file_memory_v1_memory, 29);
 
 /**
  * @generated from enum memory.v1.MemoryScopeKind
@@ -843,6 +1020,41 @@ export const MemoryCore: GenService<{
     methodKind: "unary";
     input: typeof CheckProcessingRequestSchema;
     output: typeof CheckProcessingResponseSchema;
+  },
+  /**
+   * New clients always use these version-fenced lifecycle methods, including
+   * independent unregistered callers. Never fall back to an unqualified RPC.
+   *
+   * @generated from rpc memory.v1.MemoryCore.ObserveSourceEventQualified
+   */
+  observeSourceEventQualified: {
+    methodKind: "unary";
+    input: typeof ObserveSourceEventQualifiedRequestSchema;
+    output: typeof ObserveSourceEventQualifiedResponseSchema;
+  },
+  /**
+   * @generated from rpc memory.v1.MemoryCore.SelectMemoryQualified
+   */
+  selectMemoryQualified: {
+    methodKind: "unary";
+    input: typeof SelectMemoryQualifiedRequestSchema;
+    output: typeof SelectMemoryQualifiedResponseSchema;
+  },
+  /**
+   * @generated from rpc memory.v1.MemoryCore.RecordMemoryDeliveryQualified
+   */
+  recordMemoryDeliveryQualified: {
+    methodKind: "unary";
+    input: typeof RecordMemoryDeliveryQualifiedRequestSchema;
+    output: typeof RecordMemoryDeliveryQualifiedResponseSchema;
+  },
+  /**
+   * @generated from rpc memory.v1.MemoryCore.ReportOutcomeQualified
+   */
+  reportOutcomeQualified: {
+    methodKind: "unary";
+    input: typeof ReportOutcomeQualifiedRequestSchema;
+    output: typeof ReportOutcomeQualifiedResponseSchema;
   },
   /**
    * @generated from rpc memory.v1.MemoryCore.ObserveSourceEvent

@@ -47,9 +47,12 @@ func TestSearchMemoryIndexKeepsMixedProviderResultsWithinPolicyBound(t *testing.
 		Kind: ledger.ScopeKindAgent, TenantRef: "tenant", AgentRef: "agent",
 	}
 
-	got := store.searchMemoryIndex(context.Background(), scope, []selection.Query{{
+	got, err := store.searchMemoryIndex(context.Background(), scope, []selection.Query{{
 		Ref: "query-source", Text: "current situation",
-	}})
+	}}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	if len(index.queries) != 1 {
 		t.Fatalf("MemoryIndex query count = %d; want one agent owner lane", len(index.queries))

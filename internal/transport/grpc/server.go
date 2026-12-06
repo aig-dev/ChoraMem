@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	memoryv1 "github.com/aig-dev/ChoraMem/gen/memory/v1"
+	processingv1 "github.com/aig-dev/ChoraMem/gen/processing/v1"
 	"github.com/aig-dev/ChoraMem/internal/core/fault"
 	"github.com/aig-dev/ChoraMem/internal/core/ledger"
 	controlservice "github.com/aig-dev/ChoraMem/internal/core/processing"
@@ -37,9 +38,16 @@ func NewServer(core Core, options ...Option) *Server {
 }
 
 func (server *Server) ObserveSourceEvent(ctx context.Context, request *memoryv1.ObserveSourceEventRequest) (*memoryv1.SourceEventReceipt, error) {
+	return server.observeSourceEvent(ctx, request, false)
+}
+
+func (server *Server) observeSourceEvent(ctx context.Context, request *memoryv1.ObserveSourceEventRequest, qualified bool) (*memoryv1.SourceEventReceipt, error) {
 	key, event, binding, err := observeCommand(ctx, request)
 	if err != nil {
 		return nil, err
+	}
+	if !qualified && event.Processing != nil {
+		return nil, status.Error(codes.FailedPrecondition, "use the qualified lifecycle method")
 	}
 	if server.core == nil {
 		return nil, status.Error(codes.Internal, "memory core is unavailable")
@@ -52,12 +60,25 @@ func (server *Server) ObserveSourceEvent(ctx context.Context, request *memoryv1.
 }
 
 func (server *Server) SelectMemory(ctx context.Context, request *memoryv1.SelectMemoryRequest) (*memoryv1.MemoryContext, error) {
+	return server.selectMemory(ctx, request, false)
+}
+
+func (server *Server) selectMemory(ctx context.Context, request *memoryv1.SelectMemoryRequest, qualified bool) (*memoryv1.MemoryContext, error) {
 	command, err := selectCommand(ctx, request)
 	if err != nil {
 		return nil, err
 	}
 	if server.core == nil {
 		return nil, status.Error(codes.Internal, "memory core is unavailable")
+	}
+	if !qualified {
+		if checker, ok := server.core.(interface {
+			CheckProcessing(context.Context, string, *processing.Snapshot) error
+		}); ok {
+			if err := checker.CheckProcessing(ctx, command.Scope.TenantRef, nil); err != nil {
+				return nil, coreStatus("legacy select", err)
+			}
+		}
 	}
 	contextValue, err := server.core.SelectMemory(ctx, command)
 	if err != nil {
@@ -111,9 +132,16 @@ func (server *Server) ReplayMemoryContext(ctx context.Context, request *memoryv1
 }
 
 func (server *Server) ReportOutcome(ctx context.Context, request *memoryv1.ReportOutcomeRequest) (*memoryv1.OutcomeReceipt, error) {
+	return server.reportOutcome(ctx, request, false)
+}
+
+func (server *Server) reportOutcome(ctx context.Context, request *memoryv1.ReportOutcomeRequest, qualified bool) (*memoryv1.OutcomeReceipt, error) {
 	report, err := outcomeCommand(ctx, request)
 	if err != nil {
 		return nil, err
+	}
+	if !qualified && report.Event.Processing != nil {
+		return nil, status.Error(codes.FailedPrecondition, "use the qualified lifecycle method")
 	}
 	if server.core == nil {
 		return nil, status.Error(codes.Internal, "memory core is unavailable")
@@ -145,9 +173,13 @@ func observeCommand(ctx context.Context, request *memoryv1.ObserveSourceEventReq
 		return "", ledger.SourceEvent{}, ledger.EpisodeBinding{}, invalidArgument(err.Error())
 	}
 	source := request.GetSourceEvent()
+	provenance, snapshot, err := mapSourceProcessing(source.GetProvenance(), source.GetProcessing())
+	if err != nil {
+		return "", ledger.SourceEvent{}, ledger.EpisodeBinding{}, invalidArgument("invalid source processing metadata")
+	}
 	return request.GetIdempotencyKey(), ledger.SourceEvent{
 		Ref: source.GetSourceRef(), Scope: scope, ActorKind: actorKind, ActorRef: source.GetActorRef(), Text: source.GetText(),
-		Constitution: mapConstitution(source.GetConstitution()),
+		Constitution: mapConstitution(source.GetConstitution()), Provenance: provenance, Processing: snapshot,
 	}, binding, nil
 }
 
@@ -195,13 +227,30 @@ func outcomeCommand(ctx context.Context, request *memoryv1.ReportOutcomeRequest)
 	if err != nil {
 		return ledger.OutcomeReport{}, invalidArgument(err.Error())
 	}
+	provenance, snapshot, err := mapSourceProcessing(request.GetProvenance(), request.GetProcessing())
+	if err != nil {
+		return ledger.OutcomeReport{}, invalidArgument("invalid source processing metadata")
+	}
 	return ledger.OutcomeReport{
 		IdempotencyKey: request.GetIdempotencyKey(),
-		Event:          ledger.SourceEvent{Ref: request.GetSourceRef(), Scope: scope, ActorKind: actorKind, ActorRef: request.GetActorRef(), Text: request.GetText(), Constitution: mapConstitution(request.GetConstitution())},
+		Event:          ledger.SourceEvent{Ref: request.GetSourceRef(), Scope: scope, ActorKind: actorKind, ActorRef: request.GetActorRef(), Text: request.GetText(), Constitution: mapConstitution(request.GetConstitution()), Provenance: provenance, Processing: snapshot},
 		RunRef:         request.GetRunRef(), SourceGroupRef: request.GetSourceGroupRef(),
 		DeliveryReceiptRefs:    append([]string(nil), request.GetDeliveryReceiptRefs()...),
 		RelatedSourceEventRefs: append([]string(nil), request.GetRelatedSourceEventRefs()...),
 	}, nil
+}
+
+func mapSourceProcessing(input []*processingv1.Source, snapshot *processingv1.Snapshot) ([]processing.Source, *processing.Snapshot, error) {
+	sources := make([]processing.Source, 0, len(input))
+	for _, source := range input {
+		sources = append(sources, processing.Source{ControllerRef: source.GetControllerRef(), SourceRef: source.GetSourceRef()})
+	}
+	provenance, err := processing.NormalizeSources(sources)
+	if err != nil {
+		return nil, nil, err
+	}
+	value, err := processing.FromProto(snapshot)
+	return provenance, value, err
 }
 
 func mapConstitution(value *memoryv1.Constitution) ledger.Constitution {
@@ -230,6 +279,14 @@ func mapMemoryContext(value selection.MemoryContext) (*memoryv1.MemoryContext, e
 		return nil, err
 	}
 	response := &memoryv1.MemoryContext{ContextRef: value.Ref, RunRef: value.RunRef, Scope: scope}
+	response.Processing, err = processing.ToProto(value.Processing)
+	if err != nil {
+		return nil, err
+	}
+	if value.Processing != nil && value.Processing.RequesterRef != value.Scope.TenantRef {
+		return nil, processing.ErrInvalidSnapshot
+	}
+
 	if value.Constitution.MemoryRef != "" || value.Constitution.Text != "" {
 		response.Constitution = &memoryv1.Constitution{MemoryRef: value.Constitution.MemoryRef, Text: value.Constitution.Text}
 	}
@@ -365,7 +422,7 @@ func coreStatus(operation string, err error) error {
 		return status.Error(codes.FailedPrecondition, err.Error())
 	case errors.Is(err, fault.ErrUnavailable):
 		return status.Error(codes.Unavailable, "memory core is temporarily unavailable")
-	case errors.Is(err, fault.ErrAborted):
+	case errors.Is(err, fault.ErrAborted), errors.Is(err, selection.ErrSelectionStale):
 		return status.Error(codes.Aborted, "memory write was aborted; retry the complete request")
 	case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
 		return status.FromContextError(err).Err()

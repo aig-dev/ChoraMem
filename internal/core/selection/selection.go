@@ -225,7 +225,7 @@ func bestSupportPath(queries []Query, candidate Candidate, anchors []Anchor, ran
 				}
 				foundSupport := false
 				for _, anchor := range anchors {
-					if anchor.EpisodeRef == match.SupportEpisodeRef {
+					if anchor.EpisodeRef == match.SupportEpisodeRef && anchor.Text != "" {
 						matchedEvidence = anchor
 						foundSupport = true
 						break
@@ -290,6 +290,9 @@ func bestSupportPath(queries []Query, candidate Candidate, anchors []Anchor, ran
 			continue
 		}
 		for _, anchor := range anchors {
+			if anchor.Text == "" {
+				continue
+			}
 			path := activationPath{
 				score: normalizeScore(ranker.Score(query.Text, anchor.Text)),
 				activation: Activation{
@@ -318,6 +321,9 @@ func bestInhibition(queries []Query, anchors []Anchor, ranker Ranker) (float64, 
 			continue
 		}
 		for _, anchor := range liveAnchors(anchors) {
+			if anchor.Text == "" {
+				continue
+			}
 			score := normalizeScore(ranker.Score(query.Text, anchor.Text))
 			if !found || score > best {
 				best, found = score, true
@@ -330,7 +336,7 @@ func bestInhibition(queries []Query, anchors []Anchor, ranker Ranker) (float64, 
 func liveAnchors(anchors []Anchor) []Anchor {
 	live := make([]Anchor, 0, len(anchors))
 	for _, anchor := range anchors {
-		if anchor.EpisodeRef != "" && anchor.SourceRef != "" && anchor.Text != "" {
+		if anchor.EpisodeRef != "" && anchor.SourceRef != "" {
 			live = append(live, anchor)
 		}
 	}

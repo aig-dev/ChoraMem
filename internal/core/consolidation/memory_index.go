@@ -2,6 +2,8 @@ package consolidation
 
 import (
 	"context"
+	"errors"
+	"github.com/aig-dev/ChoraMem/processing"
 	"sort"
 	"strings"
 	"unicode"
@@ -27,9 +29,10 @@ func SearchMemoryIndex(
 	scope memoryindex.Scope,
 	situationTexts []string,
 	limit int,
-) MemoryIndexCandidates {
+	snapshot *processing.Snapshot,
+) (MemoryIndexCandidates, error) {
 	if index == nil || limit <= 0 {
-		return MemoryIndexCandidates{}
+		return MemoryIndexCandidates{}, nil
 	}
 	result := MemoryIndexCandidates{}
 	seenQueries := make(map[string]struct{}, len(situationTexts))
@@ -47,8 +50,11 @@ func SearchMemoryIndex(
 			continue
 		}
 		seenQueries[queryText] = struct{}{}
-		candidates, err := index.Search(ctx, memoryindex.Query{Scope: scope, Text: queryText, Limit: limit})
+		candidates, err := index.Search(ctx, memoryindex.Query{Scope: scope, Text: queryText, Limit: limit, Processing: snapshot})
 		if err != nil {
+			if snapshot != nil || errors.Is(err, processing.ErrContextRequired) || errors.Is(err, processing.ErrDenied) || errors.Is(err, processing.ErrUnavailable) {
+				return MemoryIndexCandidates{}, err
+			}
 			continue
 		}
 		if len(candidates) > limit {
@@ -79,7 +85,7 @@ func SearchMemoryIndex(
 			}
 		}
 	}
-	return result
+	return result, nil
 }
 
 // FuseEpisodeCandidateRanks combines provider order from multiple semantic

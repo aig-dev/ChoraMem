@@ -20,6 +20,10 @@ func TestGeneratedPublicMemoryCoreServiceHasOnlyFrozenRPCs(t *testing.T) {
 	got := methodNames(memoryv1.MemoryCore_ServiceDesc.Methods)
 	want := []string{
 		"SetProcessingControl", "GetProcessingControl", "CheckProcessing",
+		"ObserveSourceEventQualified",
+		"SelectMemoryQualified",
+		"RecordMemoryDeliveryQualified",
+		"ReportOutcomeQualified",
 		"ObserveSourceEvent",
 		"SelectMemory",
 		"ReplayMemoryContext",
@@ -37,6 +41,10 @@ func TestGeneratedPublicMemoryCoreServiceHasOnlyFrozenRPCs(t *testing.T) {
 func TestGeneratedConnectSurfaceHasOnlyFrozenMemoryProcedures(t *testing.T) {
 	got := []string{
 		memoryv1connect.MemoryCoreSetProcessingControlProcedure, memoryv1connect.MemoryCoreGetProcessingControlProcedure, memoryv1connect.MemoryCoreCheckProcessingProcedure,
+		memoryv1connect.MemoryCoreObserveSourceEventQualifiedProcedure,
+		memoryv1connect.MemoryCoreSelectMemoryQualifiedProcedure,
+		memoryv1connect.MemoryCoreRecordMemoryDeliveryQualifiedProcedure,
+		memoryv1connect.MemoryCoreReportOutcomeQualifiedProcedure,
 		memoryv1connect.MemoryCoreObserveSourceEventProcedure,
 		memoryv1connect.MemoryCoreSelectMemoryProcedure,
 		memoryv1connect.MemoryCoreReplayMemoryContextProcedure,
@@ -45,6 +53,10 @@ func TestGeneratedConnectSurfaceHasOnlyFrozenMemoryProcedures(t *testing.T) {
 	}
 	want := []string{
 		"/memory.v1.MemoryCore/SetProcessingControl", "/memory.v1.MemoryCore/GetProcessingControl", "/memory.v1.MemoryCore/CheckProcessing",
+		"/memory.v1.MemoryCore/ObserveSourceEventQualified",
+		"/memory.v1.MemoryCore/SelectMemoryQualified",
+		"/memory.v1.MemoryCore/RecordMemoryDeliveryQualified",
+		"/memory.v1.MemoryCore/ReportOutcomeQualified",
 		"/memory.v1.MemoryCore/ObserveSourceEvent",
 		"/memory.v1.MemoryCore/SelectMemory",
 		"/memory.v1.MemoryCore/ReplayMemoryContext",
@@ -94,6 +106,10 @@ func TestPublicMemoryCoreHasOnlyFrozenRPCs(t *testing.T) {
 		{"SetProcessingControl", "SetProcessingControlRequest", "SetProcessingControlResponse"},
 		{"GetProcessingControl", "GetProcessingControlRequest", "GetProcessingControlResponse"},
 		{"CheckProcessing", "CheckProcessingRequest", "CheckProcessingResponse"},
+		{"ObserveSourceEventQualified", "ObserveSourceEventQualifiedRequest", "ObserveSourceEventQualifiedResponse"},
+		{"SelectMemoryQualified", "SelectMemoryQualifiedRequest", "SelectMemoryQualifiedResponse"},
+		{"RecordMemoryDeliveryQualified", "RecordMemoryDeliveryQualifiedRequest", "RecordMemoryDeliveryQualifiedResponse"},
+		{"ReportOutcomeQualified", "ReportOutcomeQualifiedRequest", "ReportOutcomeQualifiedResponse"},
 		{"ObserveSourceEvent", "ObserveSourceEventRequest", "SourceEventReceipt"},
 		{"SelectMemory", "SelectMemoryRequest", "MemoryContext"},
 		{"ReplayMemoryContext", "SelectMemoryRequest", "MemoryContext"},
@@ -165,6 +181,7 @@ func TestMemoryContextHasOnlyFrozenOutputFields(t *testing.T) {
 		"repeated Recollection recollections = 5",
 		"repeated Disposition dispositions = 6",
 		"repeated EpisodeEvidence episode_evidence = 7",
+		".processing.v1.Snapshot processing = 8",
 	})
 	assertFields(t, proto, "Constitution", []string{
 		"string memory_ref = 1",
@@ -240,6 +257,8 @@ func TestSourceIdentityAndScopeKindAreExplicit(t *testing.T) {
 		"SourceActorKind actor_kind = 4",
 		"string actor_ref = 5",
 		"Constitution constitution = 6",
+		"repeated .processing.v1.Source provenance = 7",
+		".processing.v1.Snapshot processing = 8",
 	})
 
 	for _, declaration := range []string{
@@ -281,6 +300,8 @@ func TestReportOutcomeCarriesTrustedSourceIdentity(t *testing.T) {
 		"SourceActorKind actor_kind = 9",
 		"string actor_ref = 10",
 		"Constitution constitution = 11",
+		"repeated .processing.v1.Source provenance = 12",
+		".processing.v1.Snapshot processing = 13",
 	})
 }
 

@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"github.com/aig-dev/ChoraMem/processing"
 	"strconv"
 
 	"github.com/aig-dev/ChoraMem/internal/core/ledger"
@@ -93,20 +94,42 @@ func (store *Store) SelectMemory(ctx context.Context, request selection.SelectRe
 	if err != nil {
 		return selection.MemoryContext{}, err
 	}
+	processingSnapshot, err := situationProcessing(ctx, snapshot, request.Scope, request.SituationSourceRefs)
+	if err != nil {
+		return selection.MemoryContext{}, err
+	}
 	if err := snapshot.Commit(ctx); err != nil {
 		return selection.MemoryContext{}, storageError("commit MemoryContext input", err)
 	}
-	if err := store.requireLegacyProcessing(ctx, request.Scope.TenantRef); err != nil {
+	if err := store.CheckProcessing(ctx, request.Scope.TenantRef, processingSnapshot); err != nil {
 		return selection.MemoryContext{}, err
 	}
-	indexedRefs := store.searchMemoryIndex(ctx, request.Scope, queries)
+	indexedRefs, err := store.searchMemoryIndex(ctx, request.Scope, queries, processingSnapshot)
+	if err != nil {
+		return selection.MemoryContext{}, err
+	}
+	assembly, err := store.pool.BeginTx(ctx, txOptions{IsoLevel: repeatableRead, AccessMode: readOnly})
+	if err != nil {
+		return selection.MemoryContext{}, storageError("begin selection snapshot", err)
+	}
+	defer func() { _ = assembly.Rollback(ctx) }()
+	prepared, err := store.assembleMemorySelection(ctx, assembly, request, queries, indexedRefs, processingSnapshot)
+	if err != nil {
+		return selection.MemoryContext{}, err
+	}
+	if err := assembly.Commit(ctx); err != nil {
+		return selection.MemoryContext{}, storageError("commit selection snapshot", err)
+	}
+	if err := store.qualifyProcessing(ctx, request.Scope.TenantRef, processing.PurposeSelection, prepared.value.Processing); err != nil {
+		return selection.MemoryContext{}, err
+	}
 
 	tx, err := store.pool.BeginTx(ctx, txOptions{})
 	if err != nil {
 		return selection.MemoryContext{}, storageError("begin MemoryContext assembly", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	if err := lockProcessingController(ctx, tx, request.Scope.TenantRef); err != nil {
+	if err := lockProcessingSnapshot(ctx, tx, request.Scope.TenantRef, prepared.value.Processing); err != nil {
 		return selection.MemoryContext{}, err
 	}
 	if err := tx.acquireLock(ctx, memoryRunLockKey(request.Scope, request.RunRef)); err != nil {
@@ -122,14 +145,9 @@ func (store *Store) SelectMemory(ctx context.Context, request selection.SelectRe
 		}
 		return value, nil
 	}
-	if err := requireLegacyProcessingLocked(ctx, tx, request.Scope.TenantRef); err != nil {
+	if err := requireProcessingLocked(ctx, tx, request.Scope.TenantRef, prepared.value.Processing); err != nil {
 		return selection.MemoryContext{}, err
 	}
-	episodeEvidence, err := loadEpisodeEvidence(ctx, tx, request, indexedRefs)
-	if err != nil {
-		return selection.MemoryContext{}, err
-	}
-
 	// FORM commits under these same owner locks. Taking them in this fixed
 	// order makes the candidate set stable until the Context is frozen, while
 	// shared read locks allow unrelated runs to select concurrently.
@@ -139,30 +157,22 @@ func (store *Store) SelectMemory(ctx context.Context, request selection.SelectRe
 		}
 	}
 
-	candidates, err := loadSelectionCandidates(ctx, tx, request.Scope, store.selectionPolicy.CanonicalCandidatesPerOwnerKind)
+	current, err := store.assembleMemorySelection(ctx, tx, request, queries, indexedRefs, processingSnapshot)
 	if err != nil {
 		return selection.MemoryContext{}, err
 	}
-	indexedCandidates, err := loadIndexedSelectionCandidates(ctx, tx, indexedRefs)
-	if err != nil {
-		return selection.MemoryContext{}, err
+	if current.hash() != prepared.hash() {
+		return selection.MemoryContext{}, selection.ErrSelectionStale
 	}
-	candidates = unionSelectionCandidates(candidates, indexedCandidates)
-	activations, err := selection.Select(queries, candidates, store.selectionRanker, store.selectionPolicy)
-	if err != nil {
-		return selection.MemoryContext{}, fmt.Errorf("select MemoryContext: %w", err)
-	}
-	if err := validateSelectedMemoryRefs(request.Constitution, activations, episodeEvidence); err != nil {
-		return selection.MemoryContext{}, err
-	}
+	activations, episodeEvidence := current.activations, current.evidence
 
 	contextRef := memoryContextRef(requestHash)
 	if _, err := tx.Exec(ctx, `
 		INSERT INTO memory_contexts (
 			tenant_ref, context_ref, scope_kind, agent_ref, relationship_ref,
 			session_ref, run_ref, request_hash, policy_ref,
-			constitution_ref, constitution_text
-		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+			constitution_ref, constitution_text,processing_snapshot
+		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11,$12)
 	`,
 		request.Scope.TenantRef,
 		contextRef,
@@ -174,7 +184,7 @@ func (store *Store) SelectMemory(ctx context.Context, request selection.SelectRe
 		requestHash[:],
 		store.selectionPolicy.Ref,
 		request.Constitution.MemoryRef,
-		request.Constitution.Text,
+		request.Constitution.Text, processingJSON(current.value.Processing),
 	); err != nil {
 		return selection.MemoryContext{}, storageError("freeze MemoryContext", err)
 	}
@@ -212,7 +222,7 @@ func (store *Store) SelectMemory(ctx context.Context, request selection.SelectRe
 	if err := tx.Commit(ctx); err != nil {
 		return selection.MemoryContext{}, storageError("commit MemoryContext assembly", err)
 	}
-	return buildMemoryContext(contextRef, request, activations, candidates, episodeEvidence), nil
+	return current.value, nil
 }
 
 func validSelectRequest(request selection.SelectRequest) bool {
@@ -505,12 +515,29 @@ func loadDispositionCandidates(ctx context.Context, tx *transaction, scope ledge
 	if err := rows.Err(); err != nil {
 		return nil, storageError("iterate Disposition candidates", err)
 	}
+	rows.Close()
+	if _, enrolled, err := readProcessingControl(ctx, tx, scope.TenantRef, false); err != nil {
+		return nil, err
+	} else if enrolled {
+		for i := range candidates {
+			candidates[i].Reenactments = 0
+			owner := selectionCandidateOwner(scope, candidates[i])
+			for ref := range reenactedEpisodes[candidates[i].VersionRef] {
+				if _, err := episodeProcessing(ctx, tx, owner, []string{ref}); deniedProcessing(err) {
+					continue
+				} else if err != nil {
+					return nil, err
+				}
+				candidates[i].Reenactments++
+			}
+		}
+	}
 	return candidates, nil
 }
 
-func (store *Store) searchMemoryIndex(ctx context.Context, scope ledger.Scope, queries []selection.Query) []scopedIndexCandidate {
+func (store *Store) searchMemoryIndex(ctx context.Context, scope ledger.Scope, queries []selection.Query, snapshot *processing.Snapshot) ([]scopedIndexCandidate, error) {
 	if store.memoryIndex == nil {
-		return nil
+		return nil, nil
 	}
 	result := make([]scopedIndexCandidate, 0)
 	seen := make(map[string]struct{})
@@ -521,10 +548,16 @@ func (store *Store) searchMemoryIndex(ctx context.Context, scope ledger.Scope, q
 		}
 		for _, query := range queries {
 			limit := store.selectionPolicy.CanonicalCandidatesPerOwnerKind
-			candidates, _ := store.memoryIndex.Search(ctx, memoryindex.Query{
-				Scope: indexScope, Text: query.Text,
+			candidates, err := store.memoryIndex.Search(ctx, memoryindex.Query{
+				Scope: indexScope, Text: query.Text, Processing: snapshot,
 				Limit: limit,
 			})
+			if err != nil {
+				if snapshot != nil || errors.Is(err, processing.ErrContextRequired) || errors.Is(err, processing.ErrDenied) || errors.Is(err, processing.ErrUnavailable) {
+					return nil, err
+				}
+				continue
+			}
 			if len(candidates) > limit {
 				candidates = candidates[:limit]
 			}
@@ -547,7 +580,7 @@ func (store *Store) searchMemoryIndex(ctx context.Context, scope ledger.Scope, q
 			laneOrder++
 		}
 	}
-	return result
+	return result, nil
 }
 
 func loadIndexedSelectionCandidates(ctx context.Context, tx *transaction, indexed []scopedIndexCandidate) ([]selection.Candidate, error) {
@@ -763,9 +796,9 @@ func unionSelectionCandidates(canonical, indexed []selection.Candidate) []select
 
 func loadMemoryContext(ctx context.Context, tx *transaction, request selection.SelectRequest, requestHash [sha256.Size]byte) (selection.MemoryContext, bool, error) {
 	var contextRef, constitutionRef, constitutionText string
-	var storedHash []byte
+	var storedHash, processingData []byte
 	err := tx.QueryRow(ctx, `
-		SELECT context_ref, request_hash, constitution_ref, constitution_text
+		SELECT context_ref, request_hash, constitution_ref, constitution_text,processing_snapshot
 		FROM memory_contexts
 		WHERE tenant_ref = $1
 		  AND scope_kind = $2
@@ -780,7 +813,7 @@ func loadMemoryContext(ctx context.Context, tx *transaction, request selection.S
 		request.Scope.RelationshipRef,
 		request.Scope.SessionRef,
 		request.RunRef,
-	).Scan(&contextRef, &storedHash, &constitutionRef, &constitutionText)
+	).Scan(&contextRef, &storedHash, &constitutionRef, &constitutionText, &processingData)
 	if errors.Is(err, errNoRows) {
 		return selection.MemoryContext{}, false, nil
 	}
@@ -792,6 +825,10 @@ func loadMemoryContext(ctx context.Context, tx *transaction, request selection.S
 	}
 
 	contextValue := selection.MemoryContext{Ref: contextRef, RunRef: request.RunRef, Scope: request.Scope}
+	contextValue.Processing, err = decodeProcessing(processingData)
+	if err != nil {
+		return selection.MemoryContext{}, false, err
+	}
 	semanticKinds := make(map[string]string)
 	if constitutionRef != "" {
 		contextValue.Constitution = selection.Constitution{MemoryRef: constitutionRef, Text: constitutionText}

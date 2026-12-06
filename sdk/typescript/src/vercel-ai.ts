@@ -199,6 +199,9 @@ class Adapter<Result extends TextResult>
         : { constitution }),
     });
 
+    if (memoryContext.processing !== undefined) {
+      throw new Error("controlled Context requires a Harness with per-attempt qualification");
+    }
     const rendered = renderMemoryContext(
       memoryContext,
       this.budget.renderOptions,

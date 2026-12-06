@@ -93,6 +93,12 @@ func (store *Store) RecordMemoryDelivery(ctx context.Context, delivery ledger.Me
 // ReportOutcome admits an immutable result SourceEvent, attaches its outcome
 // relation, and freezes optional delivery attribution in one transaction.
 func (store *Store) ReportOutcome(ctx context.Context, report ledger.OutcomeReport) (ledger.OutcomeReceipt, error) {
+	var normalizeErr error
+	report.Event, normalizeErr = ledger.NormalizeSource(report.Event)
+	if normalizeErr != nil {
+		return ledger.OutcomeReceipt{}, fmt.Errorf("%w: %v", ledger.ErrInvalidOutcomeReport, normalizeErr)
+	}
+
 	if err := ledger.ValidateOutcomeReport(report); err != nil {
 		return ledger.OutcomeReceipt{}, err
 	}
@@ -100,13 +106,23 @@ func (store *Store) ReportOutcome(ctx context.Context, report ledger.OutcomeRepo
 	relatedRefs := sortedRefs(report.RelatedSourceEventRefs)
 	requestHash := outcomeReportHash(report, deliveryRefs, relatedRefs)
 	outcomeRef := outcomeEventRef(report)
+	if report.Event.Processing != nil {
+		if receipt, found, err := loadOutcomeReceipt(ctx, store.pool, report, requestHash); err != nil {
+			return ledger.OutcomeReceipt{}, err
+		} else if found {
+			return receipt, nil
+		}
+		if err := store.prepareSourceAdmission(ctx, report.Event); err != nil {
+			return ledger.OutcomeReceipt{}, err
+		}
+	}
 
 	tx, err := store.pool.BeginTx(ctx, txOptions{})
 	if err != nil {
 		return ledger.OutcomeReceipt{}, storageError("begin Outcome report", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	if err := lockProcessingController(ctx, tx, report.Event.Scope.TenantRef); err != nil {
+	if err := lockProcessingSnapshot(ctx, tx, report.Event.Scope.TenantRef, report.Event.Processing); err != nil {
 		return ledger.OutcomeReceipt{}, err
 	}
 	if err := tx.acquireLock(ctx, feedbackRequestLockKey("outcome", report.Event.Scope.TenantRef, report.IdempotencyKey)); err != nil {
@@ -274,7 +290,7 @@ func loadDeliverableMemoryRefs(ctx context.Context, tx *transaction, delivery le
 	return allowed, nil
 }
 
-func loadOutcomeReceipt(ctx context.Context, tx *transaction, report ledger.OutcomeReport, requestHash [sha256.Size]byte) (ledger.OutcomeReceipt, bool, error) {
+func loadOutcomeReceipt(ctx context.Context, tx processingQuerier, report ledger.OutcomeReport, requestHash [sha256.Size]byte) (ledger.OutcomeReceipt, bool, error) {
 	var receipt ledger.OutcomeReceipt
 	var storedHash []byte
 	err := tx.QueryRow(ctx, `
@@ -451,6 +467,7 @@ func outcomeReportHash(report ledger.OutcomeReport, deliveryRefs, relatedRefs []
 		fields[0] = "outcome-report.v2"
 		fields = append(fields, "constitution.v1", report.Event.Constitution.MemoryRef, report.Event.Constitution.Text)
 	}
+	fields = append(fields, sourceProcessingHashFields(report.Event)...)
 	return hashFields(fields...)
 }
 

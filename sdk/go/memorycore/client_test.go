@@ -437,3 +437,43 @@ func (server *testMemoryCoreServer) SelectMemory(ctx context.Context, request *m
 	server.authorization = incoming.Get("authorization")[0]
 	return &memoryv1.MemoryContext{Scope: request.GetScope()}, nil
 }
+
+func (fake *fakeRPC) ObserveSourceEventQualified(ctx context.Context, request *memoryv1.ObserveSourceEventQualifiedRequest, options ...grpc.CallOption) (*memoryv1.ObserveSourceEventQualifiedResponse, error) {
+	value, err := fake.ObserveSourceEvent(ctx, request.GetRequest(), options...)
+	if err != nil {
+		return nil, err
+	}
+	return &memoryv1.ObserveSourceEventQualifiedResponse{Receipt: value}, nil
+}
+
+func (fake *fakeRPC) SelectMemoryQualified(ctx context.Context, request *memoryv1.SelectMemoryQualifiedRequest, options ...grpc.CallOption) (*memoryv1.SelectMemoryQualifiedResponse, error) {
+	value, err := fake.SelectMemory(ctx, request.GetRequest(), options...)
+	if err != nil {
+		return nil, err
+	}
+	return &memoryv1.SelectMemoryQualifiedResponse{Context: value}, nil
+}
+
+func (fake *fakeRPC) RecordMemoryDeliveryQualified(ctx context.Context, request *memoryv1.RecordMemoryDeliveryQualifiedRequest, options ...grpc.CallOption) (*memoryv1.RecordMemoryDeliveryQualifiedResponse, error) {
+	value, err := fake.RecordMemoryDelivery(ctx, request.GetRequest(), options...)
+	if err != nil {
+		return nil, err
+	}
+	return &memoryv1.RecordMemoryDeliveryQualifiedResponse{Receipt: value}, nil
+}
+
+func (fake *fakeRPC) ReportOutcomeQualified(ctx context.Context, request *memoryv1.ReportOutcomeQualifiedRequest, options ...grpc.CallOption) (*memoryv1.ReportOutcomeQualifiedResponse, error) {
+	value, err := fake.ReportOutcome(ctx, request.GetRequest(), options...)
+	if err != nil {
+		return nil, err
+	}
+	return &memoryv1.ReportOutcomeQualifiedResponse{Receipt: value}, nil
+}
+
+func (server *testMemoryCoreServer) SelectMemoryQualified(ctx context.Context, request *memoryv1.SelectMemoryQualifiedRequest) (*memoryv1.SelectMemoryQualifiedResponse, error) {
+	value, err := server.SelectMemory(ctx, request.GetRequest())
+	if err != nil {
+		return nil, err
+	}
+	return &memoryv1.SelectMemoryQualifiedResponse{Context: value}, nil
+}

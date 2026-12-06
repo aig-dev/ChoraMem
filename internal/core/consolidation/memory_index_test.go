@@ -26,9 +26,12 @@ func TestSearchMemoryIndexDeduplicatesBoundsAndFailsOpen(t *testing.T) {
 	}}
 	scope := memoryindex.Scope{TenantRef: "tenant", AgentRef: "agent", RelationshipRef: "relationship"}
 
-	got := SearchMemoryIndex(context.Background(), index, scope, []string{
+	got, err := SearchMemoryIndex(context.Background(), index, scope, []string{
 		"same situation", " same situation ", "", "provider failure",
-	}, 2)
+	}, 2, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	if !reflect.DeepEqual(got.EpisodeRefs, []string{"episode-1", "episode-2"}) ||
 		len(got.RecollectionRefs) != 0 || len(got.DispositionRefs) != 0 {

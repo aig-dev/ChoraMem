@@ -40,8 +40,9 @@ type Config struct {
 const DefaultTimeout = 10 * time.Second
 
 var (
-	ErrInvalidRequest = errors.New("invalid MemoryCore request")
-	ErrInvalidToken   = errors.New("invalid MemoryCore bearer token")
+	ErrInvalidResponse = errors.New("invalid MemoryCore qualified response")
+	ErrInvalidRequest  = errors.New("invalid MemoryCore request")
+	ErrInvalidToken    = errors.New("invalid MemoryCore bearer token")
 )
 
 type Client struct {
@@ -129,7 +130,14 @@ func (client *Client) ObserveSourceEvent(ctx context.Context, request *memoryv1.
 		return nil, err
 	}
 	defer cancel()
-	return client.rpc.ObserveSourceEvent(callContext, request, options...)
+	response, err := client.rpc.ObserveSourceEventQualified(callContext, &memoryv1.ObserveSourceEventQualifiedRequest{Request: request}, options...)
+	if err != nil {
+		return nil, err
+	}
+	if response.GetReceipt() == nil {
+		return nil, ErrInvalidResponse
+	}
+	return response.GetReceipt(), nil
 }
 
 func (client *Client) SelectMemory(ctx context.Context, request *memoryv1.SelectMemoryRequest, options ...grpc.CallOption) (*memoryv1.MemoryContext, error) {
@@ -145,7 +153,14 @@ func (client *Client) SelectMemory(ctx context.Context, request *memoryv1.Select
 		return nil, err
 	}
 	defer cancel()
-	return client.rpc.SelectMemory(callContext, request, options...)
+	response, err := client.rpc.SelectMemoryQualified(callContext, &memoryv1.SelectMemoryQualifiedRequest{Request: request}, options...)
+	if err != nil {
+		return nil, err
+	}
+	if response.GetContext() == nil {
+		return nil, ErrInvalidResponse
+	}
+	return response.GetContext(), nil
 }
 
 // ReplayMemoryContext reads the original Context; Constitution must be absent.
@@ -178,7 +193,14 @@ func (client *Client) RecordMemoryDelivery(ctx context.Context, request *memoryv
 		return nil, err
 	}
 	defer cancel()
-	return client.rpc.RecordMemoryDelivery(callContext, request, options...)
+	response, err := client.rpc.RecordMemoryDeliveryQualified(callContext, &memoryv1.RecordMemoryDeliveryQualifiedRequest{Request: request}, options...)
+	if err != nil {
+		return nil, err
+	}
+	if response.GetReceipt() == nil {
+		return nil, ErrInvalidResponse
+	}
+	return response.GetReceipt(), nil
 }
 
 func (client *Client) ReportOutcome(ctx context.Context, request *memoryv1.ReportOutcomeRequest, options ...grpc.CallOption) (*memoryv1.OutcomeReceipt, error) {
@@ -194,7 +216,14 @@ func (client *Client) ReportOutcome(ctx context.Context, request *memoryv1.Repor
 		return nil, err
 	}
 	defer cancel()
-	return client.rpc.ReportOutcome(callContext, request, options...)
+	response, err := client.rpc.ReportOutcomeQualified(callContext, &memoryv1.ReportOutcomeQualifiedRequest{Request: request}, options...)
+	if err != nil {
+		return nil, err
+	}
+	if response.GetReceipt() == nil {
+		return nil, ErrInvalidResponse
+	}
+	return response.GetReceipt(), nil
 }
 
 func requestTenant(scope *memoryv1.MemoryScope) (string, error) {

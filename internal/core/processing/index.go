@@ -6,25 +6,33 @@ import (
 	"github.com/aig-dev/ChoraMem/processing"
 )
 
-// GuardLegacySearch checks every semantic query, including secondary lanes.
-// It is a local enrollment gate, not an Index-side publication barrier.
-func GuardLegacySearch(index memoryindex.Index, admit func(context.Context, string) error) memoryindex.Index {
+// GuardSearch checks every semantic query, including secondary lanes.
+// It qualifies a fresh source snapshot outside storage transactions; the Index
+// also enforces its own publication barrier and per-provider-attempt checks.
+func GuardSearch(index memoryindex.Index, admit func(context.Context, string, *processing.Snapshot) error) memoryindex.Index {
 	if index == nil {
 		return nil
 	}
-	return &legacySearch{Index: index, admit: admit}
+	return &qualifiedSearch{Index: index, admit: admit}
 }
 
-type legacySearch struct {
+type qualifiedSearch struct {
 	memoryindex.Index
-	admit func(context.Context, string) error
+	admit func(context.Context, string, *processing.Snapshot) error
 }
 
-func (index *legacySearch) Search(ctx context.Context, query memoryindex.Query) ([]memoryindex.Candidate, error) {
+func (index *qualifiedSearch) Search(ctx context.Context, query memoryindex.Query) ([]memoryindex.Candidate, error) {
+	if query.Processing != nil {
+		value, err := processing.Normalize(*query.Processing)
+		if err != nil {
+			return nil, err
+		}
+		query.Processing = &value
+	}
 	if index.admit == nil {
 		return nil, processing.ErrContextRequired
 	}
-	if err := index.admit(ctx, query.Scope.TenantRef); err != nil {
+	if err := index.admit(ctx, query.Scope.TenantRef, query.Processing); err != nil {
 		return nil, err
 	}
 	return index.Index.Search(ctx, query)

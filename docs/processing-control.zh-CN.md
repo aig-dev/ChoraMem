@@ -1,6 +1,6 @@
 # 公共处理控制
 
-2026-12-06：控制接口、精确确认与独立资格检查已实现；可信来源接纳、队列快照与 Worker 逐次检查仍在实施。此阶段登记一个控制者会关闭其旧处理入口，不能用于宣称受控正向流程已经可用。完整产品链路须使用兼容的 Core、Worker 和 Index 固定版本。
+2026-12-06：公共控制、可信来源初次接纳、持久 Job 快照、Core 选择／写入与投影资格已实现。逐次模型调用与 Index 回查接线仍在实施，实际旧 Worker 拒绝受控请求；本阶段不能宣称完整受控模型流程已可用。部署必须使用兼容的 Core、Worker 和 Index 固定版本。
 
 ## 公开接口与权威
 
@@ -18,7 +18,7 @@ Set 的步骤依次为：持久化 Stage → 释放事务 → Index ApplyProcess
 
 Check 先用一次数据库语句核对所有 grants，要求 enabled、generation 精确匹配且 applied_generation 已追上；然后在无事务状态下访问来源 authority，最后重新核对所有 grants。缺失、未确认、撤回或陈旧代次拒绝；一个来源控制者撤回也阻止其他 requester 使用它。重新授权不会刷新旧请求。快照规范化与 64 KiB 身份字节预算在公共 `processing` 包和公共 protobuf 中定义，来源 anchors 与代次不是内容读取许可。
 
-四个 purpose 取值为 `memory.index.search`、`memory.index.upsert`、`memory.consolidation`、`memory.select`。未知值拒绝。独立且从未登记的调用者可以省略 processing；登记后不能通过省略快照退回旧模式。
+五个 purpose 取值为 `memory.source.admit`、`memory.index.search`、`memory.index.upsert`、`memory.consolidation`、`memory.select`。未知值拒绝。独立且从未登记的调用者可以省略 processing；登记后不能通过省略快照退回旧模式。
 
 ## 来源 authority
 
@@ -59,6 +59,20 @@ Core 不持有产品的内容权限数据库。操作方配置固定 HTTP(S) URL
 
 同代重试可收敛部分失败。配置变化、重启不能删除 processing_controls 来恢复旧模式；Index Reset 也保留控制记录。普通事实保存与 DELETE 清理保持可用。Go、Python、TypeScript SDK 仅映射字段、认证与 deadline，不复制控制状态机。
 
+## 来源、任务与复用
+
+`SourceEvent.provenance` 是由可信 Harness 提供的全部来源控制者／物理来源闭包；`processing` 是首次接纳时的不可变快照。Outcome 使用相同字段。Core 不从 actor、tenant 或文本推断所有者，也不把来源声明当读取许可。新接纳在事务外核对来源 authority，随后稳定排序锁定全部控制者、重查当前代次，再保存原始来源。精确重放只恢复原事实；第一次没有 admission 的历史来源不能补上新代次。
+
+新客户端的四个 lifecycle 方法一律调用 `ObserveSourceEventQualified`、`SelectMemoryQualified`、`RecordMemoryDeliveryQualified`、`ReportOutcomeQualified`。它们使用显式 request／receipt 或 context envelope，旧服务会拒绝未知方法，客户端不回退。旧 Select 拒绝已登记调用者；旧 intake 不接受 processing，普通第一方保存仍可用。
+
+既有 `consolidation_jobs` 和 `memory_index_operations` 保存操作快照；失效 Job 终止并让后续合格工作推进。Worker 输入的所有实际依赖，包括没有出现在模型 BASIS 中的旧记忆、提示与辅助来源，都必须加入 Job，重试只能加入新依赖，不能刷新或删去已见代次。最终提交按全部控制者 → Job／run／owner 顺序锁定并重建输入，网络调用不持事务。
+
+完成的 Recollection／Seed 版本保存不可变来源闭包。新任务可依据当前来源权限重新取得代次并复用完成结果；旧 raw Episode 仍须原始 admission，不能借结果展开旧正文。已排队投影保留原代次，独立结果重建使用当前许可，旧 raw 投影不复活，DELETE 始终可清理。
+
+Select 冻结并返回完整 `MemoryContext.processing`。排名时不合格的 raw anchor 只保留因果身份，不参与文字／索引匹配或 EpisodeEvidence；结果来源仍需当前资格。精确 Select／Replay 读取已冻结 Context，不刷新代次、不调用外部服务；它不是再次向模型外发的许可证。
+
+迁移 006 只向现有来源、Job、版本、投影操作和 Context 表增加 JSON 元数据，活动表仍为 20 张。Go／Python／TypeScript 薄 SDK 保留原调用方法名并使用 qualified RPC。示例 OpenAI Agents／Vercel AI Harness 尚无逐次 Provider 检查，明确拒绝带 processing 的 Context；需要受控 Harness 的调用方应使用薄 SDK 并在实际外发边界检查。
+
 ## 当前剩余工作
 
-本接口尚未开放已登记租户的正向 Select/Consolidate 路径。后续需把可信来源的初次接纳与每次操作的代次快照持久化到现有来源、Job 和结果上，增加 Worker 每次真实外部尝试的资格回查，并接线 Index 的 Core 回查。旧无上下文 Job 不因重新授权复活；完成结果的复用必须重新校验其真实来源。完整验收包括独立进程中的允许、撤回、重启、旧任务拒绝和新授权工作，不以控制接口的单独成功替代。
+Core 正向存储与公共生命周期合同已通过双数据库测试；真实 Worker 的受控执行、Index 到 Core 的资格回查和产品 CONTROL 消费仍未接通。实际旧 Worker 对带快照的请求关闭，不能剥掉元数据后继续执行。完整跨进程允许／撤回／重启／重授验收在后续阶段完成，账号统一授权 API 与界面不能提前标记生效。见 [来源与任务阶段证据](evidence/2026-12-06-qualified-memory-lifecycle.md)。

@@ -9,6 +9,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"github.com/aig-dev/ChoraMem/processing"
 	"net"
 	"time"
 
@@ -24,10 +25,11 @@ import (
 
 // Store is the MySQL 8 authority for deterministic causal intake.
 type Store struct {
-	pool            *database
-	memoryIndex     memoryindex.Index
-	selectionRanker selection.Ranker
-	selectionPolicy selection.Policy
+	processingQualifier processingguard.Qualifier
+	pool                *database
+	memoryIndex         memoryindex.Index
+	selectionRanker     selection.Ranker
+	selectionPolicy     selection.Policy
 }
 
 var _ corestorage.CoreStore = (*Store)(nil)
@@ -38,7 +40,9 @@ type Option func(*Store)
 // always rehydrates returned refs from MySQL before activation.
 func WithMemoryIndex(index memoryindex.Index) Option {
 	return func(store *Store) {
-		store.memoryIndex = processingguard.GuardLegacySearch(index, store.requireLegacyProcessing)
+		store.memoryIndex = processingguard.GuardSearch(index, func(ctx context.Context, tenant string, snapshot *processing.Snapshot) error {
+			return store.qualifyProcessing(ctx, tenant, processing.PurposeIndexSearch, snapshot)
+		})
 	}
 }
 
@@ -126,6 +130,9 @@ func (store *Store) Migrate(ctx context.Context) error {
 	if _, err := tx.Exec(ctx, migrations.MySQLProcessingControlSQL); err != nil {
 		return storageError("migrate processing control", err)
 	}
+	if _, err := tx.Exec(ctx, migrations.MySQLProcessingProvenanceSQL); err != nil {
+		return storageError("migrate source processing provenance", err)
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return storageError("commit causal intake migration", err)
 	}
@@ -138,8 +145,24 @@ func (store *Store) Observe(ctx context.Context, idempotencyKey string, event le
 	if !ledger.ValidStableRef(idempotencyKey) {
 		return ledger.ObserveReceipt{}, errors.New("idempotency key is required")
 	}
+	var normalizeErr error
+	event, normalizeErr = ledger.NormalizeSource(event)
+	if normalizeErr != nil {
+		return ledger.ObserveReceipt{}, normalizeErr
+	}
 	if err := ledger.Validate(event, binding); err != nil {
 		return ledger.ObserveReceipt{}, err
+	}
+
+	if event.Processing != nil {
+		if receipt, found, err := loadObserveReceipt(ctx, store.pool, idempotencyKey, event, requestHash(event, binding)); err != nil {
+			return ledger.ObserveReceipt{}, err
+		} else if found {
+			return receipt, nil
+		}
+		if err := store.prepareSourceAdmission(ctx, event); err != nil {
+			return ledger.ObserveReceipt{}, err
+		}
 	}
 
 	tx, err := store.pool.BeginTx(ctx, txOptions{})
@@ -148,7 +171,7 @@ func (store *Store) Observe(ctx context.Context, idempotencyKey string, event le
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	if err := lockProcessingController(ctx, tx, event.Scope.TenantRef); err != nil {
+	if err := lockProcessingSnapshot(ctx, tx, event.Scope.TenantRef, event.Processing); err != nil {
 		return ledger.ObserveReceipt{}, err
 	}
 
@@ -235,8 +258,8 @@ func admitSource(ctx context.Context, tx *transaction, event ledger.SourceEvent)
 	tag, err := tx.Exec(ctx, `
 		INSERT INTO source_events (
 			tenant_ref, scope_kind, agent_ref, relationship_ref, session_ref,
-			source_ref, actor_kind, actor_ref, source_text, constitution_ref, constitution_text
-		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+			source_ref, actor_kind, actor_ref, source_text, constitution_ref, constitution_text,processing_sources,processing_admission
+		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
 		ON DUPLICATE KEY UPDATE source_ref = source_events.source_ref
 	`,
 		event.Scope.TenantRef,
@@ -250,40 +273,20 @@ func admitSource(ctx context.Context, tx *transaction, event ledger.SourceEvent)
 		event.Text,
 		event.Constitution.MemoryRef,
 		event.Constitution.Text,
+		sourceProvenanceJSON(event), sourceAdmissionJSON(event),
 	)
 	if err != nil {
 		return storageError("admit source event", err)
 	}
 	if tag.RowsAffected() == 1 {
+		if event.Processing != nil {
+			return requireProcessingLocked(ctx, tx, event.Scope.TenantRef, event.Processing)
+		}
 		return nil
 	}
 
-	var actorKind ledger.ActorKind
-	var actorRef, text string
-	var constitution ledger.Constitution
-	if err := tx.QueryRow(ctx, `
-		SELECT actor_kind, actor_ref, source_text, constitution_ref, constitution_text
-		FROM source_events
-		WHERE tenant_ref = $1
-		  AND scope_kind = $2
-		  AND agent_ref = $3
-		  AND relationship_ref = $4
-		  AND session_ref = $5
-		  AND source_ref = $6
-	`,
-		event.Scope.TenantRef,
-		event.Scope.Kind,
-		event.Scope.AgentRef,
-		event.Scope.RelationshipRef,
-		event.Scope.SessionRef,
-		event.Ref,
-	).Scan(&actorKind, &actorRef, &text, &constitution.MemoryRef, &constitution.Text); err != nil {
-		return storageError("load immutable source event", err)
-	}
-	if actorKind != event.ActorKind || actorRef != event.ActorRef || text != event.Text || constitution != event.Constitution {
-		return fmt.Errorf("%w: %s", ledger.ErrSourceEventConflict, event.Ref)
-	}
-	return nil
+	_, err = matchImmutableSource(ctx, tx, event)
+	return err
 }
 
 func appendLinkAndMaterialize(ctx context.Context, tx *transaction, event ledger.SourceEvent, binding ledger.EpisodeBinding) (string, bool, error) {
@@ -534,6 +537,7 @@ func requestHash(event ledger.SourceEvent, binding ledger.EpisodeBinding) [sha25
 		fields[0] = "observe-request.v2"
 		fields = append(fields, "constitution.v1", event.Constitution.MemoryRef, event.Constitution.Text)
 	}
+	fields = append(fields, sourceProcessingHashFields(event)...)
 	return hashFields(fields...)
 }
 

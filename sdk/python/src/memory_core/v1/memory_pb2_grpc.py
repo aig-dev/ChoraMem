@@ -50,6 +50,26 @@ class MemoryCoreStub(object):
                 request_serializer=memory__core_dot_v1_dot_memory__pb2.CheckProcessingRequest.SerializeToString,
                 response_deserializer=memory__core_dot_v1_dot_memory__pb2.CheckProcessingResponse.FromString,
                 _registered_method=True)
+        self.ObserveSourceEventQualified = channel.unary_unary(
+                '/memory.v1.MemoryCore/ObserveSourceEventQualified',
+                request_serializer=memory__core_dot_v1_dot_memory__pb2.ObserveSourceEventQualifiedRequest.SerializeToString,
+                response_deserializer=memory__core_dot_v1_dot_memory__pb2.ObserveSourceEventQualifiedResponse.FromString,
+                _registered_method=True)
+        self.SelectMemoryQualified = channel.unary_unary(
+                '/memory.v1.MemoryCore/SelectMemoryQualified',
+                request_serializer=memory__core_dot_v1_dot_memory__pb2.SelectMemoryQualifiedRequest.SerializeToString,
+                response_deserializer=memory__core_dot_v1_dot_memory__pb2.SelectMemoryQualifiedResponse.FromString,
+                _registered_method=True)
+        self.RecordMemoryDeliveryQualified = channel.unary_unary(
+                '/memory.v1.MemoryCore/RecordMemoryDeliveryQualified',
+                request_serializer=memory__core_dot_v1_dot_memory__pb2.RecordMemoryDeliveryQualifiedRequest.SerializeToString,
+                response_deserializer=memory__core_dot_v1_dot_memory__pb2.RecordMemoryDeliveryQualifiedResponse.FromString,
+                _registered_method=True)
+        self.ReportOutcomeQualified = channel.unary_unary(
+                '/memory.v1.MemoryCore/ReportOutcomeQualified',
+                request_serializer=memory__core_dot_v1_dot_memory__pb2.ReportOutcomeQualifiedRequest.SerializeToString,
+                response_deserializer=memory__core_dot_v1_dot_memory__pb2.ReportOutcomeQualifiedResponse.FromString,
+                _registered_method=True)
         self.ObserveSourceEvent = channel.unary_unary(
                 '/memory.v1.MemoryCore/ObserveSourceEvent',
                 request_serializer=memory__core_dot_v1_dot_memory__pb2.ObserveSourceEventRequest.SerializeToString,
@@ -98,6 +118,32 @@ class MemoryCoreServicer(object):
     def CheckProcessing(self, request, context):
         """Read-only execution check. This grants no fact, control or content-write authority.
         """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def ObserveSourceEventQualified(self, request, context):
+        """New clients always use these version-fenced lifecycle methods, including
+        independent unregistered callers. Never fall back to an unqualified RPC.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def SelectMemoryQualified(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def RecordMemoryDeliveryQualified(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def ReportOutcomeQualified(self, request, context):
+        """Missing associated documentation comment in .proto file."""
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
@@ -156,6 +202,26 @@ def add_MemoryCoreServicer_to_server(servicer, server):
                     servicer.CheckProcessing,
                     request_deserializer=memory__core_dot_v1_dot_memory__pb2.CheckProcessingRequest.FromString,
                     response_serializer=memory__core_dot_v1_dot_memory__pb2.CheckProcessingResponse.SerializeToString,
+            ),
+            'ObserveSourceEventQualified': grpc.unary_unary_rpc_method_handler(
+                    servicer.ObserveSourceEventQualified,
+                    request_deserializer=memory__core_dot_v1_dot_memory__pb2.ObserveSourceEventQualifiedRequest.FromString,
+                    response_serializer=memory__core_dot_v1_dot_memory__pb2.ObserveSourceEventQualifiedResponse.SerializeToString,
+            ),
+            'SelectMemoryQualified': grpc.unary_unary_rpc_method_handler(
+                    servicer.SelectMemoryQualified,
+                    request_deserializer=memory__core_dot_v1_dot_memory__pb2.SelectMemoryQualifiedRequest.FromString,
+                    response_serializer=memory__core_dot_v1_dot_memory__pb2.SelectMemoryQualifiedResponse.SerializeToString,
+            ),
+            'RecordMemoryDeliveryQualified': grpc.unary_unary_rpc_method_handler(
+                    servicer.RecordMemoryDeliveryQualified,
+                    request_deserializer=memory__core_dot_v1_dot_memory__pb2.RecordMemoryDeliveryQualifiedRequest.FromString,
+                    response_serializer=memory__core_dot_v1_dot_memory__pb2.RecordMemoryDeliveryQualifiedResponse.SerializeToString,
+            ),
+            'ReportOutcomeQualified': grpc.unary_unary_rpc_method_handler(
+                    servicer.ReportOutcomeQualified,
+                    request_deserializer=memory__core_dot_v1_dot_memory__pb2.ReportOutcomeQualifiedRequest.FromString,
+                    response_serializer=memory__core_dot_v1_dot_memory__pb2.ReportOutcomeQualifiedResponse.SerializeToString,
             ),
             'ObserveSourceEvent': grpc.unary_unary_rpc_method_handler(
                     servicer.ObserveSourceEvent,
@@ -265,6 +331,114 @@ class MemoryCore(object):
             '/memory.v1.MemoryCore/CheckProcessing',
             memory__core_dot_v1_dot_memory__pb2.CheckProcessingRequest.SerializeToString,
             memory__core_dot_v1_dot_memory__pb2.CheckProcessingResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ObserveSourceEventQualified(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/memory.v1.MemoryCore/ObserveSourceEventQualified',
+            memory__core_dot_v1_dot_memory__pb2.ObserveSourceEventQualifiedRequest.SerializeToString,
+            memory__core_dot_v1_dot_memory__pb2.ObserveSourceEventQualifiedResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def SelectMemoryQualified(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/memory.v1.MemoryCore/SelectMemoryQualified',
+            memory__core_dot_v1_dot_memory__pb2.SelectMemoryQualifiedRequest.SerializeToString,
+            memory__core_dot_v1_dot_memory__pb2.SelectMemoryQualifiedResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def RecordMemoryDeliveryQualified(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/memory.v1.MemoryCore/RecordMemoryDeliveryQualified',
+            memory__core_dot_v1_dot_memory__pb2.RecordMemoryDeliveryQualifiedRequest.SerializeToString,
+            memory__core_dot_v1_dot_memory__pb2.RecordMemoryDeliveryQualifiedResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ReportOutcomeQualified(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/memory.v1.MemoryCore/ReportOutcomeQualified',
+            memory__core_dot_v1_dot_memory__pb2.ReportOutcomeQualifiedRequest.SerializeToString,
+            memory__core_dot_v1_dot_memory__pb2.ReportOutcomeQualifiedResponse.FromString,
             options,
             channel_credentials,
             insecure,

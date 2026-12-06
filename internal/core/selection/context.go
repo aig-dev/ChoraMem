@@ -2,6 +2,7 @@ package selection
 
 import (
 	"errors"
+	"github.com/aig-dev/ChoraMem/processing"
 
 	"github.com/aig-dev/ChoraMem/internal/core/ledger"
 )
@@ -10,6 +11,7 @@ var (
 	ErrInvalidSelectRequest  = errors.New("invalid SelectMemory request")
 	ErrRunConflict           = errors.New("run ref already identifies a different MemoryContext request")
 	ErrMemoryContextNotFound = errors.New("frozen MemoryContext not found")
+	ErrSelectionStale        = errors.New("Memory selection changed before publication")
 	ErrAmbiguousMemoryRef    = errors.New("memory ref resolves to multiple semantic kinds")
 )
 
@@ -52,6 +54,7 @@ type EpisodeEvidence struct {
 }
 
 type MemoryContext struct {
+	Processing      *processing.Snapshot
 	Ref             string
 	RunRef          string
 	Scope           ledger.Scope

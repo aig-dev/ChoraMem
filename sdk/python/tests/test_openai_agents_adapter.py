@@ -382,3 +382,14 @@ async def test_outcome_is_reported_only_from_explicit_identity() -> None:
         actor_ref="user-1",
         constitution=memory_pb2.Constitution(memory_ref="role-v1", text="Listen first"),
     )
+
+
+@pytest.mark.asyncio
+async def test_frozen_controlled_context_never_enters_unqualified_runner() -> None:
+    from memory_core import processing_pb2
+    memory = Memory(memory_pb2.MemoryContext(context_ref="frozen-controlled", processing=processing_pb2.Snapshot(requester_ref="tenant-1")))
+    runner = Runner()
+    with pytest.raises(RuntimeError, match="controlled Context"):
+        await OpenAIAgentsAdapter(memory, runner=runner).run_turn(object(), "question", identity=identity())
+    assert runner.calls == []
+    assert [call[0] for call in memory.calls] == ["observe", "select"]

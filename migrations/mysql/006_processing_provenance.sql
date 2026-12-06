@@ -1,0 +1,30 @@
+-- Independently guarded DDL resumes safely after MySQL auto-commit.
+SET @processing_source_ddl = IF((SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='source_events' AND column_name='processing_sources')=0, 'ALTER TABLE source_events ADD COLUMN processing_sources JSON NULL', 'SELECT 1');
+PREPARE processing_source_stmt FROM @processing_source_ddl;
+EXECUTE processing_source_stmt;
+DEALLOCATE PREPARE processing_source_stmt;
+SET @processing_source_ddl = IF((SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='source_events' AND column_name='processing_admission')=0, 'ALTER TABLE source_events ADD COLUMN processing_admission JSON NULL', 'SELECT 1');
+PREPARE processing_source_stmt FROM @processing_source_ddl;
+EXECUTE processing_source_stmt;
+DEALLOCATE PREPARE processing_source_stmt;
+
+SET @processing_source_ddl = IF((SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='consolidation_jobs' AND column_name='processing_snapshot')=0, 'ALTER TABLE consolidation_jobs ADD COLUMN processing_snapshot JSON NULL', 'SELECT 1');
+PREPARE processing_source_stmt FROM @processing_source_ddl;
+EXECUTE processing_source_stmt;
+DEALLOCATE PREPARE processing_source_stmt;
+SET @processing_source_ddl = IF((SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='recollection_versions' AND column_name='processing_sources')=0, 'ALTER TABLE recollection_versions ADD COLUMN processing_sources JSON NULL', 'SELECT 1');
+PREPARE processing_source_stmt FROM @processing_source_ddl;
+EXECUTE processing_source_stmt;
+DEALLOCATE PREPARE processing_source_stmt;
+SET @processing_source_ddl = IF((SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='seed_versions' AND column_name='processing_sources')=0, 'ALTER TABLE seed_versions ADD COLUMN processing_sources JSON NULL', 'SELECT 1');
+PREPARE processing_source_stmt FROM @processing_source_ddl;
+EXECUTE processing_source_stmt;
+DEALLOCATE PREPARE processing_source_stmt;
+SET @processing_source_ddl = IF((SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='memory_index_operations' AND column_name='processing_snapshot')=0, 'ALTER TABLE memory_index_operations ADD COLUMN processing_snapshot JSON NULL', 'SELECT 1');
+PREPARE processing_source_stmt FROM @processing_source_ddl;
+EXECUTE processing_source_stmt;
+DEALLOCATE PREPARE processing_source_stmt;
+SET @processing_source_ddl = IF((SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='memory_contexts' AND column_name='processing_snapshot')=0, 'ALTER TABLE memory_contexts ADD COLUMN processing_snapshot JSON NULL', 'SELECT 1');
+PREPARE processing_source_stmt FROM @processing_source_ddl;
+EXECUTE processing_source_stmt;
+DEALLOCATE PREPARE processing_source_stmt;

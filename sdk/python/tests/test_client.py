@@ -29,7 +29,7 @@ def rpc_cases() -> list[tuple[str, str, Any, Any]]:
          memory_pb2.CheckProcessingRequest(tenant_ref="tenant-1", purpose="memory.select"), memory_pb2.CheckProcessingResponse()),
         (
             "observe_source_event",
-            "/memory.v1.MemoryCore/ObserveSourceEvent",
+            "/memory.v1.MemoryCore/ObserveSourceEventQualified",
             memory_pb2.ObserveSourceEventRequest(
                 source_event=memory_pb2.SourceEvent(scope=scope())
             ),
@@ -37,7 +37,7 @@ def rpc_cases() -> list[tuple[str, str, Any, Any]]:
         ),
         (
             "select_memory",
-            "/memory.v1.MemoryCore/SelectMemory",
+            "/memory.v1.MemoryCore/SelectMemoryQualified",
             memory_pb2.SelectMemoryRequest(scope=scope()),
             memory_pb2.MemoryContext(),
         ),
@@ -49,13 +49,13 @@ def rpc_cases() -> list[tuple[str, str, Any, Any]]:
         ),
         (
             "record_memory_delivery",
-            "/memory.v1.MemoryCore/RecordMemoryDelivery",
+            "/memory.v1.MemoryCore/RecordMemoryDeliveryQualified",
             memory_pb2.MemoryDeliveryReceipt(scope=scope()),
             memory_pb2.ReceiptAck(),
         ),
         (
             "report_outcome",
-            "/memory.v1.MemoryCore/ReportOutcome",
+            "/memory.v1.MemoryCore/ReportOutcomeQualified",
             memory_pb2.ReportOutcomeRequest(scope=scope()),
             memory_pb2.OutcomeReceipt(),
         ),
@@ -79,7 +79,9 @@ async def test_all_rpcs_use_exact_tenant_token_and_default_deadline() -> None:
     )
 
     for method, path, request, response in all_cases:
-        assert await getattr(client, method)(request) is response
+        assert await getattr(client, method)(request) == response
+        sent = channel.calls[path].requests[-1]
+        assert (sent.request if path.endswith("Qualified") else sent) == request
         assert channel.calls[path].kwargs[-1] == {
             "timeout": 7.0,
             "metadata": (("authorization", "Bearer token:tenant-1"),),
@@ -119,12 +121,12 @@ async def test_bearer_token_rejects_any_unicode_whitespace(token: str) -> None:
     with pytest.raises(ValueError, match="whitespace"):
         await client.select_memory(memory_pb2.SelectMemoryRequest(scope=scope()))
 
-    assert channel.calls["/memory.v1.MemoryCore/SelectMemory"].requests == []
+    assert channel.calls["/memory.v1.MemoryCore/SelectMemoryQualified"].requests == []
 
 
 @pytest.mark.asyncio
 async def test_call_deadline_is_bounded_by_default_and_auth_is_sdk_owned() -> None:
-    path = "/memory.v1.MemoryCore/SelectMemory"
+    path = "/memory.v1.MemoryCore/SelectMemoryQualified"
     channel = channel_with_default_responses()
     client = AsyncMemoryClient(
         channel,
@@ -154,7 +156,7 @@ async def test_call_deadline_is_bounded_by_default_and_auth_is_sdk_owned() -> No
 
 @pytest.mark.asyncio
 async def test_validation_and_token_provider_fail_before_transport() -> None:
-    path = "/memory.v1.MemoryCore/SelectMemory"
+    path = "/memory.v1.MemoryCore/SelectMemoryQualified"
     channel = channel_with_default_responses()
 
     client = AsyncMemoryClient(channel, token_provider=lambda _: "token")
@@ -255,18 +257,26 @@ class FakeUnaryCall:
     async def __call__(self, request: Any, **kwargs: Any) -> Any:
         self.requests.append(request)
         self.kwargs.append(kwargs)
+        if isinstance(self.response, Exception):
+            raise self.response
         return self.response
 
 
 class FakeChannel:
     def __init__(self, responses: dict[str, Any]) -> None:
-        self.responses = responses
+        self.responses = {}
+        for path, response in responses.items():
+            if path.endswith("Qualified"):
+                name = path.rsplit("/", 1)[1]
+                field = "context" if name == "SelectMemoryQualified" else "receipt"
+                response = getattr(memory_pb2, name + "Response")(**{field: response})
+            self.responses[path] = response
         self.calls: dict[str, FakeUnaryCall] = {}
         self.close_count = 0
 
     def unary_unary(self, path: str, **_: Any) -> Callable[..., Any]:
         if path not in self.calls:
-            self.calls[path] = FakeUnaryCall(self.responses[path])
+            self.calls[path] = FakeUnaryCall(self.responses.get(path, RuntimeError("unexpected legacy RPC")))
         return self.calls[path]
 
     async def close(self) -> None:
@@ -275,3 +285,20 @@ class FakeChannel:
 
 def channel_with_default_responses() -> FakeChannel:
     return FakeChannel({path: response for _, path, _, response in rpc_cases()})
+
+
+@pytest.mark.asyncio
+async def test_qualified_failure_never_falls_back_or_accepts_empty_response() -> None:
+    for method, path, request, _ in rpc_cases():
+        if not path.endswith("Qualified"):
+            continue
+        for empty in (False, True):
+            channel = channel_with_default_responses()
+            client = AsyncMemoryClient(channel, token_provider=lambda _: "token")
+            name = path.rsplit("/", 1)[1]
+            channel.calls[path].response = (getattr(memory_pb2, name + "Response")()
+                if empty else RuntimeError("qualified protocol unavailable"))
+            with pytest.raises(RuntimeError, match="qualified"):
+                await getattr(client, method)(request)
+            assert len(channel.calls[path].requests) == 1
+            assert channel.calls[path.removesuffix("Qualified")].requests == []

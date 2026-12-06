@@ -3,6 +3,7 @@ package mysql
 import (
 	"context"
 	"errors"
+	"github.com/aig-dev/ChoraMem/processing"
 	"strings"
 
 	"github.com/aig-dev/ChoraMem/internal/core/consolidation"
@@ -23,34 +24,41 @@ func (store *Store) searchDispositionFormationEpisodes(
 	owner ownerScope,
 	episodes []episodeEvidence,
 	outcomes map[string]feedbackOutcome,
-) ([]string, bool) {
+	snapshot *processing.Snapshot,
+) ([]string, bool, error) {
 	if store.memoryIndex == nil {
-		return nil, false
+		return nil, false, nil
 	}
 	anchor, ok := currentDispositionFormationAnchor(episodes, outcomes)
 	if !ok {
-		return nil, false
+		return nil, false, nil
 	}
 	scope := memoryindex.Scope{
 		TenantRef: owner.TenantRef, AgentRef: owner.AgentRef, RelationshipRef: owner.RelationshipRef,
 	}
 	causalCandidates, err := store.memoryIndex.Search(ctx, memoryindex.Query{
-		Scope: scope, Text: dispositionFormationQuery(anchor), Limit: maxConsolidationIndexCandidates,
+		Scope: scope, Processing: snapshot, Text: dispositionFormationQuery(anchor), Limit: maxConsolidationIndexCandidates,
 	})
 	if err != nil {
-		return nil, false
+		if snapshot != nil || errors.Is(err, processing.ErrContextRequired) || errors.Is(err, processing.ErrDenied) || errors.Is(err, processing.ErrUnavailable) {
+			return nil, false, err
+		}
+		return nil, false, nil
 	}
 	rankings := [][]memoryindex.Candidate{causalCandidates}
 	if condition := dispositionFormationConditionQuery(anchor); condition != "" {
 		conditionCandidates, conditionErr := store.memoryIndex.Search(ctx, memoryindex.Query{
-			Scope: scope, Text: condition, Limit: maxConsolidationIndexCandidates,
+			Scope: scope, Processing: snapshot, Text: condition, Limit: maxConsolidationIndexCandidates,
 		})
+		if conditionErr != nil && (snapshot != nil || errors.Is(conditionErr, processing.ErrContextRequired) || errors.Is(conditionErr, processing.ErrDenied) || errors.Is(conditionErr, processing.ErrUnavailable)) {
+			return nil, false, conditionErr
+		}
 		if conditionErr == nil {
 			rankings = append(rankings, conditionCandidates)
 		}
 	}
 	refs := consolidation.FuseEpisodeCandidateRanks(maxConsolidationIndexCandidates, rankings...)
-	return refs, len(refs) > 0
+	return refs, len(refs) > 0, nil
 }
 
 func currentDispositionFormationAnchor(
@@ -167,6 +175,11 @@ func loadDispositionFormationPairs(
 			if indexedOwner != owner || len(loaded) != 1 {
 				continue
 			}
+			if _, err := episodeProcessing(ctx, querier, owner, []string{ref}); deniedProcessing(err) {
+				continue
+			} else if err != nil {
+				return nil, nil, err
+			}
 			episode = loaded[0]
 		}
 		if episode.SessionRef == "" || !episodeHasFormationRoles(episode) ||
@@ -241,6 +254,12 @@ func loadUniqueNonAgentFormationOutcome(
 	}
 	if count != 1 {
 		return feedbackOutcome{}, false, nil
+	}
+	rows.Close()
+	if _, err := outcomeProcessing(ctx, querier, owner, found.Ref); deniedProcessing(err) {
+		return feedbackOutcome{}, false, nil
+	} else if err != nil {
+		return feedbackOutcome{}, false, err
 	}
 	return found, true, nil
 }

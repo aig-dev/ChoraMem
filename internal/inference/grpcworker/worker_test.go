@@ -8,6 +8,7 @@ import (
 
 	inferencev1 "github.com/aig-dev/ChoraMem/gen/memory/inference/v1"
 	"github.com/aig-dev/ChoraMem/internal/core/consolidation"
+	"github.com/aig-dev/ChoraMem/processing"
 	"google.golang.org/grpc"
 )
 
@@ -151,4 +152,14 @@ func (client *recordingClient) ProcessConsolidationWindow(
 	client.request = request
 	client.options = options
 	return client.response, client.err
+}
+
+func TestControlledRequestCannotUseUnqualifiedWorker(t *testing.T) {
+	client := &recordingClient{response: &inferencev1.TaggedTextResponse{TaggedText: "NO_CHANGE"}}
+	_, err := New(client).ProcessConsolidationWindow(context.Background(), consolidation.WorkerRequest{
+		TenantRef: "owner", Processing: &processing.Snapshot{RequesterRef: "owner", Grants: []processing.Grant{{ControllerRef: "owner", Generation: 1}}, Sources: []processing.Source{{ControllerRef: "owner", SourceRef: "source"}}},
+	})
+	if err == nil || client.callCount != 0 {
+		t.Fatalf("controlled request reached unqualified Worker: calls=%d error=%v", client.callCount, err)
+	}
 }

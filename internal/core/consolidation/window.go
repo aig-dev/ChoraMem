@@ -2,7 +2,9 @@ package consolidation
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"github.com/aig-dev/ChoraMem/processing"
 )
 
 const (
@@ -34,6 +36,8 @@ type Window struct {
 
 // WorkerRequest is the shallow text boundary sent to the semantic worker.
 type WorkerRequest struct {
+	TenantRef         string
+	Processing        *processing.Snapshot
 	JobRef            string
 	WindowText        string
 	AllowedTargetRefs []string
@@ -45,7 +49,11 @@ type WorkerRequest struct {
 // the exact strings sent over the internal RPC. Oversized windows become a
 // durable no-op rather than an endlessly retried transport failure.
 func FitsWorkerRequestLimit(request WorkerRequest) bool {
-	size := len(request.JobRef) + len(request.WindowText)
+	size := len(request.JobRef) + len(request.WindowText) + len(request.TenantRef)
+	if request.Processing != nil {
+		data, _ := json.Marshal(request.Processing)
+		size += len(data)
+	}
 	for _, ref := range request.AllowedTargetRefs {
 		size += len(ref)
 	}

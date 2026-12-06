@@ -14,6 +14,12 @@ service MemoryCore {
   rpc GetProcessingControl(GetProcessingControlRequest) returns (GetProcessingControlResponse);
   // Read-only execution check. This grants no fact, control or content-write authority.
   rpc CheckProcessing(CheckProcessingRequest) returns (CheckProcessingResponse);
+  // New clients always use these version-fenced lifecycle methods, including
+  // independent unregistered callers. Never fall back to an unqualified RPC.
+  rpc ObserveSourceEventQualified(ObserveSourceEventQualifiedRequest) returns (ObserveSourceEventQualifiedResponse);
+  rpc SelectMemoryQualified(SelectMemoryQualifiedRequest) returns (SelectMemoryQualifiedResponse);
+  rpc RecordMemoryDeliveryQualified(RecordMemoryDeliveryQualifiedRequest) returns (RecordMemoryDeliveryQualifiedResponse);
+  rpc ReportOutcomeQualified(ReportOutcomeQualifiedRequest) returns (ReportOutcomeQualifiedResponse);
   rpc ObserveSourceEvent(ObserveSourceEventRequest) returns (SourceEventReceipt);
   // Select and read replay intentionally share the frozen request/Context shape.
   // buf:lint:ignore RPC_REQUEST_RESPONSE_UNIQUE
@@ -72,6 +78,11 @@ message SourceEvent {
   string actor_ref = 5;
   // Optional immutable external baseline snapshot; not a writable Memory.
   Constitution constitution = 6;
+  // Complete immutable provenance supplied by the trusted source adapter.
+  repeated .processing.v1.Source provenance = 7;
+  // Optional FIRST raw-source admission. Nil cannot be retrofitted; generations
+  // cannot be refreshed on source or relation replay.
+  .processing.v1.Snapshot processing = 8;
 }
 
 message EpisodeBinding {
@@ -155,6 +166,9 @@ message MemoryContext {
   repeated Recollection recollections = 5;
   repeated Disposition dispositions = 6;
   repeated EpisodeEvidence episode_evidence = 7;
+  // Complete dependency closure, frozen with this Context. Harnesses propagate
+  // it and freshly CheckProcessing before every external consuming attempt.
+  .processing.v1.Snapshot processing = 8;
 }
 
 message MemoryDeliveryReceipt {
@@ -184,6 +198,8 @@ message ReportOutcomeRequest {
   string actor_ref = 10;
   // Same source snapshot as Observe, including when reused as the next Situation.
   Constitution constitution = 11;
+  repeated .processing.v1.Source provenance = 12;
+  .processing.v1.Snapshot processing = 13;
 }
 
 message OutcomeReceipt {
@@ -214,8 +230,40 @@ message CheckProcessingRequest {
   string tenant_ref = 1;
   // Absent only for an independent unregistered caller.
   .processing.v1.Snapshot processing = 2;
-  // memory.index.search, memory.index.upsert, memory.consolidation or memory.select.
+  // memory.source.admit, memory.index.search, memory.index.upsert, memory.consolidation or memory.select.
   string purpose = 3;
 }
 // Empty success means allowed at check time, not a reusable capability.
 message CheckProcessingResponse {}
+
+// Dedicated envelope makes older servers fail before accepting content.
+message ObserveSourceEventQualifiedRequest {
+  ObserveSourceEventRequest request = 1;
+}
+message ObserveSourceEventQualifiedResponse {
+  SourceEventReceipt receipt = 1;
+}
+
+// Dedicated envelope makes older servers fail before accepting content.
+message SelectMemoryQualifiedRequest {
+  SelectMemoryRequest request = 1;
+}
+message SelectMemoryQualifiedResponse {
+  MemoryContext context = 1;
+}
+
+// Dedicated envelope makes older servers fail before accepting content.
+message RecordMemoryDeliveryQualifiedRequest {
+  MemoryDeliveryReceipt request = 1;
+}
+message RecordMemoryDeliveryQualifiedResponse {
+  ReceiptAck receipt = 1;
+}
+
+// Dedicated envelope makes older servers fail before accepting content.
+message ReportOutcomeQualifiedRequest {
+  ReportOutcomeRequest request = 1;
+}
+message ReportOutcomeQualifiedResponse {
+  OutcomeReceipt receipt = 1;
+}

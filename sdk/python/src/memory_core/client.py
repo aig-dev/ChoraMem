@@ -107,24 +107,32 @@ class AsyncMemoryClient:
         request: memory_pb2.ObserveSourceEventRequest,
         **options: Any,
     ) -> memory_pb2.SourceEventReceipt:
-        return await self._call(
-            self._stub.ObserveSourceEvent,
-            request,
+        response = await self._call(
+            self._stub.ObserveSourceEventQualified,
+            memory_pb2.ObserveSourceEventQualifiedRequest(request=request),
             request.source_event.scope.tenant_ref,
             options,
         )
+
+        if not response.HasField("receipt"):
+            raise RuntimeError("invalid Memory Core qualified response")
+        return response.receipt
 
     async def select_memory(
         self,
         request: memory_pb2.SelectMemoryRequest,
         **options: Any,
     ) -> memory_pb2.MemoryContext:
-        return await self._call(
-            self._stub.SelectMemory,
-            request,
+        response = await self._call(
+            self._stub.SelectMemoryQualified,
+            memory_pb2.SelectMemoryQualifiedRequest(request=request),
             request.scope.tenant_ref,
             options,
         )
+
+        if not response.HasField("context"):
+            raise RuntimeError("invalid Memory Core qualified response")
+        return response.context
 
     async def replay_memory_context(
         self,
@@ -143,24 +151,32 @@ class AsyncMemoryClient:
         request: memory_pb2.MemoryDeliveryReceipt,
         **options: Any,
     ) -> memory_pb2.ReceiptAck:
-        return await self._call(
-            self._stub.RecordMemoryDelivery,
-            request,
+        response = await self._call(
+            self._stub.RecordMemoryDeliveryQualified,
+            memory_pb2.RecordMemoryDeliveryQualifiedRequest(request=request),
             request.scope.tenant_ref,
             options,
         )
+
+        if not response.HasField("receipt"):
+            raise RuntimeError("invalid Memory Core qualified response")
+        return response.receipt
 
     async def report_outcome(
         self,
         request: memory_pb2.ReportOutcomeRequest,
         **options: Any,
     ) -> memory_pb2.OutcomeReceipt:
-        return await self._call(
-            self._stub.ReportOutcome,
-            request,
+        response = await self._call(
+            self._stub.ReportOutcomeQualified,
+            memory_pb2.ReportOutcomeQualifiedRequest(request=request),
             request.scope.tenant_ref,
             options,
         )
+
+        if not response.HasField("receipt"):
+            raise RuntimeError("invalid Memory Core qualified response")
+        return response.receipt
 
     async def _call(
         self,

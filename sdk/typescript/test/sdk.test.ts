@@ -31,6 +31,7 @@ import {
 type Call = {
   readonly method: string;
   readonly input: unknown;
+  readonly wireInput: unknown;
   readonly timeoutMs: number | undefined;
   readonly headers: Headers;
 };
@@ -52,12 +53,17 @@ class FakeTransport implements Transport {
     headers: HeadersInit | undefined,
     input: MessageInitShape<I>,
   ): Promise<UnaryResponse<I, O>> {
+    const qualified = method.localName.endsWith("Qualified");
+    const logicalInput = qualified ? (input as {request: unknown}).request : input;
     this.calls.push({
       method: method.localName,
-      input,
+      input: logicalInput,
+      wireInput: input,
       timeoutMs,
       headers: new Headers(headers),
     });
+    const response = this.response(method.localName, logicalInput);
+    const output = qualified ? { [method.localName === "selectMemoryQualified" ? "context" : "receipt"]: response } : response;
     return {
       stream: false,
       service: method.parent,
@@ -66,7 +72,7 @@ class FakeTransport implements Transport {
       trailer: new Headers(),
       message: create(
         method.output,
-        this.response(method.localName, input) as MessageInitShape<O>,
+        output as MessageInitShape<O>,
       ),
     };
   }
@@ -110,13 +116,14 @@ describe("MemoryCoreClient", () => {
     await client.checkProcessing({tenantRef:"tenant-1",purpose:"memory.select"});
 
     expect(transport.calls.map((call) => call.method)).toEqual([
-      "observeSourceEvent",
-      "selectMemory",
+      "observeSourceEventQualified",
+      "selectMemoryQualified",
       "replayMemoryContext",
-      "recordMemoryDelivery",
-      "reportOutcome",
+      "recordMemoryDeliveryQualified",
+      "reportOutcomeQualified",
  "setProcessingControl", "getProcessingControl", "checkProcessing",
     ]);
+    expect(transport.calls[0]!.wireInput).toEqual({ request: { sourceEvent: { scope } } });
     expect(tenants).toEqual(Array(8).fill("tenant-1"));
     expect(transport.calls.every((call) => call.timeoutMs === 7_000)).toBe(true);
     expect(
@@ -391,7 +398,7 @@ describe("Vercel AI adapter", () => {
   it("freezes the same constitution before intake and select", async () => {
     const constitution = { memoryRef: "role-v1", text: "Listen first" };
     const transport = new FakeTransport((method) => {
-      if (method === "observeSourceEvent") { constitution.text = "changed during intake"; return { sourceEventRef: "source" }; }
+      if (method === "observeSourceEventQualified") { constitution.text = "changed during intake"; return { sourceEventRef: "source" }; }
       return {};
     });
     const adapter = createVercelAIMemoryAdapter({ transport, tokenProvider: () => "token", generateText: async () => ({ text: "answer" }) });
@@ -403,11 +410,11 @@ describe("Vercel AI adapter", () => {
   it("renders application labels and delivers only exact injected refs", async () => {
     let observed = 0;
     const transport = new FakeTransport((method) => {
-      if (method === "observeSourceEvent") {
+      if (method === "observeSourceEventQualified") {
         observed += 1;
         return { sourceEventRef: `event-${observed}` };
       }
-      if (method === "selectMemory") {
+      if (method === "selectMemoryQualified") {
         return {
           contextRef: "context-ref",
           constitution: { memoryRef: "constitution-ref", text: " Be candid. " },
@@ -438,7 +445,7 @@ describe("Vercel AI adapter", () => {
           ],
         };
       }
-      if (method === "recordMemoryDelivery") {
+      if (method === "recordMemoryDeliveryQualified") {
         return { receiptRef: "delivery-receipt" };
       }
       return {};
@@ -471,7 +478,7 @@ describe("Vercel AI adapter", () => {
     );
     expect(String(visible)).not.toContain("constitution-ref");
     const delivery = transport.calls.find(
-      (call) => call.method === "recordMemoryDelivery",
+      (call) => call.method === "recordMemoryDeliveryQualified",
     )?.input as { deliveredMemoryRefs: string[] };
     expect(delivery.deliveredMemoryRefs).toEqual([
       "constitution-ref",
@@ -482,10 +489,10 @@ describe("Vercel AI adapter", () => {
     ]);
     expect(result.memoryContext.contextRef).toBe("context-ref");
     expect(transport.calls.map((call) => call.method)).toEqual([
-      "observeSourceEvent",
-      "selectMemory",
-      "recordMemoryDelivery",
-      "observeSourceEvent",
+      "observeSourceEventQualified",
+      "selectMemoryQualified",
+      "recordMemoryDeliveryQualified",
+      "observeSourceEventQualified",
     ]);
   });
 
@@ -524,7 +531,7 @@ describe("Vercel AI adapter", () => {
 
     expect(
       (
-        transport.calls.find((call) => call.method === "selectMemory")
+        transport.calls.find((call) => call.method === "selectMemoryQualified")
           ?.input as { episodeEvidenceMaxBytes: number }
       ).episodeEvidenceMaxBytes,
     ).toBe(1024);
@@ -532,13 +539,13 @@ describe("Vercel AI adapter", () => {
     expect(
       (
         transport.calls.find(
-          (call) => call.method === "recordMemoryDelivery",
+          (call) => call.method === "recordMemoryDeliveryQualified",
         )?.input as { deliveredMemoryRefs: string[] }
       ).deliveredMemoryRefs,
     ).toEqual(["episode-delivered"]);
     expect(
       (
-        transport.calls.filter((call) => call.method === "observeSourceEvent")[1]
+        transport.calls.filter((call) => call.method === "observeSourceEventQualified")[1]
           ?.input as { sourceEvent: { text: string } }
       ).sourceEvent.text,
     ).toBe("actual answer");
@@ -592,8 +599,8 @@ describe("Vercel AI adapter", () => {
 
       expect(generateText).not.toHaveBeenCalled();
       expect(transport.calls.map((call) => call.method)).toEqual([
-        "observeSourceEvent",
-        "selectMemory",
+        "observeSourceEventQualified",
+        "selectMemoryQualified",
       ]);
     },
   );
@@ -627,8 +634,8 @@ describe("Vercel AI adapter", () => {
 
     expect(generateText).not.toHaveBeenCalled();
     expect(transport.calls.map((call) => call.method)).toEqual([
-      "observeSourceEvent",
-      "selectMemory",
+      "observeSourceEventQualified",
+      "selectMemoryQualified",
     ]);
   });
 
@@ -651,8 +658,8 @@ describe("Vercel AI adapter", () => {
     ).rejects.toThrow("provider failed");
 
     expect(transport.calls.map((call) => call.method)).toEqual([
-      "observeSourceEvent",
-      "selectMemory",
+      "observeSourceEventQualified",
+      "selectMemoryQualified",
     ]);
   });
 
@@ -681,7 +688,7 @@ describe("Vercel AI adapter", () => {
     });
 
     expect(transport.calls.at(-1)).toMatchObject({
-      method: "reportOutcome",
+      method: "reportOutcomeQualified",
       input: {
         idempotencyKey: "outcome-idempotency",
         runRef: "run-1",
@@ -724,16 +731,38 @@ function transportWithContext(
 ): FakeTransport {
   let observed = 0;
   return new FakeTransport((method) => {
-    if (method === "observeSourceEvent") {
+    if (method === "observeSourceEventQualified") {
       observed += 1;
       return { sourceEventRef: `event-${observed}` };
     }
-    if (method === "selectMemory") {
+    if (method === "selectMemoryQualified") {
       return { contextRef: "context-ref", ...context };
     }
-    if (method === "recordMemoryDelivery") {
+    if (method === "recordMemoryDeliveryQualified") {
       return { receiptRef: "delivery-receipt" };
     }
     return {};
   });
 }
+
+
+describe("qualified wire compatibility", () => {
+  it("never falls back when the qualified RPC is unavailable", async () => {
+    const transport = new FakeTransport(() => {throw new Error("qualified unavailable");});
+    const client = createMemoryCoreClient(transport, { tokenProvider: () => "token" });
+    await expect(client.selectMemory({scope})).rejects.toThrow("qualified unavailable");
+    expect(transport.calls.map(call => call.method)).toEqual(["selectMemoryQualified"]);
+  });
+});
+
+
+describe("unqualified Harness boundary", () => {
+  it("never sends a frozen controlled Context to a provider", async () => {
+    const transport = transportWithContext({ processing: { requesterRef: "tenant-1" } });
+    const generateText = vi.fn(async () => ({text: "answer"}));
+    const adapter = createVercelAIMemoryAdapter({transport, tokenProvider: () => "token", generateText});
+    await expect(adapter.generateText({turn: turn(), situationText: "question", request: {model: {} as never, prompt: "question"}})).rejects.toThrow("controlled Context");
+    expect(generateText).not.toHaveBeenCalled();
+    expect(transport.calls.map(call => call.method)).toEqual(["observeSourceEventQualified", "selectMemoryQualified"]);
+  });
+});

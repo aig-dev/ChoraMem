@@ -10,9 +10,9 @@ import (
 	memoryv1 "github.com/aig-dev/ChoraMem/gen/memory/v1"
 	"github.com/aig-dev/ChoraMem/internal/core/fault"
 	"github.com/aig-dev/ChoraMem/internal/core/ledger"
-	"github.com/aig-dev/ChoraMem/processing"
 	"github.com/aig-dev/ChoraMem/internal/core/selection"
 	"github.com/aig-dev/ChoraMem/internal/transport/auth"
+	"github.com/aig-dev/ChoraMem/processing"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -52,7 +52,7 @@ func TestFourMethodsMapNeutralMemoryContract(t *testing.T) {
 		Ref: "source-1", Scope: relationshipScope(), ActorKind: ledger.ActorKindAgent,
 		ActorRef: "agent-1", Text: "I asked one clarifying question.",
 	}
-	if core.observeKey != "observe-1" || core.observeEvent != wantEvent || core.observeBinding != (ledger.EpisodeBinding{RunRef: "run-1", SourceGroupRef: "group-1", Role: ledger.RoleAgentAct}) {
+	if core.observeKey != "observe-1" || !reflect.DeepEqual(core.observeEvent, wantEvent) || core.observeBinding != (ledger.EpisodeBinding{RunRef: "run-1", SourceGroupRef: "group-1", Role: ledger.RoleAgentAct}) {
 		t.Fatalf("observe mapping = key=%q event=%#v binding=%#v", core.observeKey, core.observeEvent, core.observeBinding)
 	}
 

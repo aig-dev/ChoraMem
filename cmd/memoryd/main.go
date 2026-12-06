@@ -73,7 +73,7 @@ func run(ctx context.Context, configuration config) error {
 		defer indexClient.Close()
 		index = indexClient
 	}
-	store, err := openCoreStore(ctx, configuration, index)
+	store, err := openCoreStore(ctx, configuration, index, qualifier)
 	if err != nil {
 		return err
 	}
@@ -229,16 +229,16 @@ type operationalStore interface {
 	QueueDiagnostics(context.Context, time.Time, int) (corestorage.QueueDiagnostics, error)
 }
 
-func openCoreStore(ctx context.Context, configuration config, index memoryindex.Index) (operationalStore, error) {
+func openCoreStore(ctx context.Context, configuration config, index memoryindex.Index, qualifier controlservice.Qualifier) (operationalStore, error) {
 	switch configuration.databaseDriver {
 	case databaseDriverPostgres:
-		options := make([]postgres.Option, 0, 1)
+		options := []postgres.Option{postgres.WithProcessingQualifier(qualifier)}
 		if index != nil {
 			options = append(options, postgres.WithMemoryIndex(index))
 		}
 		return postgres.New(ctx, configuration.databaseURL, options...)
 	case databaseDriverMySQL:
-		options := make([]storemysql.Option, 0, 1)
+		options := []storemysql.Option{storemysql.WithProcessingQualifier(qualifier)}
 		if index != nil {
 			options = append(options, storemysql.WithMemoryIndex(index))
 		}

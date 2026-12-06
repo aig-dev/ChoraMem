@@ -328,7 +328,12 @@ type SourceEvent struct {
 	ActorKind SourceActorKind `protobuf:"varint,4,opt,name=actor_kind,json=actorKind,proto3,enum=memory.v1.SourceActorKind" json:"actor_kind,omitempty"`
 	ActorRef  string          `protobuf:"bytes,5,opt,name=actor_ref,json=actorRef,proto3" json:"actor_ref,omitempty"`
 	// Optional immutable external baseline snapshot; not a writable Memory.
-	Constitution  *Constitution `protobuf:"bytes,6,opt,name=constitution,proto3" json:"constitution,omitempty"`
+	Constitution *Constitution `protobuf:"bytes,6,opt,name=constitution,proto3" json:"constitution,omitempty"`
+	// Complete immutable provenance supplied by the trusted source adapter.
+	Provenance []*v1.Source `protobuf:"bytes,7,rep,name=provenance,proto3" json:"provenance,omitempty"`
+	// Optional FIRST raw-source admission. Nil cannot be retrofitted; generations
+	// cannot be refreshed on source or relation replay.
+	Processing    *v1.Snapshot `protobuf:"bytes,8,opt,name=processing,proto3" json:"processing,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -401,6 +406,20 @@ func (x *SourceEvent) GetActorRef() string {
 func (x *SourceEvent) GetConstitution() *Constitution {
 	if x != nil {
 		return x.Constitution
+	}
+	return nil
+}
+
+func (x *SourceEvent) GetProvenance() []*v1.Source {
+	if x != nil {
+		return x.Provenance
+	}
+	return nil
+}
+
+func (x *SourceEvent) GetProcessing() *v1.Snapshot {
+	if x != nil {
+		return x.Processing
 	}
 	return nil
 }
@@ -902,8 +921,11 @@ type MemoryContext struct {
 	Recollections   []*Recollection        `protobuf:"bytes,5,rep,name=recollections,proto3" json:"recollections,omitempty"`
 	Dispositions    []*Disposition         `protobuf:"bytes,6,rep,name=dispositions,proto3" json:"dispositions,omitempty"`
 	EpisodeEvidence []*EpisodeEvidence     `protobuf:"bytes,7,rep,name=episode_evidence,json=episodeEvidence,proto3" json:"episode_evidence,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// Complete dependency closure, frozen with this Context. Harnesses propagate
+	// it and freshly CheckProcessing before every external consuming attempt.
+	Processing    *v1.Snapshot `protobuf:"bytes,8,opt,name=processing,proto3" json:"processing,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *MemoryContext) Reset() {
@@ -981,6 +1003,13 @@ func (x *MemoryContext) GetDispositions() []*Disposition {
 func (x *MemoryContext) GetEpisodeEvidence() []*EpisodeEvidence {
 	if x != nil {
 		return x.EpisodeEvidence
+	}
+	return nil
+}
+
+func (x *MemoryContext) GetProcessing() *v1.Snapshot {
+	if x != nil {
+		return x.Processing
 	}
 	return nil
 }
@@ -1121,6 +1150,8 @@ type ReportOutcomeRequest struct {
 	ActorRef  string          `protobuf:"bytes,10,opt,name=actor_ref,json=actorRef,proto3" json:"actor_ref,omitempty"`
 	// Same source snapshot as Observe, including when reused as the next Situation.
 	Constitution  *Constitution `protobuf:"bytes,11,opt,name=constitution,proto3" json:"constitution,omitempty"`
+	Provenance    []*v1.Source  `protobuf:"bytes,12,rep,name=provenance,proto3" json:"provenance,omitempty"`
+	Processing    *v1.Snapshot  `protobuf:"bytes,13,opt,name=processing,proto3" json:"processing,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1228,6 +1259,20 @@ func (x *ReportOutcomeRequest) GetActorRef() string {
 func (x *ReportOutcomeRequest) GetConstitution() *Constitution {
 	if x != nil {
 		return x.Constitution
+	}
+	return nil
+}
+
+func (x *ReportOutcomeRequest) GetProvenance() []*v1.Source {
+	if x != nil {
+		return x.Provenance
+	}
+	return nil
+}
+
+func (x *ReportOutcomeRequest) GetProcessing() *v1.Snapshot {
+	if x != nil {
+		return x.Processing
 	}
 	return nil
 }
@@ -1519,7 +1564,7 @@ type CheckProcessingRequest struct {
 	TenantRef string                 `protobuf:"bytes,1,opt,name=tenant_ref,json=tenantRef,proto3" json:"tenant_ref,omitempty"`
 	// Absent only for an independent unregistered caller.
 	Processing *v1.Snapshot `protobuf:"bytes,2,opt,name=processing,proto3" json:"processing,omitempty"`
-	// memory.index.search, memory.index.upsert, memory.consolidation or memory.select.
+	// memory.source.admit, memory.index.search, memory.index.upsert, memory.consolidation or memory.select.
 	Purpose       string `protobuf:"bytes,3,opt,name=purpose,proto3" json:"purpose,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1613,6 +1658,362 @@ func (*CheckProcessingResponse) Descriptor() ([]byte, []int) {
 	return file_memory_v1_memory_proto_rawDescGZIP(), []int{21}
 }
 
+// Dedicated envelope makes older servers fail before accepting content.
+type ObserveSourceEventQualifiedRequest struct {
+	state         protoimpl.MessageState     `protogen:"open.v1"`
+	Request       *ObserveSourceEventRequest `protobuf:"bytes,1,opt,name=request,proto3" json:"request,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ObserveSourceEventQualifiedRequest) Reset() {
+	*x = ObserveSourceEventQualifiedRequest{}
+	mi := &file_memory_v1_memory_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ObserveSourceEventQualifiedRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ObserveSourceEventQualifiedRequest) ProtoMessage() {}
+
+func (x *ObserveSourceEventQualifiedRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_memory_v1_memory_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ObserveSourceEventQualifiedRequest.ProtoReflect.Descriptor instead.
+func (*ObserveSourceEventQualifiedRequest) Descriptor() ([]byte, []int) {
+	return file_memory_v1_memory_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *ObserveSourceEventQualifiedRequest) GetRequest() *ObserveSourceEventRequest {
+	if x != nil {
+		return x.Request
+	}
+	return nil
+}
+
+type ObserveSourceEventQualifiedResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Receipt       *SourceEventReceipt    `protobuf:"bytes,1,opt,name=receipt,proto3" json:"receipt,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ObserveSourceEventQualifiedResponse) Reset() {
+	*x = ObserveSourceEventQualifiedResponse{}
+	mi := &file_memory_v1_memory_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ObserveSourceEventQualifiedResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ObserveSourceEventQualifiedResponse) ProtoMessage() {}
+
+func (x *ObserveSourceEventQualifiedResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_memory_v1_memory_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ObserveSourceEventQualifiedResponse.ProtoReflect.Descriptor instead.
+func (*ObserveSourceEventQualifiedResponse) Descriptor() ([]byte, []int) {
+	return file_memory_v1_memory_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *ObserveSourceEventQualifiedResponse) GetReceipt() *SourceEventReceipt {
+	if x != nil {
+		return x.Receipt
+	}
+	return nil
+}
+
+// Dedicated envelope makes older servers fail before accepting content.
+type SelectMemoryQualifiedRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Request       *SelectMemoryRequest   `protobuf:"bytes,1,opt,name=request,proto3" json:"request,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SelectMemoryQualifiedRequest) Reset() {
+	*x = SelectMemoryQualifiedRequest{}
+	mi := &file_memory_v1_memory_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SelectMemoryQualifiedRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SelectMemoryQualifiedRequest) ProtoMessage() {}
+
+func (x *SelectMemoryQualifiedRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_memory_v1_memory_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SelectMemoryQualifiedRequest.ProtoReflect.Descriptor instead.
+func (*SelectMemoryQualifiedRequest) Descriptor() ([]byte, []int) {
+	return file_memory_v1_memory_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *SelectMemoryQualifiedRequest) GetRequest() *SelectMemoryRequest {
+	if x != nil {
+		return x.Request
+	}
+	return nil
+}
+
+type SelectMemoryQualifiedResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Context       *MemoryContext         `protobuf:"bytes,1,opt,name=context,proto3" json:"context,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SelectMemoryQualifiedResponse) Reset() {
+	*x = SelectMemoryQualifiedResponse{}
+	mi := &file_memory_v1_memory_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SelectMemoryQualifiedResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SelectMemoryQualifiedResponse) ProtoMessage() {}
+
+func (x *SelectMemoryQualifiedResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_memory_v1_memory_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SelectMemoryQualifiedResponse.ProtoReflect.Descriptor instead.
+func (*SelectMemoryQualifiedResponse) Descriptor() ([]byte, []int) {
+	return file_memory_v1_memory_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *SelectMemoryQualifiedResponse) GetContext() *MemoryContext {
+	if x != nil {
+		return x.Context
+	}
+	return nil
+}
+
+// Dedicated envelope makes older servers fail before accepting content.
+type RecordMemoryDeliveryQualifiedRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Request       *MemoryDeliveryReceipt `protobuf:"bytes,1,opt,name=request,proto3" json:"request,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RecordMemoryDeliveryQualifiedRequest) Reset() {
+	*x = RecordMemoryDeliveryQualifiedRequest{}
+	mi := &file_memory_v1_memory_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RecordMemoryDeliveryQualifiedRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RecordMemoryDeliveryQualifiedRequest) ProtoMessage() {}
+
+func (x *RecordMemoryDeliveryQualifiedRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_memory_v1_memory_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RecordMemoryDeliveryQualifiedRequest.ProtoReflect.Descriptor instead.
+func (*RecordMemoryDeliveryQualifiedRequest) Descriptor() ([]byte, []int) {
+	return file_memory_v1_memory_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *RecordMemoryDeliveryQualifiedRequest) GetRequest() *MemoryDeliveryReceipt {
+	if x != nil {
+		return x.Request
+	}
+	return nil
+}
+
+type RecordMemoryDeliveryQualifiedResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Receipt       *ReceiptAck            `protobuf:"bytes,1,opt,name=receipt,proto3" json:"receipt,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RecordMemoryDeliveryQualifiedResponse) Reset() {
+	*x = RecordMemoryDeliveryQualifiedResponse{}
+	mi := &file_memory_v1_memory_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RecordMemoryDeliveryQualifiedResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RecordMemoryDeliveryQualifiedResponse) ProtoMessage() {}
+
+func (x *RecordMemoryDeliveryQualifiedResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_memory_v1_memory_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RecordMemoryDeliveryQualifiedResponse.ProtoReflect.Descriptor instead.
+func (*RecordMemoryDeliveryQualifiedResponse) Descriptor() ([]byte, []int) {
+	return file_memory_v1_memory_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *RecordMemoryDeliveryQualifiedResponse) GetReceipt() *ReceiptAck {
+	if x != nil {
+		return x.Receipt
+	}
+	return nil
+}
+
+// Dedicated envelope makes older servers fail before accepting content.
+type ReportOutcomeQualifiedRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Request       *ReportOutcomeRequest  `protobuf:"bytes,1,opt,name=request,proto3" json:"request,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReportOutcomeQualifiedRequest) Reset() {
+	*x = ReportOutcomeQualifiedRequest{}
+	mi := &file_memory_v1_memory_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReportOutcomeQualifiedRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReportOutcomeQualifiedRequest) ProtoMessage() {}
+
+func (x *ReportOutcomeQualifiedRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_memory_v1_memory_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReportOutcomeQualifiedRequest.ProtoReflect.Descriptor instead.
+func (*ReportOutcomeQualifiedRequest) Descriptor() ([]byte, []int) {
+	return file_memory_v1_memory_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *ReportOutcomeQualifiedRequest) GetRequest() *ReportOutcomeRequest {
+	if x != nil {
+		return x.Request
+	}
+	return nil
+}
+
+type ReportOutcomeQualifiedResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Receipt       *OutcomeReceipt        `protobuf:"bytes,1,opt,name=receipt,proto3" json:"receipt,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReportOutcomeQualifiedResponse) Reset() {
+	*x = ReportOutcomeQualifiedResponse{}
+	mi := &file_memory_v1_memory_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReportOutcomeQualifiedResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReportOutcomeQualifiedResponse) ProtoMessage() {}
+
+func (x *ReportOutcomeQualifiedResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_memory_v1_memory_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReportOutcomeQualifiedResponse.ProtoReflect.Descriptor instead.
+func (*ReportOutcomeQualifiedResponse) Descriptor() ([]byte, []int) {
+	return file_memory_v1_memory_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *ReportOutcomeQualifiedResponse) GetReceipt() *OutcomeReceipt {
+	if x != nil {
+		return x.Receipt
+	}
+	return nil
+}
+
 var File_memory_v1_memory_proto protoreflect.FileDescriptor
 
 const file_memory_v1_memory_proto_rawDesc = "" +
@@ -1625,7 +2026,7 @@ const file_memory_v1_memory_proto_rawDesc = "" +
 	"\x10relationship_ref\x18\x03 \x01(\tR\x0frelationshipRef\x12\x1f\n" +
 	"\vsession_ref\x18\x04 \x01(\tR\n" +
 	"sessionRef\x12.\n" +
-	"\x04kind\x18\x05 \x01(\x0e2\x1a.memory.v1.MemoryScopeKindR\x04kind\"\x83\x02\n" +
+	"\x04kind\x18\x05 \x01(\x0e2\x1a.memory.v1.MemoryScopeKindR\x04kind\"\xf3\x02\n" +
 	"\vSourceEvent\x12,\n" +
 	"\x05scope\x18\x01 \x01(\v2\x16.memory.v1.MemoryScopeR\x05scope\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12\x1d\n" +
@@ -1634,7 +2035,13 @@ const file_memory_v1_memory_proto_rawDesc = "" +
 	"\n" +
 	"actor_kind\x18\x04 \x01(\x0e2\x1a.memory.v1.SourceActorKindR\tactorKind\x12\x1b\n" +
 	"\tactor_ref\x18\x05 \x01(\tR\bactorRef\x12;\n" +
-	"\fconstitution\x18\x06 \x01(\v2\x17.memory.v1.ConstitutionR\fconstitution\"\x85\x01\n" +
+	"\fconstitution\x18\x06 \x01(\v2\x17.memory.v1.ConstitutionR\fconstitution\x125\n" +
+	"\n" +
+	"provenance\x18\a \x03(\v2\x15.processing.v1.SourceR\n" +
+	"provenance\x127\n" +
+	"\n" +
+	"processing\x18\b \x01(\v2\x17.processing.v1.SnapshotR\n" +
+	"processing\"\x85\x01\n" +
 	"\x0eEpisodeBinding\x12\x17\n" +
 	"\arun_ref\x18\x01 \x01(\tR\x06runRef\x12(\n" +
 	"\x10source_group_ref\x18\x02 \x01(\tR\x0esourceGroupRef\x120\n" +
@@ -1670,7 +2077,7 @@ const file_memory_v1_memory_proto_rawDesc = "" +
 	"\x0fEpisodeEvidence\x12\x1d\n" +
 	"\n" +
 	"memory_ref\x18\x01 \x01(\tR\tmemoryRef\x12\x12\n" +
-	"\x04text\x18\x02 \x01(\tR\x04text\"\xf6\x02\n" +
+	"\x04text\x18\x02 \x01(\tR\x04text\"\xaf\x03\n" +
 	"\rMemoryContext\x12\x1f\n" +
 	"\vcontext_ref\x18\x01 \x01(\tR\n" +
 	"contextRef\x12\x17\n" +
@@ -1679,7 +2086,10 @@ const file_memory_v1_memory_proto_rawDesc = "" +
 	"\fconstitution\x18\x04 \x01(\v2\x17.memory.v1.ConstitutionR\fconstitution\x12=\n" +
 	"\rrecollections\x18\x05 \x03(\v2\x17.memory.v1.RecollectionR\rrecollections\x12:\n" +
 	"\fdispositions\x18\x06 \x03(\v2\x16.memory.v1.DispositionR\fdispositions\x12E\n" +
-	"\x10episode_evidence\x18\a \x03(\v2\x1a.memory.v1.EpisodeEvidenceR\x0fepisodeEvidence\"\xe9\x01\n" +
+	"\x10episode_evidence\x18\a \x03(\v2\x1a.memory.v1.EpisodeEvidenceR\x0fepisodeEvidence\x127\n" +
+	"\n" +
+	"processing\x18\b \x01(\v2\x17.processing.v1.SnapshotR\n" +
+	"processing\"\xe9\x01\n" +
 	"\x15MemoryDeliveryReceipt\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12,\n" +
 	"\x05scope\x18\x02 \x01(\v2\x16.memory.v1.MemoryScopeR\x05scope\x12\x17\n" +
@@ -1689,7 +2099,7 @@ const file_memory_v1_memory_proto_rawDesc = "" +
 	"\n" +
 	"ReceiptAck\x12\x1f\n" +
 	"\vreceipt_ref\x18\x01 \x01(\tR\n" +
-	"receiptRef\"\xe7\x03\n" +
+	"receiptRef\"\xd7\x04\n" +
 	"\x14ReportOutcomeRequest\x12'\n" +
 	"\x0fidempotency_key\x18\x01 \x01(\tR\x0eidempotencyKey\x12,\n" +
 	"\x05scope\x18\x02 \x01(\v2\x16.memory.v1.MemoryScopeR\x05scope\x12\x17\n" +
@@ -1704,7 +2114,13 @@ const file_memory_v1_memory_proto_rawDesc = "" +
 	"actor_kind\x18\t \x01(\x0e2\x1a.memory.v1.SourceActorKindR\tactorKind\x12\x1b\n" +
 	"\tactor_ref\x18\n" +
 	" \x01(\tR\bactorRef\x12;\n" +
-	"\fconstitution\x18\v \x01(\v2\x17.memory.v1.ConstitutionR\fconstitution\"]\n" +
+	"\fconstitution\x18\v \x01(\v2\x17.memory.v1.ConstitutionR\fconstitution\x125\n" +
+	"\n" +
+	"provenance\x18\f \x03(\v2\x15.processing.v1.SourceR\n" +
+	"provenance\x127\n" +
+	"\n" +
+	"processing\x18\r \x01(\v2\x17.processing.v1.SnapshotR\n" +
+	"processing\"]\n" +
 	"\x0eOutcomeReceipt\x12*\n" +
 	"\x11outcome_event_ref\x18\x01 \x01(\tR\x0foutcomeEventRef\x12\x1f\n" +
 	"\vepisode_ref\x18\x02 \x01(\tR\n" +
@@ -1727,7 +2143,23 @@ const file_memory_v1_memory_proto_rawDesc = "" +
 	"processing\x18\x02 \x01(\v2\x17.processing.v1.SnapshotR\n" +
 	"processing\x12\x18\n" +
 	"\apurpose\x18\x03 \x01(\tR\apurpose\"\x19\n" +
-	"\x17CheckProcessingResponse*u\n" +
+	"\x17CheckProcessingResponse\"d\n" +
+	"\"ObserveSourceEventQualifiedRequest\x12>\n" +
+	"\arequest\x18\x01 \x01(\v2$.memory.v1.ObserveSourceEventRequestR\arequest\"^\n" +
+	"#ObserveSourceEventQualifiedResponse\x127\n" +
+	"\areceipt\x18\x01 \x01(\v2\x1d.memory.v1.SourceEventReceiptR\areceipt\"X\n" +
+	"\x1cSelectMemoryQualifiedRequest\x128\n" +
+	"\arequest\x18\x01 \x01(\v2\x1e.memory.v1.SelectMemoryRequestR\arequest\"S\n" +
+	"\x1dSelectMemoryQualifiedResponse\x122\n" +
+	"\acontext\x18\x01 \x01(\v2\x18.memory.v1.MemoryContextR\acontext\"b\n" +
+	"$RecordMemoryDeliveryQualifiedRequest\x12:\n" +
+	"\arequest\x18\x01 \x01(\v2 .memory.v1.MemoryDeliveryReceiptR\arequest\"X\n" +
+	"%RecordMemoryDeliveryQualifiedResponse\x12/\n" +
+	"\areceipt\x18\x01 \x01(\v2\x15.memory.v1.ReceiptAckR\areceipt\"Z\n" +
+	"\x1dReportOutcomeQualifiedRequest\x129\n" +
+	"\arequest\x18\x01 \x01(\v2\x1f.memory.v1.ReportOutcomeRequestR\arequest\"U\n" +
+	"\x1eReportOutcomeQualifiedResponse\x123\n" +
+	"\areceipt\x18\x01 \x01(\v2\x19.memory.v1.OutcomeReceiptR\areceipt*u\n" +
 	"\x0fMemoryScopeKind\x12!\n" +
 	"\x1dMEMORY_SCOPE_KIND_UNSPECIFIED\x10\x00\x12\x1b\n" +
 	"\x17MEMORY_SCOPE_KIND_AGENT\x10\x01\x12\"\n" +
@@ -1749,12 +2181,16 @@ const file_memory_v1_memory_proto_rawDesc = "" +
 	"\x1dMEMORY_APPLICATION_SCOPE_SELF\x10\x01\x12\"\n" +
 	"\x1eMEMORY_APPLICATION_SCOPE_OTHER\x10\x02\x12%\n" +
 	"!MEMORY_APPLICATION_SCOPE_RELATION\x10\x03\x12&\n" +
-	"\"MEMORY_APPLICATION_SCOPE_SITUATION\x10\x042\xcc\x05\n" +
+	"\"MEMORY_APPLICATION_SCOPE_SITUATION\x10\x042\xaa\t\n" +
 	"\n" +
 	"MemoryCore\x12g\n" +
 	"\x14SetProcessingControl\x12&.memory.v1.SetProcessingControlRequest\x1a'.memory.v1.SetProcessingControlResponse\x12g\n" +
 	"\x14GetProcessingControl\x12&.memory.v1.GetProcessingControlRequest\x1a'.memory.v1.GetProcessingControlResponse\x12X\n" +
-	"\x0fCheckProcessing\x12!.memory.v1.CheckProcessingRequest\x1a\".memory.v1.CheckProcessingResponse\x12Y\n" +
+	"\x0fCheckProcessing\x12!.memory.v1.CheckProcessingRequest\x1a\".memory.v1.CheckProcessingResponse\x12|\n" +
+	"\x1bObserveSourceEventQualified\x12-.memory.v1.ObserveSourceEventQualifiedRequest\x1a..memory.v1.ObserveSourceEventQualifiedResponse\x12j\n" +
+	"\x15SelectMemoryQualified\x12'.memory.v1.SelectMemoryQualifiedRequest\x1a(.memory.v1.SelectMemoryQualifiedResponse\x12\x82\x01\n" +
+	"\x1dRecordMemoryDeliveryQualified\x12/.memory.v1.RecordMemoryDeliveryQualifiedRequest\x1a0.memory.v1.RecordMemoryDeliveryQualifiedResponse\x12m\n" +
+	"\x16ReportOutcomeQualified\x12(.memory.v1.ReportOutcomeQualifiedRequest\x1a).memory.v1.ReportOutcomeQualifiedResponse\x12Y\n" +
 	"\x12ObserveSourceEvent\x12$.memory.v1.ObserveSourceEventRequest\x1a\x1d.memory.v1.SourceEventReceipt\x12H\n" +
 	"\fSelectMemory\x12\x1e.memory.v1.SelectMemoryRequest\x1a\x18.memory.v1.MemoryContext\x12O\n" +
 	"\x13ReplayMemoryContext\x12\x1e.memory.v1.SelectMemoryRequest\x1a\x18.memory.v1.MemoryContext\x12O\n" +
@@ -1774,84 +2210,114 @@ func file_memory_v1_memory_proto_rawDescGZIP() []byte {
 }
 
 var file_memory_v1_memory_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_memory_v1_memory_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
+var file_memory_v1_memory_proto_msgTypes = make([]protoimpl.MessageInfo, 30)
 var file_memory_v1_memory_proto_goTypes = []any{
-	(MemoryScopeKind)(0),                 // 0: memory.v1.MemoryScopeKind
-	(EpisodeSourceRole)(0),               // 1: memory.v1.EpisodeSourceRole
-	(SourceActorKind)(0),                 // 2: memory.v1.SourceActorKind
-	(MemoryApplicationScope)(0),          // 3: memory.v1.MemoryApplicationScope
-	(*MemoryScope)(nil),                  // 4: memory.v1.MemoryScope
-	(*SourceEvent)(nil),                  // 5: memory.v1.SourceEvent
-	(*EpisodeBinding)(nil),               // 6: memory.v1.EpisodeBinding
-	(*ObserveSourceEventRequest)(nil),    // 7: memory.v1.ObserveSourceEventRequest
-	(*SourceEventReceipt)(nil),           // 8: memory.v1.SourceEventReceipt
-	(*SelectMemoryRequest)(nil),          // 9: memory.v1.SelectMemoryRequest
-	(*Constitution)(nil),                 // 10: memory.v1.Constitution
-	(*Recollection)(nil),                 // 11: memory.v1.Recollection
-	(*Disposition)(nil),                  // 12: memory.v1.Disposition
-	(*EpisodeEvidence)(nil),              // 13: memory.v1.EpisodeEvidence
-	(*MemoryContext)(nil),                // 14: memory.v1.MemoryContext
-	(*MemoryDeliveryReceipt)(nil),        // 15: memory.v1.MemoryDeliveryReceipt
-	(*ReceiptAck)(nil),                   // 16: memory.v1.ReceiptAck
-	(*ReportOutcomeRequest)(nil),         // 17: memory.v1.ReportOutcomeRequest
-	(*OutcomeReceipt)(nil),               // 18: memory.v1.OutcomeReceipt
-	(*ProcessingControlState)(nil),       // 19: memory.v1.ProcessingControlState
-	(*SetProcessingControlRequest)(nil),  // 20: memory.v1.SetProcessingControlRequest
-	(*SetProcessingControlResponse)(nil), // 21: memory.v1.SetProcessingControlResponse
-	(*GetProcessingControlRequest)(nil),  // 22: memory.v1.GetProcessingControlRequest
-	(*GetProcessingControlResponse)(nil), // 23: memory.v1.GetProcessingControlResponse
-	(*CheckProcessingRequest)(nil),       // 24: memory.v1.CheckProcessingRequest
-	(*CheckProcessingResponse)(nil),      // 25: memory.v1.CheckProcessingResponse
-	(*v1.Control)(nil),                   // 26: processing.v1.Control
-	(*v1.Snapshot)(nil),                  // 27: processing.v1.Snapshot
+	(MemoryScopeKind)(0),                          // 0: memory.v1.MemoryScopeKind
+	(EpisodeSourceRole)(0),                        // 1: memory.v1.EpisodeSourceRole
+	(SourceActorKind)(0),                          // 2: memory.v1.SourceActorKind
+	(MemoryApplicationScope)(0),                   // 3: memory.v1.MemoryApplicationScope
+	(*MemoryScope)(nil),                           // 4: memory.v1.MemoryScope
+	(*SourceEvent)(nil),                           // 5: memory.v1.SourceEvent
+	(*EpisodeBinding)(nil),                        // 6: memory.v1.EpisodeBinding
+	(*ObserveSourceEventRequest)(nil),             // 7: memory.v1.ObserveSourceEventRequest
+	(*SourceEventReceipt)(nil),                    // 8: memory.v1.SourceEventReceipt
+	(*SelectMemoryRequest)(nil),                   // 9: memory.v1.SelectMemoryRequest
+	(*Constitution)(nil),                          // 10: memory.v1.Constitution
+	(*Recollection)(nil),                          // 11: memory.v1.Recollection
+	(*Disposition)(nil),                           // 12: memory.v1.Disposition
+	(*EpisodeEvidence)(nil),                       // 13: memory.v1.EpisodeEvidence
+	(*MemoryContext)(nil),                         // 14: memory.v1.MemoryContext
+	(*MemoryDeliveryReceipt)(nil),                 // 15: memory.v1.MemoryDeliveryReceipt
+	(*ReceiptAck)(nil),                            // 16: memory.v1.ReceiptAck
+	(*ReportOutcomeRequest)(nil),                  // 17: memory.v1.ReportOutcomeRequest
+	(*OutcomeReceipt)(nil),                        // 18: memory.v1.OutcomeReceipt
+	(*ProcessingControlState)(nil),                // 19: memory.v1.ProcessingControlState
+	(*SetProcessingControlRequest)(nil),           // 20: memory.v1.SetProcessingControlRequest
+	(*SetProcessingControlResponse)(nil),          // 21: memory.v1.SetProcessingControlResponse
+	(*GetProcessingControlRequest)(nil),           // 22: memory.v1.GetProcessingControlRequest
+	(*GetProcessingControlResponse)(nil),          // 23: memory.v1.GetProcessingControlResponse
+	(*CheckProcessingRequest)(nil),                // 24: memory.v1.CheckProcessingRequest
+	(*CheckProcessingResponse)(nil),               // 25: memory.v1.CheckProcessingResponse
+	(*ObserveSourceEventQualifiedRequest)(nil),    // 26: memory.v1.ObserveSourceEventQualifiedRequest
+	(*ObserveSourceEventQualifiedResponse)(nil),   // 27: memory.v1.ObserveSourceEventQualifiedResponse
+	(*SelectMemoryQualifiedRequest)(nil),          // 28: memory.v1.SelectMemoryQualifiedRequest
+	(*SelectMemoryQualifiedResponse)(nil),         // 29: memory.v1.SelectMemoryQualifiedResponse
+	(*RecordMemoryDeliveryQualifiedRequest)(nil),  // 30: memory.v1.RecordMemoryDeliveryQualifiedRequest
+	(*RecordMemoryDeliveryQualifiedResponse)(nil), // 31: memory.v1.RecordMemoryDeliveryQualifiedResponse
+	(*ReportOutcomeQualifiedRequest)(nil),         // 32: memory.v1.ReportOutcomeQualifiedRequest
+	(*ReportOutcomeQualifiedResponse)(nil),        // 33: memory.v1.ReportOutcomeQualifiedResponse
+	(*v1.Source)(nil),                             // 34: processing.v1.Source
+	(*v1.Snapshot)(nil),                           // 35: processing.v1.Snapshot
+	(*v1.Control)(nil),                            // 36: processing.v1.Control
 }
 var file_memory_v1_memory_proto_depIdxs = []int32{
 	0,  // 0: memory.v1.MemoryScope.kind:type_name -> memory.v1.MemoryScopeKind
 	4,  // 1: memory.v1.SourceEvent.scope:type_name -> memory.v1.MemoryScope
 	2,  // 2: memory.v1.SourceEvent.actor_kind:type_name -> memory.v1.SourceActorKind
 	10, // 3: memory.v1.SourceEvent.constitution:type_name -> memory.v1.Constitution
-	1,  // 4: memory.v1.EpisodeBinding.role:type_name -> memory.v1.EpisodeSourceRole
-	5,  // 5: memory.v1.ObserveSourceEventRequest.source_event:type_name -> memory.v1.SourceEvent
-	6,  // 6: memory.v1.ObserveSourceEventRequest.episode_binding:type_name -> memory.v1.EpisodeBinding
-	4,  // 7: memory.v1.SelectMemoryRequest.scope:type_name -> memory.v1.MemoryScope
-	10, // 8: memory.v1.SelectMemoryRequest.constitution:type_name -> memory.v1.Constitution
-	3,  // 9: memory.v1.Recollection.application_scope:type_name -> memory.v1.MemoryApplicationScope
-	3,  // 10: memory.v1.Disposition.application_scope:type_name -> memory.v1.MemoryApplicationScope
-	4,  // 11: memory.v1.MemoryContext.scope:type_name -> memory.v1.MemoryScope
-	10, // 12: memory.v1.MemoryContext.constitution:type_name -> memory.v1.Constitution
-	11, // 13: memory.v1.MemoryContext.recollections:type_name -> memory.v1.Recollection
-	12, // 14: memory.v1.MemoryContext.dispositions:type_name -> memory.v1.Disposition
-	13, // 15: memory.v1.MemoryContext.episode_evidence:type_name -> memory.v1.EpisodeEvidence
-	4,  // 16: memory.v1.MemoryDeliveryReceipt.scope:type_name -> memory.v1.MemoryScope
-	4,  // 17: memory.v1.ReportOutcomeRequest.scope:type_name -> memory.v1.MemoryScope
-	2,  // 18: memory.v1.ReportOutcomeRequest.actor_kind:type_name -> memory.v1.SourceActorKind
-	10, // 19: memory.v1.ReportOutcomeRequest.constitution:type_name -> memory.v1.Constitution
-	26, // 20: memory.v1.ProcessingControlState.control:type_name -> processing.v1.Control
-	26, // 21: memory.v1.SetProcessingControlRequest.control:type_name -> processing.v1.Control
-	19, // 22: memory.v1.SetProcessingControlResponse.state:type_name -> memory.v1.ProcessingControlState
-	19, // 23: memory.v1.GetProcessingControlResponse.state:type_name -> memory.v1.ProcessingControlState
-	27, // 24: memory.v1.CheckProcessingRequest.processing:type_name -> processing.v1.Snapshot
-	20, // 25: memory.v1.MemoryCore.SetProcessingControl:input_type -> memory.v1.SetProcessingControlRequest
-	22, // 26: memory.v1.MemoryCore.GetProcessingControl:input_type -> memory.v1.GetProcessingControlRequest
-	24, // 27: memory.v1.MemoryCore.CheckProcessing:input_type -> memory.v1.CheckProcessingRequest
-	7,  // 28: memory.v1.MemoryCore.ObserveSourceEvent:input_type -> memory.v1.ObserveSourceEventRequest
-	9,  // 29: memory.v1.MemoryCore.SelectMemory:input_type -> memory.v1.SelectMemoryRequest
-	9,  // 30: memory.v1.MemoryCore.ReplayMemoryContext:input_type -> memory.v1.SelectMemoryRequest
-	15, // 31: memory.v1.MemoryCore.RecordMemoryDelivery:input_type -> memory.v1.MemoryDeliveryReceipt
-	17, // 32: memory.v1.MemoryCore.ReportOutcome:input_type -> memory.v1.ReportOutcomeRequest
-	21, // 33: memory.v1.MemoryCore.SetProcessingControl:output_type -> memory.v1.SetProcessingControlResponse
-	23, // 34: memory.v1.MemoryCore.GetProcessingControl:output_type -> memory.v1.GetProcessingControlResponse
-	25, // 35: memory.v1.MemoryCore.CheckProcessing:output_type -> memory.v1.CheckProcessingResponse
-	8,  // 36: memory.v1.MemoryCore.ObserveSourceEvent:output_type -> memory.v1.SourceEventReceipt
-	14, // 37: memory.v1.MemoryCore.SelectMemory:output_type -> memory.v1.MemoryContext
-	14, // 38: memory.v1.MemoryCore.ReplayMemoryContext:output_type -> memory.v1.MemoryContext
-	16, // 39: memory.v1.MemoryCore.RecordMemoryDelivery:output_type -> memory.v1.ReceiptAck
-	18, // 40: memory.v1.MemoryCore.ReportOutcome:output_type -> memory.v1.OutcomeReceipt
-	33, // [33:41] is the sub-list for method output_type
-	25, // [25:33] is the sub-list for method input_type
-	25, // [25:25] is the sub-list for extension type_name
-	25, // [25:25] is the sub-list for extension extendee
-	0,  // [0:25] is the sub-list for field type_name
+	34, // 4: memory.v1.SourceEvent.provenance:type_name -> processing.v1.Source
+	35, // 5: memory.v1.SourceEvent.processing:type_name -> processing.v1.Snapshot
+	1,  // 6: memory.v1.EpisodeBinding.role:type_name -> memory.v1.EpisodeSourceRole
+	5,  // 7: memory.v1.ObserveSourceEventRequest.source_event:type_name -> memory.v1.SourceEvent
+	6,  // 8: memory.v1.ObserveSourceEventRequest.episode_binding:type_name -> memory.v1.EpisodeBinding
+	4,  // 9: memory.v1.SelectMemoryRequest.scope:type_name -> memory.v1.MemoryScope
+	10, // 10: memory.v1.SelectMemoryRequest.constitution:type_name -> memory.v1.Constitution
+	3,  // 11: memory.v1.Recollection.application_scope:type_name -> memory.v1.MemoryApplicationScope
+	3,  // 12: memory.v1.Disposition.application_scope:type_name -> memory.v1.MemoryApplicationScope
+	4,  // 13: memory.v1.MemoryContext.scope:type_name -> memory.v1.MemoryScope
+	10, // 14: memory.v1.MemoryContext.constitution:type_name -> memory.v1.Constitution
+	11, // 15: memory.v1.MemoryContext.recollections:type_name -> memory.v1.Recollection
+	12, // 16: memory.v1.MemoryContext.dispositions:type_name -> memory.v1.Disposition
+	13, // 17: memory.v1.MemoryContext.episode_evidence:type_name -> memory.v1.EpisodeEvidence
+	35, // 18: memory.v1.MemoryContext.processing:type_name -> processing.v1.Snapshot
+	4,  // 19: memory.v1.MemoryDeliveryReceipt.scope:type_name -> memory.v1.MemoryScope
+	4,  // 20: memory.v1.ReportOutcomeRequest.scope:type_name -> memory.v1.MemoryScope
+	2,  // 21: memory.v1.ReportOutcomeRequest.actor_kind:type_name -> memory.v1.SourceActorKind
+	10, // 22: memory.v1.ReportOutcomeRequest.constitution:type_name -> memory.v1.Constitution
+	34, // 23: memory.v1.ReportOutcomeRequest.provenance:type_name -> processing.v1.Source
+	35, // 24: memory.v1.ReportOutcomeRequest.processing:type_name -> processing.v1.Snapshot
+	36, // 25: memory.v1.ProcessingControlState.control:type_name -> processing.v1.Control
+	36, // 26: memory.v1.SetProcessingControlRequest.control:type_name -> processing.v1.Control
+	19, // 27: memory.v1.SetProcessingControlResponse.state:type_name -> memory.v1.ProcessingControlState
+	19, // 28: memory.v1.GetProcessingControlResponse.state:type_name -> memory.v1.ProcessingControlState
+	35, // 29: memory.v1.CheckProcessingRequest.processing:type_name -> processing.v1.Snapshot
+	7,  // 30: memory.v1.ObserveSourceEventQualifiedRequest.request:type_name -> memory.v1.ObserveSourceEventRequest
+	8,  // 31: memory.v1.ObserveSourceEventQualifiedResponse.receipt:type_name -> memory.v1.SourceEventReceipt
+	9,  // 32: memory.v1.SelectMemoryQualifiedRequest.request:type_name -> memory.v1.SelectMemoryRequest
+	14, // 33: memory.v1.SelectMemoryQualifiedResponse.context:type_name -> memory.v1.MemoryContext
+	15, // 34: memory.v1.RecordMemoryDeliveryQualifiedRequest.request:type_name -> memory.v1.MemoryDeliveryReceipt
+	16, // 35: memory.v1.RecordMemoryDeliveryQualifiedResponse.receipt:type_name -> memory.v1.ReceiptAck
+	17, // 36: memory.v1.ReportOutcomeQualifiedRequest.request:type_name -> memory.v1.ReportOutcomeRequest
+	18, // 37: memory.v1.ReportOutcomeQualifiedResponse.receipt:type_name -> memory.v1.OutcomeReceipt
+	20, // 38: memory.v1.MemoryCore.SetProcessingControl:input_type -> memory.v1.SetProcessingControlRequest
+	22, // 39: memory.v1.MemoryCore.GetProcessingControl:input_type -> memory.v1.GetProcessingControlRequest
+	24, // 40: memory.v1.MemoryCore.CheckProcessing:input_type -> memory.v1.CheckProcessingRequest
+	26, // 41: memory.v1.MemoryCore.ObserveSourceEventQualified:input_type -> memory.v1.ObserveSourceEventQualifiedRequest
+	28, // 42: memory.v1.MemoryCore.SelectMemoryQualified:input_type -> memory.v1.SelectMemoryQualifiedRequest
+	30, // 43: memory.v1.MemoryCore.RecordMemoryDeliveryQualified:input_type -> memory.v1.RecordMemoryDeliveryQualifiedRequest
+	32, // 44: memory.v1.MemoryCore.ReportOutcomeQualified:input_type -> memory.v1.ReportOutcomeQualifiedRequest
+	7,  // 45: memory.v1.MemoryCore.ObserveSourceEvent:input_type -> memory.v1.ObserveSourceEventRequest
+	9,  // 46: memory.v1.MemoryCore.SelectMemory:input_type -> memory.v1.SelectMemoryRequest
+	9,  // 47: memory.v1.MemoryCore.ReplayMemoryContext:input_type -> memory.v1.SelectMemoryRequest
+	15, // 48: memory.v1.MemoryCore.RecordMemoryDelivery:input_type -> memory.v1.MemoryDeliveryReceipt
+	17, // 49: memory.v1.MemoryCore.ReportOutcome:input_type -> memory.v1.ReportOutcomeRequest
+	21, // 50: memory.v1.MemoryCore.SetProcessingControl:output_type -> memory.v1.SetProcessingControlResponse
+	23, // 51: memory.v1.MemoryCore.GetProcessingControl:output_type -> memory.v1.GetProcessingControlResponse
+	25, // 52: memory.v1.MemoryCore.CheckProcessing:output_type -> memory.v1.CheckProcessingResponse
+	27, // 53: memory.v1.MemoryCore.ObserveSourceEventQualified:output_type -> memory.v1.ObserveSourceEventQualifiedResponse
+	29, // 54: memory.v1.MemoryCore.SelectMemoryQualified:output_type -> memory.v1.SelectMemoryQualifiedResponse
+	31, // 55: memory.v1.MemoryCore.RecordMemoryDeliveryQualified:output_type -> memory.v1.RecordMemoryDeliveryQualifiedResponse
+	33, // 56: memory.v1.MemoryCore.ReportOutcomeQualified:output_type -> memory.v1.ReportOutcomeQualifiedResponse
+	8,  // 57: memory.v1.MemoryCore.ObserveSourceEvent:output_type -> memory.v1.SourceEventReceipt
+	14, // 58: memory.v1.MemoryCore.SelectMemory:output_type -> memory.v1.MemoryContext
+	14, // 59: memory.v1.MemoryCore.ReplayMemoryContext:output_type -> memory.v1.MemoryContext
+	16, // 60: memory.v1.MemoryCore.RecordMemoryDelivery:output_type -> memory.v1.ReceiptAck
+	18, // 61: memory.v1.MemoryCore.ReportOutcome:output_type -> memory.v1.OutcomeReceipt
+	50, // [50:62] is the sub-list for method output_type
+	38, // [38:50] is the sub-list for method input_type
+	38, // [38:38] is the sub-list for extension type_name
+	38, // [38:38] is the sub-list for extension extendee
+	0,  // [0:38] is the sub-list for field type_name
 }
 
 func init() { file_memory_v1_memory_proto_init() }
@@ -1865,7 +2331,7 @@ func file_memory_v1_memory_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_memory_v1_memory_proto_rawDesc), len(file_memory_v1_memory_proto_rawDesc)),
 			NumEnums:      4,
-			NumMessages:   22,
+			NumMessages:   30,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

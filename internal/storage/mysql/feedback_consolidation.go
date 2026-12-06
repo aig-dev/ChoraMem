@@ -3,6 +3,7 @@ package mysql
 import (
 	"context"
 	"crypto/sha256"
+	"encoding/json"
 	"fmt"
 	"sort"
 	"strings"
@@ -303,6 +304,9 @@ func loadFeedbackState(ctx context.Context, querier consolidationQuerier, episod
 		if len(target.DirectEpisodes) == 0 && len(target.Episodes) == 0 {
 			delete(targets, ref) // Keep only a read-only active catalogue hint.
 		}
+	}
+	if err := filterFeedbackProcessing(ctx, querier, targets); err != nil {
+		return nil, nil, err
 	}
 	return targets, outcomes, nil
 }
@@ -616,6 +620,8 @@ func hashConsolidationWorkerRequest(request consolidation.WorkerRequest) [sha256
 	fields = append(fields, "basis")
 	fields = append(fields, request.AllowedBasisRefs...)
 	fields = consolidation.AppendWorkerEvidenceHashFields(fields, request.Evidence)
+	data, _ := json.Marshal(request.Processing)
+	fields = append(fields, request.TenantRef, string(data))
 	return hashFields(fields...)
 }
 

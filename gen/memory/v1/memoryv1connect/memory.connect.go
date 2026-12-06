@@ -42,6 +42,18 @@ const (
 	// MemoryCoreCheckProcessingProcedure is the fully-qualified name of the MemoryCore's
 	// CheckProcessing RPC.
 	MemoryCoreCheckProcessingProcedure = "/memory.v1.MemoryCore/CheckProcessing"
+	// MemoryCoreObserveSourceEventQualifiedProcedure is the fully-qualified name of the MemoryCore's
+	// ObserveSourceEventQualified RPC.
+	MemoryCoreObserveSourceEventQualifiedProcedure = "/memory.v1.MemoryCore/ObserveSourceEventQualified"
+	// MemoryCoreSelectMemoryQualifiedProcedure is the fully-qualified name of the MemoryCore's
+	// SelectMemoryQualified RPC.
+	MemoryCoreSelectMemoryQualifiedProcedure = "/memory.v1.MemoryCore/SelectMemoryQualified"
+	// MemoryCoreRecordMemoryDeliveryQualifiedProcedure is the fully-qualified name of the MemoryCore's
+	// RecordMemoryDeliveryQualified RPC.
+	MemoryCoreRecordMemoryDeliveryQualifiedProcedure = "/memory.v1.MemoryCore/RecordMemoryDeliveryQualified"
+	// MemoryCoreReportOutcomeQualifiedProcedure is the fully-qualified name of the MemoryCore's
+	// ReportOutcomeQualified RPC.
+	MemoryCoreReportOutcomeQualifiedProcedure = "/memory.v1.MemoryCore/ReportOutcomeQualified"
 	// MemoryCoreObserveSourceEventProcedure is the fully-qualified name of the MemoryCore's
 	// ObserveSourceEvent RPC.
 	MemoryCoreObserveSourceEventProcedure = "/memory.v1.MemoryCore/ObserveSourceEvent"
@@ -66,6 +78,12 @@ type MemoryCoreClient interface {
 	GetProcessingControl(context.Context, *connect.Request[v1.GetProcessingControlRequest]) (*connect.Response[v1.GetProcessingControlResponse], error)
 	// Read-only execution check. This grants no fact, control or content-write authority.
 	CheckProcessing(context.Context, *connect.Request[v1.CheckProcessingRequest]) (*connect.Response[v1.CheckProcessingResponse], error)
+	// New clients always use these version-fenced lifecycle methods, including
+	// independent unregistered callers. Never fall back to an unqualified RPC.
+	ObserveSourceEventQualified(context.Context, *connect.Request[v1.ObserveSourceEventQualifiedRequest]) (*connect.Response[v1.ObserveSourceEventQualifiedResponse], error)
+	SelectMemoryQualified(context.Context, *connect.Request[v1.SelectMemoryQualifiedRequest]) (*connect.Response[v1.SelectMemoryQualifiedResponse], error)
+	RecordMemoryDeliveryQualified(context.Context, *connect.Request[v1.RecordMemoryDeliveryQualifiedRequest]) (*connect.Response[v1.RecordMemoryDeliveryQualifiedResponse], error)
+	ReportOutcomeQualified(context.Context, *connect.Request[v1.ReportOutcomeQualifiedRequest]) (*connect.Response[v1.ReportOutcomeQualifiedResponse], error)
 	ObserveSourceEvent(context.Context, *connect.Request[v1.ObserveSourceEventRequest]) (*connect.Response[v1.SourceEventReceipt], error)
 	// Select and read replay intentionally share the frozen request/Context shape.
 	// buf:lint:ignore RPC_REQUEST_RESPONSE_UNIQUE
@@ -109,6 +127,30 @@ func NewMemoryCoreClient(httpClient connect.HTTPClient, baseURL string, opts ...
 			connect.WithSchema(memoryCoreMethods.ByName("CheckProcessing")),
 			connect.WithClientOptions(opts...),
 		),
+		observeSourceEventQualified: connect.NewClient[v1.ObserveSourceEventQualifiedRequest, v1.ObserveSourceEventQualifiedResponse](
+			httpClient,
+			baseURL+MemoryCoreObserveSourceEventQualifiedProcedure,
+			connect.WithSchema(memoryCoreMethods.ByName("ObserveSourceEventQualified")),
+			connect.WithClientOptions(opts...),
+		),
+		selectMemoryQualified: connect.NewClient[v1.SelectMemoryQualifiedRequest, v1.SelectMemoryQualifiedResponse](
+			httpClient,
+			baseURL+MemoryCoreSelectMemoryQualifiedProcedure,
+			connect.WithSchema(memoryCoreMethods.ByName("SelectMemoryQualified")),
+			connect.WithClientOptions(opts...),
+		),
+		recordMemoryDeliveryQualified: connect.NewClient[v1.RecordMemoryDeliveryQualifiedRequest, v1.RecordMemoryDeliveryQualifiedResponse](
+			httpClient,
+			baseURL+MemoryCoreRecordMemoryDeliveryQualifiedProcedure,
+			connect.WithSchema(memoryCoreMethods.ByName("RecordMemoryDeliveryQualified")),
+			connect.WithClientOptions(opts...),
+		),
+		reportOutcomeQualified: connect.NewClient[v1.ReportOutcomeQualifiedRequest, v1.ReportOutcomeQualifiedResponse](
+			httpClient,
+			baseURL+MemoryCoreReportOutcomeQualifiedProcedure,
+			connect.WithSchema(memoryCoreMethods.ByName("ReportOutcomeQualified")),
+			connect.WithClientOptions(opts...),
+		),
 		observeSourceEvent: connect.NewClient[v1.ObserveSourceEventRequest, v1.SourceEventReceipt](
 			httpClient,
 			baseURL+MemoryCoreObserveSourceEventProcedure,
@@ -144,14 +186,18 @@ func NewMemoryCoreClient(httpClient connect.HTTPClient, baseURL string, opts ...
 
 // memoryCoreClient implements MemoryCoreClient.
 type memoryCoreClient struct {
-	setProcessingControl *connect.Client[v1.SetProcessingControlRequest, v1.SetProcessingControlResponse]
-	getProcessingControl *connect.Client[v1.GetProcessingControlRequest, v1.GetProcessingControlResponse]
-	checkProcessing      *connect.Client[v1.CheckProcessingRequest, v1.CheckProcessingResponse]
-	observeSourceEvent   *connect.Client[v1.ObserveSourceEventRequest, v1.SourceEventReceipt]
-	selectMemory         *connect.Client[v1.SelectMemoryRequest, v1.MemoryContext]
-	replayMemoryContext  *connect.Client[v1.SelectMemoryRequest, v1.MemoryContext]
-	recordMemoryDelivery *connect.Client[v1.MemoryDeliveryReceipt, v1.ReceiptAck]
-	reportOutcome        *connect.Client[v1.ReportOutcomeRequest, v1.OutcomeReceipt]
+	setProcessingControl          *connect.Client[v1.SetProcessingControlRequest, v1.SetProcessingControlResponse]
+	getProcessingControl          *connect.Client[v1.GetProcessingControlRequest, v1.GetProcessingControlResponse]
+	checkProcessing               *connect.Client[v1.CheckProcessingRequest, v1.CheckProcessingResponse]
+	observeSourceEventQualified   *connect.Client[v1.ObserveSourceEventQualifiedRequest, v1.ObserveSourceEventQualifiedResponse]
+	selectMemoryQualified         *connect.Client[v1.SelectMemoryQualifiedRequest, v1.SelectMemoryQualifiedResponse]
+	recordMemoryDeliveryQualified *connect.Client[v1.RecordMemoryDeliveryQualifiedRequest, v1.RecordMemoryDeliveryQualifiedResponse]
+	reportOutcomeQualified        *connect.Client[v1.ReportOutcomeQualifiedRequest, v1.ReportOutcomeQualifiedResponse]
+	observeSourceEvent            *connect.Client[v1.ObserveSourceEventRequest, v1.SourceEventReceipt]
+	selectMemory                  *connect.Client[v1.SelectMemoryRequest, v1.MemoryContext]
+	replayMemoryContext           *connect.Client[v1.SelectMemoryRequest, v1.MemoryContext]
+	recordMemoryDelivery          *connect.Client[v1.MemoryDeliveryReceipt, v1.ReceiptAck]
+	reportOutcome                 *connect.Client[v1.ReportOutcomeRequest, v1.OutcomeReceipt]
 }
 
 // SetProcessingControl calls memory.v1.MemoryCore.SetProcessingControl.
@@ -167,6 +213,26 @@ func (c *memoryCoreClient) GetProcessingControl(ctx context.Context, req *connec
 // CheckProcessing calls memory.v1.MemoryCore.CheckProcessing.
 func (c *memoryCoreClient) CheckProcessing(ctx context.Context, req *connect.Request[v1.CheckProcessingRequest]) (*connect.Response[v1.CheckProcessingResponse], error) {
 	return c.checkProcessing.CallUnary(ctx, req)
+}
+
+// ObserveSourceEventQualified calls memory.v1.MemoryCore.ObserveSourceEventQualified.
+func (c *memoryCoreClient) ObserveSourceEventQualified(ctx context.Context, req *connect.Request[v1.ObserveSourceEventQualifiedRequest]) (*connect.Response[v1.ObserveSourceEventQualifiedResponse], error) {
+	return c.observeSourceEventQualified.CallUnary(ctx, req)
+}
+
+// SelectMemoryQualified calls memory.v1.MemoryCore.SelectMemoryQualified.
+func (c *memoryCoreClient) SelectMemoryQualified(ctx context.Context, req *connect.Request[v1.SelectMemoryQualifiedRequest]) (*connect.Response[v1.SelectMemoryQualifiedResponse], error) {
+	return c.selectMemoryQualified.CallUnary(ctx, req)
+}
+
+// RecordMemoryDeliveryQualified calls memory.v1.MemoryCore.RecordMemoryDeliveryQualified.
+func (c *memoryCoreClient) RecordMemoryDeliveryQualified(ctx context.Context, req *connect.Request[v1.RecordMemoryDeliveryQualifiedRequest]) (*connect.Response[v1.RecordMemoryDeliveryQualifiedResponse], error) {
+	return c.recordMemoryDeliveryQualified.CallUnary(ctx, req)
+}
+
+// ReportOutcomeQualified calls memory.v1.MemoryCore.ReportOutcomeQualified.
+func (c *memoryCoreClient) ReportOutcomeQualified(ctx context.Context, req *connect.Request[v1.ReportOutcomeQualifiedRequest]) (*connect.Response[v1.ReportOutcomeQualifiedResponse], error) {
+	return c.reportOutcomeQualified.CallUnary(ctx, req)
 }
 
 // ObserveSourceEvent calls memory.v1.MemoryCore.ObserveSourceEvent.
@@ -202,6 +268,12 @@ type MemoryCoreHandler interface {
 	GetProcessingControl(context.Context, *connect.Request[v1.GetProcessingControlRequest]) (*connect.Response[v1.GetProcessingControlResponse], error)
 	// Read-only execution check. This grants no fact, control or content-write authority.
 	CheckProcessing(context.Context, *connect.Request[v1.CheckProcessingRequest]) (*connect.Response[v1.CheckProcessingResponse], error)
+	// New clients always use these version-fenced lifecycle methods, including
+	// independent unregistered callers. Never fall back to an unqualified RPC.
+	ObserveSourceEventQualified(context.Context, *connect.Request[v1.ObserveSourceEventQualifiedRequest]) (*connect.Response[v1.ObserveSourceEventQualifiedResponse], error)
+	SelectMemoryQualified(context.Context, *connect.Request[v1.SelectMemoryQualifiedRequest]) (*connect.Response[v1.SelectMemoryQualifiedResponse], error)
+	RecordMemoryDeliveryQualified(context.Context, *connect.Request[v1.RecordMemoryDeliveryQualifiedRequest]) (*connect.Response[v1.RecordMemoryDeliveryQualifiedResponse], error)
+	ReportOutcomeQualified(context.Context, *connect.Request[v1.ReportOutcomeQualifiedRequest]) (*connect.Response[v1.ReportOutcomeQualifiedResponse], error)
 	ObserveSourceEvent(context.Context, *connect.Request[v1.ObserveSourceEventRequest]) (*connect.Response[v1.SourceEventReceipt], error)
 	// Select and read replay intentionally share the frozen request/Context shape.
 	// buf:lint:ignore RPC_REQUEST_RESPONSE_UNIQUE
@@ -239,6 +311,30 @@ func NewMemoryCoreHandler(svc MemoryCoreHandler, opts ...connect.HandlerOption) 
 		MemoryCoreCheckProcessingProcedure,
 		svc.CheckProcessing,
 		connect.WithSchema(memoryCoreMethods.ByName("CheckProcessing")),
+		connect.WithHandlerOptions(opts...),
+	)
+	memoryCoreObserveSourceEventQualifiedHandler := connect.NewUnaryHandler(
+		MemoryCoreObserveSourceEventQualifiedProcedure,
+		svc.ObserveSourceEventQualified,
+		connect.WithSchema(memoryCoreMethods.ByName("ObserveSourceEventQualified")),
+		connect.WithHandlerOptions(opts...),
+	)
+	memoryCoreSelectMemoryQualifiedHandler := connect.NewUnaryHandler(
+		MemoryCoreSelectMemoryQualifiedProcedure,
+		svc.SelectMemoryQualified,
+		connect.WithSchema(memoryCoreMethods.ByName("SelectMemoryQualified")),
+		connect.WithHandlerOptions(opts...),
+	)
+	memoryCoreRecordMemoryDeliveryQualifiedHandler := connect.NewUnaryHandler(
+		MemoryCoreRecordMemoryDeliveryQualifiedProcedure,
+		svc.RecordMemoryDeliveryQualified,
+		connect.WithSchema(memoryCoreMethods.ByName("RecordMemoryDeliveryQualified")),
+		connect.WithHandlerOptions(opts...),
+	)
+	memoryCoreReportOutcomeQualifiedHandler := connect.NewUnaryHandler(
+		MemoryCoreReportOutcomeQualifiedProcedure,
+		svc.ReportOutcomeQualified,
+		connect.WithSchema(memoryCoreMethods.ByName("ReportOutcomeQualified")),
 		connect.WithHandlerOptions(opts...),
 	)
 	memoryCoreObserveSourceEventHandler := connect.NewUnaryHandler(
@@ -279,6 +375,14 @@ func NewMemoryCoreHandler(svc MemoryCoreHandler, opts ...connect.HandlerOption) 
 			memoryCoreGetProcessingControlHandler.ServeHTTP(w, r)
 		case MemoryCoreCheckProcessingProcedure:
 			memoryCoreCheckProcessingHandler.ServeHTTP(w, r)
+		case MemoryCoreObserveSourceEventQualifiedProcedure:
+			memoryCoreObserveSourceEventQualifiedHandler.ServeHTTP(w, r)
+		case MemoryCoreSelectMemoryQualifiedProcedure:
+			memoryCoreSelectMemoryQualifiedHandler.ServeHTTP(w, r)
+		case MemoryCoreRecordMemoryDeliveryQualifiedProcedure:
+			memoryCoreRecordMemoryDeliveryQualifiedHandler.ServeHTTP(w, r)
+		case MemoryCoreReportOutcomeQualifiedProcedure:
+			memoryCoreReportOutcomeQualifiedHandler.ServeHTTP(w, r)
 		case MemoryCoreObserveSourceEventProcedure:
 			memoryCoreObserveSourceEventHandler.ServeHTTP(w, r)
 		case MemoryCoreSelectMemoryProcedure:
@@ -308,6 +412,22 @@ func (UnimplementedMemoryCoreHandler) GetProcessingControl(context.Context, *con
 
 func (UnimplementedMemoryCoreHandler) CheckProcessing(context.Context, *connect.Request[v1.CheckProcessingRequest]) (*connect.Response[v1.CheckProcessingResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memory.v1.MemoryCore.CheckProcessing is not implemented"))
+}
+
+func (UnimplementedMemoryCoreHandler) ObserveSourceEventQualified(context.Context, *connect.Request[v1.ObserveSourceEventQualifiedRequest]) (*connect.Response[v1.ObserveSourceEventQualifiedResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memory.v1.MemoryCore.ObserveSourceEventQualified is not implemented"))
+}
+
+func (UnimplementedMemoryCoreHandler) SelectMemoryQualified(context.Context, *connect.Request[v1.SelectMemoryQualifiedRequest]) (*connect.Response[v1.SelectMemoryQualifiedResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memory.v1.MemoryCore.SelectMemoryQualified is not implemented"))
+}
+
+func (UnimplementedMemoryCoreHandler) RecordMemoryDeliveryQualified(context.Context, *connect.Request[v1.RecordMemoryDeliveryQualifiedRequest]) (*connect.Response[v1.RecordMemoryDeliveryQualifiedResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memory.v1.MemoryCore.RecordMemoryDeliveryQualified is not implemented"))
+}
+
+func (UnimplementedMemoryCoreHandler) ReportOutcomeQualified(context.Context, *connect.Request[v1.ReportOutcomeQualifiedRequest]) (*connect.Response[v1.ReportOutcomeQualifiedResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memory.v1.MemoryCore.ReportOutcomeQualified is not implemented"))
 }
 
 func (UnimplementedMemoryCoreHandler) ObserveSourceEvent(context.Context, *connect.Request[v1.ObserveSourceEventRequest]) (*connect.Response[v1.SourceEventReceipt], error) {

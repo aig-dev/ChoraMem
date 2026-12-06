@@ -79,3 +79,14 @@ permission. Check success must not be cached or reused across external attempts.
 Controlled lifecycle execution is still being implemented; enrollment currently closes
 legacy processing. See the repository's `docs/processing-control.zh-CN.md` for the
 source-authority contract and deployment boundary.
+
+
+The four lifecycle client methods now always call the dedicated `*Qualified`
+RPCs (also for unregistered standalone callers). Upgrade Core first; there is
+no fallback on Unimplemented and empty envelopes are errors. SourceEvent and
+Outcome accept immutable `provenance` and initial `processing`; MemoryContext
+returns its frozen `processing`. Reading or replaying it does not authorize a
+new provider attempt. The caller owns complete source attribution and fresh
+per-attempt qualification. The OpenAI Agents and Vercel AI example Harnesses
+currently reject controlled Contexts because they do not own provider retries.
+See `docs/processing-control.zh-CN.md` for the storage and regrant contract.

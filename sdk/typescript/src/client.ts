@@ -15,7 +15,7 @@ type GeneratedClient = Client<typeof MemoryCore>;
 
 export type TokenProvider = (tenantRef: string) => string | Promise<string>;
 
-export type MemoryCoreClient = GeneratedClient & {
+export type MemoryCoreClient = Omit<GeneratedClient, "observeSourceEventQualified" | "selectMemoryQualified" | "recordMemoryDeliveryQualified" | "reportOutcomeQualified"> & {
   close(): void;
 };
 
@@ -122,13 +122,21 @@ function wrapClient(
     observeSourceEvent: (request, callOptions) =>
       call(
         request.sourceEvent?.scope?.tenantRef ?? "",
-        (boundedOptions) => raw.observeSourceEvent(request, boundedOptions),
+        async (boundedOptions) => {
+ const response=await raw.observeSourceEventQualified({request},boundedOptions);
+ if(response.receipt===undefined) throw new Error("invalid Memory Core qualified response");
+ return response.receipt;
+ },
         callOptions,
       ),
     selectMemory: (request, callOptions) =>
       call(
         request.scope?.tenantRef ?? "",
-        (boundedOptions) => raw.selectMemory(request, boundedOptions),
+        async (boundedOptions) => {
+ const response=await raw.selectMemoryQualified({request},boundedOptions);
+ if(response.context===undefined) throw new Error("invalid Memory Core qualified response");
+ return response.context;
+ },
         callOptions,
       ),
     replayMemoryContext: (request, callOptions) =>
@@ -140,13 +148,21 @@ function wrapClient(
     recordMemoryDelivery: (request, callOptions) =>
       call(
         request.scope?.tenantRef ?? "",
-        (boundedOptions) => raw.recordMemoryDelivery(request, boundedOptions),
+        async (boundedOptions) => {
+ const response=await raw.recordMemoryDeliveryQualified({request},boundedOptions);
+ if(response.receipt===undefined) throw new Error("invalid Memory Core qualified response");
+ return response.receipt;
+ },
         callOptions,
       ),
     reportOutcome: (request, callOptions) =>
       call(
         request.scope?.tenantRef ?? "",
-        (boundedOptions) => raw.reportOutcome(request, boundedOptions),
+        async (boundedOptions) => {
+ const response=await raw.reportOutcomeQualified({request},boundedOptions);
+ if(response.receipt===undefined) throw new Error("invalid Memory Core qualified response");
+ return response.receipt;
+ },
         callOptions,
       ),
     close: () => {
