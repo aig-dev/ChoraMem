@@ -39,3 +39,9 @@ var PostgresDispositionFormationOutcomeSQL string
 //
 //go:embed mysql/004_disposition_formation_outcome.sql
 var MySQLDispositionFormationOutcomeSQL string
+
+//go:embed postgres/005_processing_control.sql
+var PostgresProcessingControlSQL string
+
+//go:embed mysql/005_processing_control.sql
+var MySQLProcessingControlSQL string

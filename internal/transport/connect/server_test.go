@@ -14,6 +14,7 @@ import (
 	memoryv1 "github.com/aig-dev/ChoraMem/gen/memory/v1"
 	"github.com/aig-dev/ChoraMem/gen/memory/v1/memoryv1connect"
 	"github.com/aig-dev/ChoraMem/internal/core/ledger"
+	"github.com/aig-dev/ChoraMem/internal/core/processing"
 	"github.com/aig-dev/ChoraMem/internal/core/selection"
 	"github.com/aig-dev/ChoraMem/internal/transport/auth"
 	memorygrpc "github.com/aig-dev/ChoraMem/internal/transport/grpc"
@@ -56,6 +57,19 @@ func TestConnectAndNativeGRPCShareSuccessAndErrorSemantics(t *testing.T) {
 	_, connectErr := connectClient.SelectMemory(context.Background(), connectRequest)
 	if status.Code(grpcErr) != codes.AlreadyExists || connect.CodeOf(connectErr) != connect.CodeAlreadyExists {
 		t.Fatalf("error codes = grpc:%v connect:%v", status.Code(grpcErr), connect.CodeOf(connectErr))
+	}
+}
+
+func TestBothEntriesExposeProcessingDenialAsFailedPrecondition(t *testing.T) {
+	core := &parityCore{}
+	core.setError(processing.ErrContextRequired)
+	grpcClient, connectClient, _ := startParityServers(t, core)
+	_, grpcErr := grpcClient.SelectMemory(bearerContext("valid"), paritySelectRequest("tenant-1"))
+	request := connect.NewRequest(paritySelectRequest("tenant-1"))
+	request.Header().Set("Authorization", "Bearer valid")
+	_, connectErr := connectClient.SelectMemory(context.Background(), request)
+	if status.Code(grpcErr) != codes.FailedPrecondition || connect.CodeOf(connectErr) != connect.CodeFailedPrecondition {
+		t.Fatalf("processing denial codes: grpc=%v connect=%v", status.Code(grpcErr), connect.CodeOf(connectErr))
 	}
 }
 

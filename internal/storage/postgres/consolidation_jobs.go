@@ -26,6 +26,13 @@ func enqueueConsolidationEvidence(
 	if len(episodeRefs) == 0 {
 		return nil
 	}
+	// Intake holds the controller lock. Facts remain durable, but legacy work
+	// is not created or extended after enrollment.
+	if _, enrolled, err := readProcessingControl(ctx, tx, scope.TenantRef, true); err != nil {
+		return err
+	} else if enrolled {
+		return nil
+	}
 	owner := ownerScope{
 		Kind: scope.Kind, TenantRef: scope.TenantRef, AgentRef: scope.AgentRef,
 		RelationshipRef: scope.RelationshipRef,
@@ -214,6 +221,7 @@ func (store *Store) LeaseConsolidationJob(ctx context.Context, request scheduler
 			episode_refs, outcome_event_refs, window_hash
 		FROM consolidation_jobs AS job
 		WHERE job.completed_at IS NULL
+          AND NOT EXISTS (SELECT 1 FROM processing_controls AS control WHERE control.controller_ref=job.tenant_ref)
 		  AND job.not_before <= now()
 		  AND (job.lease_until IS NULL OR job.lease_until <= now())
 		  AND NOT EXISTS (

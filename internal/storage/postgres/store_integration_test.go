@@ -97,8 +97,8 @@ func TestMigrateSerializesConcurrentFirstStartup(t *testing.T) {
 	`, schema).Scan(&tableCount); err != nil {
 		t.Fatalf("count migrated tables: %v", err)
 	}
-	if tableCount != 19 {
-		t.Fatalf("migrated tables = %d; want exactly 19", tableCount)
+	if tableCount != 20 {
+		t.Fatalf("migrated tables = %d; want exactly 20", tableCount)
 	}
 }
 

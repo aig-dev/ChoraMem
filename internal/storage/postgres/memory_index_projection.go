@@ -33,6 +33,15 @@ func enqueueMemoryIndexOperation(
 			return errors.New("MemoryIndex operation cause identity is incomplete")
 		}
 	}
+	// Canonical DELETE remains permitted. New UPSERTs require a processing
+	// context after enrollment; intake/final publication already holds the lock.
+	if action == memoryindex.ActionUpsert {
+		if _, enrolled, err := readProcessingControl(ctx, tx, owner.TenantRef, true); err != nil {
+			return err
+		} else if enrolled {
+			return nil
+		}
+	}
 	streamHash := hashFields("memory-index-stream.v1", owner.TenantRef, string(kind), streamIdentity)
 	streamRef := "memory_index_stream_" + hex.EncodeToString(streamHash[:16])
 	operationIdentity := []string{
@@ -222,6 +231,11 @@ func (store *Store) RetryMemoryIndexOperation(ctx context.Context, operation mem
 
 func (store *Store) MemoryIndexDocument(ctx context.Context, operation memoryindex.Operation) (memoryindex.Document, bool, error) {
 	scope := operation.Scope
+	if _, enrolled, err := readProcessingControl(ctx, store.pool, scope.TenantRef, false); err != nil {
+		return memoryindex.Document{}, false, err
+	} else if enrolled {
+		return memoryindex.Document{}, false, nil
+	}
 	document := memoryindex.Document{Kind: operation.Kind, Ref: operation.Ref, Scope: scope}
 	switch operation.Kind {
 	case memoryindex.KindEpisode:

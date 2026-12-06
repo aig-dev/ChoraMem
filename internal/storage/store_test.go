@@ -28,12 +28,14 @@ func TestCoreStoreMethodSetIsMinimalAndFrozen(t *testing.T) {
 		"Migrate",
 		"Observe",
 		"Ping",
+		"ReadProcessingControl",
 		"RecordMemoryDelivery",
 		"ReplayMemoryContext",
 		"ReportOutcome",
 		"RetryConsolidationJob",
 		"RetryMemoryIndexOperation",
 		"SelectMemory",
+		"StageProcessingControl",
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("CoreStore methods = %q; want frozen minimal set %q", got, want)

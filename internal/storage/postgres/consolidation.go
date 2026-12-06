@@ -74,19 +74,60 @@ func (store *Store) ConsolidateWindow(ctx context.Context, window consolidation.
 		return consolidation.Receipt{}, consolidation.ErrInvalidWindow
 	}
 
-	snapshot, err := store.pool.BeginTx(ctx, pgx.TxOptions{
+	discovery, err := store.pool.BeginTx(ctx, pgx.TxOptions{
 		IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly,
 	})
+	if err != nil {
+		return consolidation.Receipt{}, storageError("begin consolidation discovery", err)
+	}
+	defer func() { _ = discovery.Rollback(ctx) }()
+
+	episodes, owner, err := loadConsolidationEpisodes(ctx, discovery, window.EpisodeRefs)
+	if err != nil {
+		return consolidation.Receipt{}, err
+	}
+	requestHash := consolidationWindowHash(owner, window)
+	if receipt, found, err := loadConsolidationReceipt(ctx, discovery, owner.TenantRef, window.JobRef, requestHash); err != nil {
+		return consolidation.Receipt{}, err
+	} else if found {
+		if err := discovery.Commit(ctx); err != nil {
+			return consolidation.Receipt{}, storageError("commit frozen consolidation discovery", err)
+		}
+		return receipt, nil
+	}
+	// Discovery produces semantic lookup hints only. Release its connection
+	// before per-call eligibility checks and Index I/O; the authoritative Worker
+	// request is still assembled in one fresh repeatable-read snapshot below.
+	var discoveryOutcomes map[string]feedbackOutcome
+	if store.memoryIndex != nil && len(window.OutcomeEventRefs) > 0 {
+		_, discoveryOutcomes, err = loadFeedbackState(ctx, discovery, episodes, window.OutcomeEventRefs, nil)
+		if err != nil {
+			return consolidation.Receipt{}, err
+		}
+	}
+	if err := discovery.Commit(ctx); err != nil {
+		return consolidation.Receipt{}, storageError("commit consolidation discovery", err)
+	}
+	if err := store.requireLegacyProcessing(ctx, owner.TenantRef); err != nil {
+		return consolidation.Receipt{}, err
+	}
+	indexedRefs := store.searchConsolidationMemoryIndex(ctx, owner, episodes)
+	formationIndexedRefs, formationIndexed := store.searchDispositionFormationEpisodes(ctx, owner, episodes, discoveryOutcomes)
+	if err := store.requireLegacyProcessing(ctx, owner.TenantRef); err != nil {
+		return consolidation.Receipt{}, err
+	}
+	snapshot, err := store.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
 	if err != nil {
 		return consolidation.Receipt{}, storageError("begin consolidation snapshot", err)
 	}
 	defer func() { _ = snapshot.Rollback(ctx) }()
-
-	episodes, owner, err := loadConsolidationEpisodes(ctx, snapshot, window.EpisodeRefs)
+	episodes, snapshotOwner, err := loadConsolidationEpisodes(ctx, snapshot, window.EpisodeRefs)
 	if err != nil {
 		return consolidation.Receipt{}, err
 	}
-	indexedRefs := store.searchConsolidationMemoryIndex(ctx, owner, episodes)
+	if snapshotOwner != owner {
+		return consolidation.Receipt{}, consolidation.ErrInvalidWindow
+	}
 	relatedEpisodes, err := loadIndexedConsolidationEpisodes(ctx, snapshot, owner, indexedRefs.EpisodeRefs, episodes)
 	if err != nil {
 		return consolidation.Receipt{}, err
@@ -99,15 +140,6 @@ func (store *Store) ConsolidateWindow(ctx context.Context, window consolidation.
 		indexedRefs.RecollectionRefs = uniqueRefs(append(indexedRefs.RecollectionRefs, linkedRecollections...))
 		indexedRefs.DispositionRefs = uniqueRefs(append(indexedRefs.DispositionRefs, linkedDispositions...))
 	}
-	requestHash := consolidationWindowHash(owner, window)
-	if receipt, found, err := loadConsolidationReceipt(ctx, snapshot, owner.TenantRef, window.JobRef, requestHash); err != nil {
-		return consolidation.Receipt{}, err
-	} else if found {
-		if err := snapshot.Commit(ctx); err != nil {
-			return consolidation.Receipt{}, storageError("commit frozen consolidation snapshot", err)
-		}
-		return receipt, nil
-	}
 	activeDispositions, err := loadActiveDispositions(ctx, snapshot, owner, episodes, indexedRefs.DispositionRefs)
 	if err != nil {
 		return consolidation.Receipt{}, err
@@ -116,7 +148,6 @@ func (store *Store) ConsolidateWindow(ctx context.Context, window consolidation.
 	if err != nil {
 		return consolidation.Receipt{}, err
 	}
-	formationIndexedRefs, formationIndexed := store.searchDispositionFormationEpisodes(ctx, owner, episodes, outcomes)
 	var formationPairs []dispositionFormationPair
 	if formationIndexed {
 		var formationRelated []episodeEvidence
@@ -143,6 +174,10 @@ func (store *Store) ConsolidateWindow(ctx context.Context, window consolidation.
 	workerRequestHash := hashConsolidationWorkerRequest(workerRequest)
 	if err := snapshot.Commit(ctx); err != nil {
 		return consolidation.Receipt{}, storageError("commit consolidation snapshot", err)
+	}
+
+	if err := store.requireLegacyProcessing(ctx, owner.TenantRef); err != nil {
+		return consolidation.Receipt{}, err
 	}
 
 	taggedText := ""
@@ -176,6 +211,9 @@ func (store *Store) ConsolidateWindow(ctx context.Context, window consolidation.
 		return consolidation.Receipt{}, storageError("begin consolidation commit", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	if err := lockProcessingController(ctx, tx, owner.TenantRef); err != nil {
+		return consolidation.Receipt{}, err
+	}
 
 	if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock($1)", consolidationJobLockKey(owner.TenantRef, window.JobRef)); err != nil {
 		return consolidation.Receipt{}, storageError("lock consolidation job", err)
@@ -187,6 +225,10 @@ func (store *Store) ConsolidateWindow(ctx context.Context, window consolidation.
 			return consolidation.Receipt{}, storageError("commit frozen consolidation receipt read", err)
 		}
 		return receipt, nil
+	}
+
+	if err := requireLegacyProcessingLocked(ctx, tx, owner.TenantRef); err != nil {
+		return consolidation.Receipt{}, err
 	}
 
 	// Rehydrate the exact canonical snapshot inside the commit transaction.

@@ -9,6 +9,7 @@ import (
 
 	"github.com/aig-dev/ChoraMem/internal/core/consolidation"
 	"github.com/aig-dev/ChoraMem/internal/core/ledger"
+	"github.com/aig-dev/ChoraMem/internal/core/processing"
 	"github.com/aig-dev/ChoraMem/internal/core/selection"
 	"github.com/aig-dev/ChoraMem/internal/scheduler"
 	"github.com/aig-dev/ChoraMem/memoryindex"
@@ -18,6 +19,9 @@ import (
 // relational adapter. It contains only operations that change or serve the
 // causal lifecycle, scheduler, or disposable MemoryIndex projection.
 type CoreStore interface {
+	StageProcessingControl(context.Context, processing.Control) (processing.State, error)
+	ReadProcessingControl(context.Context, string) (processing.State, bool, error)
+
 	Observe(context.Context, string, ledger.SourceEvent, ledger.EpisodeBinding) (ledger.ObserveReceipt, error)
 	SelectMemory(context.Context, selection.SelectRequest) (selection.MemoryContext, error)
 	ReplayMemoryContext(context.Context, selection.SelectRequest) (selection.MemoryContext, error)

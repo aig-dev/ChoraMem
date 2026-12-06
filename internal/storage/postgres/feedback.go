@@ -29,6 +29,9 @@ func (store *Store) RecordMemoryDelivery(ctx context.Context, delivery ledger.Me
 		return ledger.MemoryDeliveryReceipt{}, storageError("begin Memory delivery", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	if err := lockProcessingController(ctx, tx, delivery.Scope.TenantRef); err != nil {
+		return ledger.MemoryDeliveryReceipt{}, err
+	}
 	if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock($1)", feedbackRequestLockKey("delivery", delivery.Scope.TenantRef, delivery.IdempotencyKey)); err != nil {
 		return ledger.MemoryDeliveryReceipt{}, storageError("lock Memory delivery request", err)
 	}
@@ -104,6 +107,9 @@ func (store *Store) ReportOutcome(ctx context.Context, report ledger.OutcomeRepo
 		return ledger.OutcomeReceipt{}, storageError("begin Outcome report", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	if err := lockProcessingController(ctx, tx, report.Event.Scope.TenantRef); err != nil {
+		return ledger.OutcomeReceipt{}, err
+	}
 	if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock($1)", feedbackRequestLockKey("outcome", report.Event.Scope.TenantRef, report.IdempotencyKey)); err != nil {
 		return ledger.OutcomeReceipt{}, storageError("lock Outcome request", err)
 	}

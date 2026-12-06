@@ -7,6 +7,7 @@ import (
 	memoryv1 "github.com/aig-dev/ChoraMem/gen/memory/v1"
 	"github.com/aig-dev/ChoraMem/internal/core/fault"
 	"github.com/aig-dev/ChoraMem/internal/core/ledger"
+	"github.com/aig-dev/ChoraMem/internal/core/processing"
 	"github.com/aig-dev/ChoraMem/internal/core/selection"
 	"github.com/aig-dev/ChoraMem/internal/transport/auth"
 	"google.golang.org/grpc/codes"
@@ -344,7 +345,8 @@ func coreStatus(operation string, err error) error {
 		errors.Is(err, ledger.ErrMemoryDeliveryConflict),
 		errors.Is(err, ledger.ErrOutcomeReportConflict):
 		return status.Error(codes.AlreadyExists, err.Error())
-	case errors.Is(err, ledger.ErrSourceEventConflict),
+	case errors.Is(err, processing.ErrContextRequired),
+		errors.Is(err, ledger.ErrSourceEventConflict),
 		errors.Is(err, ledger.ErrEpisodeSealed),
 		errors.Is(err, selection.ErrAmbiguousMemoryRef):
 		return status.Error(codes.FailedPrecondition, err.Error())

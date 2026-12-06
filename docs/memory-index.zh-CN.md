@@ -65,3 +65,12 @@ canonical transaction 会把 `UPSERT`／`DELETE` 操作写入 `memory_index_oper
 memoryd 只在配置 Provider 时启动独立 `Projector`。UPSERT 执行时从当前 `CoreStore` 重取 exact active kind/ref/owner/text；missing、stale、superseded 版本直接 ack，不能复活。Provider 失败只重试投影操作，不改变已完成的 consolidation Job。未配置 Provider 时 canonical 写仍然入队等待。
 
 `Projector.Rebuild` 只 reset disposable Provider，并按 `EPISODE -> RECOLLECTION -> DISPOSITION` 与 stable ref 分页枚举 canonical documents；Episode text 从 typed source links 确定性生成。Rebuild 不修改或 reset 关系库真源，结束后保留的 queued deltas 继续对齐并发变化。
+
+
+## 受控处理接入中的限制
+
+2026-12-06 起，Core 的内部 `processing_controls` 可登记 controller intent；公共协议尚未开放。已登记租户的现行请求没有处理上下文，Core 在每次实际 Search 前拒绝，direct document 与 rebuild 不返回其内容，新的 UPSERT 不入队。旧 UPSERT 以无可用 document 结束，DELETE 不受限制。未登记独立调用者的行为保持不变。
+
+Index 搜索位于关系库输入读取结束后、权威 snapshot 或最终提交锁之前，避免状态回查消耗另一条连接时阻塞单连接池。候选仍由 Core 真源重取验证，授权拒绝不会使迟到结果继续提交。
+
+本批**没有**给外部 Index 增加控制协议或写入事务屏障：在登记前已经获得文档的远端 UPSERT 仍可能稍后完成。Core 的 applied_generation 保持 0，不能对调用方报告跨服务撤回已生效。后续协议必须携带精确来源控制者及代次，并在 embedding 的每次调用和实际 Index 写入处校验；仅检查 Core 的队列或在内存中缓存一次允许都不足以完成该合同。详见 [控制接入边界](architecture.zh-CN.md#受控处理的接入边界内部基础2026-12-06)。

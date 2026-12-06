@@ -68,7 +68,7 @@ func TestMySQLV1MigrationSerializesAndCreatesExactlyTheCleanTables(t *testing.T)
 		t.Fatalf("list MySQL V1 tables: %v", err)
 	}
 	defer rows.Close()
-	got := make([]string, 0, 18)
+	got := make([]string, 0, 20)
 	for rows.Next() {
 		var table string
 		if err := rows.Scan(&table); err != nil {
@@ -84,7 +84,7 @@ func TestMySQLV1MigrationSerializesAndCreatesExactlyTheCleanTables(t *testing.T)
 		"episode_links", "episodes", "memory_context_episode_evidence", "memory_context_items", "memory_contexts",
 		"memory_delivery_receipts", "memory_index_operations", "outcome_events",
 		"recollection_basis_links", "recollection_versions", "recollections",
-		"request_receipts", "seed_basis_links", "seed_outcome_basis_links",
+		"processing_controls", "request_receipts", "seed_basis_links", "seed_outcome_basis_links",
 		"seed_versions", "source_events",
 	}
 	sort.Strings(want)

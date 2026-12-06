@@ -84,3 +84,25 @@ func (store *adaptiveProbeStore) AdaptiveFeedbackBasisCounts(t *testing.T, versi
 	}
 	return counts
 }
+
+func (store *adaptiveProbeStore) ProcessingCounts(t *testing.T, tenant string) map[string]int {
+	t.Helper()
+	result := make(map[string]int)
+	for _, table := range []string{"source_events", "episodes", "outcome_events", "memory_contexts", "memory_context_items", "memory_delivery_receipts", "consolidation_jobs", "consolidation_receipts", "recollections", "recollection_versions", "disposition_seeds", "seed_versions", "memory_index_operations"} {
+		var count int
+		if err := store.database.QueryRow(context.Background(), "SELECT count(*) FROM "+table+" WHERE tenant_ref=$1", tenant).Scan(&count); err != nil {
+			t.Fatal(err)
+		}
+		result[table] = count
+	}
+	return result
+}
+
+func (store *adaptiveProbeStore) ProcessingAppendDelete(t *testing.T, tenant string) {
+	t.Helper()
+	_, err := store.database.Exec(context.Background(), `INSERT INTO memory_index_operations (operation_id,stream_ref,stream_sequence,operation_kind,document_kind,document_ref,tenant_ref,agent_ref,relationship_ref)
+ SELECT operation_id || '-delete',stream_ref,stream_sequence+1,'DELETE',document_kind,document_ref,tenant_ref,agent_ref,relationship_ref FROM memory_index_operations WHERE tenant_ref=$1 AND operation_kind='UPSERT'`, tenant)
+	if err != nil {
+		t.Fatal(err)
+	}
+}

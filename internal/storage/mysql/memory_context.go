@@ -74,28 +74,57 @@ func (store *Store) SelectMemory(ctx context.Context, request selection.SelectRe
 	}
 
 	requestHash := memoryRequestHash(request)
+	// Read immutable input and any frozen result without taking mutation locks.
+	// No controller/run/owner lock is held while the semantic provider runs.
+	snapshot, err := store.pool.BeginTx(ctx, txOptions{})
+	if err != nil {
+		return selection.MemoryContext{}, storageError("begin MemoryContext input", err)
+	}
+	defer func() { _ = snapshot.Rollback(ctx) }()
+	if value, found, err := loadMemoryContext(ctx, snapshot, request, requestHash); err != nil {
+		return selection.MemoryContext{}, err
+	} else if found {
+		if err := snapshot.Commit(ctx); err != nil {
+			return selection.MemoryContext{}, storageError("commit frozen MemoryContext read", err)
+		}
+		return value, nil
+	}
+	queries, err := loadSituationQueries(ctx, snapshot, request.Scope, request.SituationSourceRefs)
+	if err != nil {
+		return selection.MemoryContext{}, err
+	}
+	if err := snapshot.Commit(ctx); err != nil {
+		return selection.MemoryContext{}, storageError("commit MemoryContext input", err)
+	}
+	if err := store.requireLegacyProcessing(ctx, request.Scope.TenantRef); err != nil {
+		return selection.MemoryContext{}, err
+	}
+	indexedRefs := store.searchMemoryIndex(ctx, request.Scope, queries)
+
 	tx, err := store.pool.BeginTx(ctx, txOptions{})
 	if err != nil {
 		return selection.MemoryContext{}, storageError("begin MemoryContext assembly", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-
+	if err := lockProcessingController(ctx, tx, request.Scope.TenantRef); err != nil {
+		return selection.MemoryContext{}, err
+	}
 	if err := tx.acquireLock(ctx, memoryRunLockKey(request.Scope, request.RunRef)); err != nil {
 		return selection.MemoryContext{}, storageError("lock MemoryContext run", err)
 	}
-	if contextValue, found, err := loadMemoryContext(ctx, tx, request, requestHash); err != nil {
+	// Another caller may have committed while the index was in flight. Replay
+	// the original result; only creation requires current processing eligibility.
+	if value, found, err := loadMemoryContext(ctx, tx, request, requestHash); err != nil {
 		return selection.MemoryContext{}, err
 	} else if found {
 		if err := tx.Commit(ctx); err != nil {
 			return selection.MemoryContext{}, storageError("commit frozen MemoryContext read", err)
 		}
-		return contextValue, nil
+		return value, nil
 	}
-	queries, err := loadSituationQueries(ctx, tx, request.Scope, request.SituationSourceRefs)
-	if err != nil {
+	if err := requireLegacyProcessingLocked(ctx, tx, request.Scope.TenantRef); err != nil {
 		return selection.MemoryContext{}, err
 	}
-	indexedRefs := store.searchMemoryIndex(ctx, request.Scope, queries)
 	episodeEvidence, err := loadEpisodeEvidence(ctx, tx, request, indexedRefs)
 	if err != nil {
 		return selection.MemoryContext{}, err

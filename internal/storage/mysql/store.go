@@ -14,6 +14,7 @@ import (
 
 	"github.com/aig-dev/ChoraMem/internal/core/fault"
 	"github.com/aig-dev/ChoraMem/internal/core/ledger"
+	"github.com/aig-dev/ChoraMem/internal/core/processing"
 	"github.com/aig-dev/ChoraMem/internal/core/selection"
 	corestorage "github.com/aig-dev/ChoraMem/internal/storage"
 	"github.com/aig-dev/ChoraMem/memoryindex"
@@ -37,7 +38,7 @@ type Option func(*Store)
 // always rehydrates returned refs from MySQL before activation.
 func WithMemoryIndex(index memoryindex.Index) Option {
 	return func(store *Store) {
-		store.memoryIndex = index
+		store.memoryIndex = processing.GuardLegacySearch(index, store.requireLegacyProcessing)
 	}
 }
 
@@ -122,6 +123,9 @@ func (store *Store) Migrate(ctx context.Context) error {
 	if _, err := tx.Exec(ctx, migrations.MySQLDispositionFormationOutcomeSQL); err != nil {
 		return storageError("migrate Disposition formation Outcome Basis", err)
 	}
+	if _, err := tx.Exec(ctx, migrations.MySQLProcessingControlSQL); err != nil {
+		return storageError("migrate processing control", err)
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return storageError("commit causal intake migration", err)
 	}
@@ -143,6 +147,10 @@ func (store *Store) Observe(ctx context.Context, idempotencyKey string, event le
 		return ledger.ObserveReceipt{}, storageError("begin causal intake", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+
+	if err := lockProcessingController(ctx, tx, event.Scope.TenantRef); err != nil {
+		return ledger.ObserveReceipt{}, err
+	}
 
 	receipt, claimed, err := claimRequest(ctx, tx, idempotencyKey, event, binding)
 	if err != nil {

@@ -128,7 +128,7 @@ Session 参与 Episode 身份和当前 run 隔离，但不拆分长期 owner；�
 
 ## 一次统一的 ConsolidateWindow
 
-Core 在一次 repeatable-read snapshot 中构造：
+Core 先在只读 discovery 中读取语义查询输入并关闭事务，再执行可选 Index 请求；每次实际 Search 先检查当前处理状态。Index 返回的 refs 只是候选。随后 Core 在一次新的 repeatable-read snapshot 中构造：
 
 - ordered Episode evidence；
 - 由 MemoryIndex 召回、再经 exact owner 真源校验的 bounded `RELATED_EPISODE` evidence；
@@ -309,4 +309,21 @@ Select 的顺序是：
 
 `memoryd` 通过 `MEMORYD_DATABASE_DRIVER=postgres|mysql` 只选择一个关系库真源。两个 Adapter 实现完全相同的高层 `CoreStore`，但不共享 SQL 方言层：PostgreSQL 保留 advisory lock、array 与 partial index；MySQL 8 使用 connection-bound `GET_LOCK`、JSON refs 与 generated nullable unique slots。公开协议、Worker 输入、选择规则和 Harness 不知道这些差异。
 
-新安装按顺序执行对应方言的 `001_v1.sql`、幂等 `002_episode_evidence.sql`、`003_source_constitution.sql` 与 `004_disposition_formation_outcome.sql`，逻辑上恰好包含 19 张活动表；004 只把 Seed Outcome Basis 的合法角色扩展到 formation，003 只增加 SourceEvent 的 Constitution 快照列与首次接纳序号，二者都不新增表；002 只增加 `memory_context_episode_evidence` 派生快照表。`persona_contexts`、`seed_activations`、`context_delivery_receipts` 不属于干净 V1；普通启动也不会破坏性删除旧环境里的历史表或搬运行数据。
+新安装按顺序执行对应方言的 `001_v1.sql`、幂等 `002_episode_evidence.sql`、`003_source_constitution.sql`、`004_disposition_formation_outcome.sql` 与 `005_processing_control.sql`，逻辑上恰好包含 20 张活动表；005 新增下面的 `processing_controls` 控制权威；004 只把 Seed Outcome Basis 的合法角色扩展到 formation，003 只增加 SourceEvent 的 Constitution 快照列与首次接纳序号，二者都不新增表；002 只增加 `memory_context_episode_evidence` 派生快照表。`persona_contexts`、`seed_activations`、`context_delivery_receipts` 不属于干净 V1；普通启动也不会破坏性删除旧环境里的历史表或搬运行数据。
+
+
+## 受控处理的接入边界（内部基础，2026-12-06）
+
+`internal/core/processing` 与 `CoreStore.StageProcessingControl` / `ReadProcessingControl` 管理产品无关的 controller intent。唯一新表 `processing_controls` 保存 byte-exact `controller_ref`、正数 signed-BIGINT 范围内的 generation、enabled 意图和 applied_generation。controller ref 沿用 Core 的 384 UTF-8 字节上限，另拒绝空白和控制字符。它不是内容访问凭证；将来公共入口必须单独验证认证租户与控制者权威。
+
+Stage 只接受较新 generation；同代同态重放返回原状态，同代冲突拒绝，晚到旧命令返回较新状态且不修改。Stage 与最终事实提交使用同一 controller 锁；MySQL 首次登记先通过唯一键 materialize 再做 current locking read，避免不同控制者因空记录 gap lock 相互死锁。两种 Adapter 的行为相同，失败返回空结果并回滚，重复迁移与重新连接保留状态。
+
+**当前没有公共控制 RPC、SDK 方法或 confirmation 路径，applied_generation 始终为 0。** 记录 `enabled=true` 不代表已获得处理资格。未登记的独立调用者保持现行协议；一旦登记，现有协议没有 generation 和来源依赖，故新的 Select / ConsolidateWindow 拒绝为 `processing.ErrContextRequired`，两种传输映射为 FailedPrecondition。后续 intent 变成 enabled 也不能恢复旧入口；控制记录不可通过删除退回旧模式。
+
+登记后仍可保存 Observe、Delivery 和 Outcome 因果事实，且不新增或扩展旧 consolidation / UPSERT 队列。已登记租户的旧 Job 不再出租，不影响其他租户的队列进展。MemoryIndex direct rehydrate 和 rebuild 不返回其 document；旧 UPSERT 可按无合格文档 ack，让后续 DELETE 继续执行。已有 Context / completed consolidation receipt 仍可精确重放，且不触发 Search / Worker；是否可再向外部 Provider 使用这些已读内容，仍是调用方新操作的资格问题。
+
+Select 的 Index I/O 在 input-read 结束之后、最终 controller / run / owner 锁之前；Consolidate 的 Index / Worker I/O 也不持有这些锁或关系库事务。最终写入先取得 controller 锁，再重读当前控制记录，登记已经提交时拒绝迟到 Context、Memory、receipt 与投影 enqueue。并发的首次同 run 请求可能重复可丢弃的查询，但 canonical 结果仍只冻结一次；已冻结请求重放不再调用 Index。
+
+这不是完整的跨进程撤回：它只关闭本租户旧调用，不证明跨控制者来源依赖完整；已经放行的 Worker 内部后续模型 lane 和远端在途 Index UPSERT 还没有独立的 generation 屏障。因此绝不能把 Stage 当成 applied acknowledgement。接下来必须补齐可信来源 anchors、每次操作的 generation snapshots、持久队列、Worker 每次模型调用、Index 每批 embedding 与最终写入的资格检查，再开放带认证的公共控制及精确确认协议。保留已完成记忆和未来重新授权的合法复用，不能通过重新启用复活旧无上下文工作。
+
+本批验证与限定范围见 [处理控制证据](evidence/2026-12-06-processing-control.md)。
