@@ -118,6 +118,12 @@ message SelectMemoryRequest {
   // 0 preserves the legacy selection behavior. Values from 1 through 16384
   // enable complete, frozen Episode evidence under this UTF-8 byte budget.
   int32 episode_evidence_max_bytes = 5;
+  // Optional caller-declared eligibility for this selection. When present, Core
+  // re-verifies it against current control state before selecting, and returns
+  // the union of declared and actually retrieved dependencies in
+  // MemoryContext.processing. Absent means the caller is not enrolled in
+  // controlled processing and Core applies its legacy independent check.
+  .processing.v1.Snapshot processing = 6;
 }
 
 // Constitution is the product-owned, read-only Agent role baseline, carried by

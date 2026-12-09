@@ -611,8 +611,14 @@ type SelectMemoryRequest struct {
 	// 0 preserves the legacy selection behavior. Values from 1 through 16384
 	// enable complete, frozen Episode evidence under this UTF-8 byte budget.
 	EpisodeEvidenceMaxBytes int32 `protobuf:"varint,5,opt,name=episode_evidence_max_bytes,json=episodeEvidenceMaxBytes,proto3" json:"episode_evidence_max_bytes,omitempty"`
-	unknownFields           protoimpl.UnknownFields
-	sizeCache               protoimpl.SizeCache
+	// Optional caller-declared eligibility for this selection. When present, Core
+	// re-verifies it against current control state before selecting, and returns
+	// the union of declared and actually retrieved dependencies in
+	// MemoryContext.processing. Absent means the caller is not enrolled in
+	// controlled processing and Core applies its legacy independent check.
+	Processing    *v1.Snapshot `protobuf:"bytes,6,opt,name=processing,proto3" json:"processing,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SelectMemoryRequest) Reset() {
@@ -678,6 +684,13 @@ func (x *SelectMemoryRequest) GetEpisodeEvidenceMaxBytes() int32 {
 		return x.EpisodeEvidenceMaxBytes
 	}
 	return 0
+}
+
+func (x *SelectMemoryRequest) GetProcessing() *v1.Snapshot {
+	if x != nil {
+		return x.Processing
+	}
+	return nil
 }
 
 // Constitution is the product-owned, read-only Agent role baseline, carried by
@@ -2162,13 +2175,16 @@ const file_memory_v1_memory_proto_rawDesc = "" +
 	"\x12SourceEventReceipt\x12(\n" +
 	"\x10source_event_ref\x18\x01 \x01(\tR\x0esourceEventRef\x12\x1f\n" +
 	"\vepisode_ref\x18\x02 \x01(\tR\n" +
-	"episodeRef\"\x95\x02\n" +
+	"episodeRef\"\xce\x02\n" +
 	"\x13SelectMemoryRequest\x12,\n" +
 	"\x05scope\x18\x01 \x01(\v2\x16.memory.v1.MemoryScopeR\x05scope\x12\x17\n" +
 	"\arun_ref\x18\x02 \x01(\tR\x06runRef\x12=\n" +
 	"\x1bsituation_source_event_refs\x18\x03 \x03(\tR\x18situationSourceEventRefs\x12;\n" +
 	"\fconstitution\x18\x04 \x01(\v2\x17.memory.v1.ConstitutionR\fconstitution\x12;\n" +
-	"\x1aepisode_evidence_max_bytes\x18\x05 \x01(\x05R\x17episodeEvidenceMaxBytes\"A\n" +
+	"\x1aepisode_evidence_max_bytes\x18\x05 \x01(\x05R\x17episodeEvidenceMaxBytes\x127\n" +
+	"\n" +
+	"processing\x18\x06 \x01(\v2\x17.processing.v1.SnapshotR\n" +
+	"processing\"A\n" +
 	"\fConstitution\x12\x1d\n" +
 	"\n" +
 	"memory_ref\x18\x01 \x01(\tR\tmemoryRef\x12\x12\n" +
@@ -2384,65 +2400,66 @@ var file_memory_v1_memory_proto_depIdxs = []int32{
 	6,  // 8: memory.v1.ObserveSourceEventRequest.episode_binding:type_name -> memory.v1.EpisodeBinding
 	4,  // 9: memory.v1.SelectMemoryRequest.scope:type_name -> memory.v1.MemoryScope
 	10, // 10: memory.v1.SelectMemoryRequest.constitution:type_name -> memory.v1.Constitution
-	3,  // 11: memory.v1.Recollection.application_scope:type_name -> memory.v1.MemoryApplicationScope
-	3,  // 12: memory.v1.Disposition.application_scope:type_name -> memory.v1.MemoryApplicationScope
-	4,  // 13: memory.v1.MemoryContext.scope:type_name -> memory.v1.MemoryScope
-	10, // 14: memory.v1.MemoryContext.constitution:type_name -> memory.v1.Constitution
-	11, // 15: memory.v1.MemoryContext.recollections:type_name -> memory.v1.Recollection
-	12, // 16: memory.v1.MemoryContext.dispositions:type_name -> memory.v1.Disposition
-	13, // 17: memory.v1.MemoryContext.episode_evidence:type_name -> memory.v1.EpisodeEvidence
-	37, // 18: memory.v1.MemoryContext.processing:type_name -> processing.v1.Snapshot
-	4,  // 19: memory.v1.MemoryDeliveryReceipt.scope:type_name -> memory.v1.MemoryScope
-	4,  // 20: memory.v1.ReportOutcomeRequest.scope:type_name -> memory.v1.MemoryScope
-	2,  // 21: memory.v1.ReportOutcomeRequest.actor_kind:type_name -> memory.v1.SourceActorKind
-	10, // 22: memory.v1.ReportOutcomeRequest.constitution:type_name -> memory.v1.Constitution
-	36, // 23: memory.v1.ReportOutcomeRequest.provenance:type_name -> processing.v1.Source
-	37, // 24: memory.v1.ReportOutcomeRequest.processing:type_name -> processing.v1.Snapshot
-	38, // 25: memory.v1.ProcessingControlState.control:type_name -> processing.v1.Control
-	38, // 26: memory.v1.SetProcessingControlRequest.control:type_name -> processing.v1.Control
-	19, // 27: memory.v1.SetProcessingControlResponse.state:type_name -> memory.v1.ProcessingControlState
-	19, // 28: memory.v1.GetProcessingControlResponse.state:type_name -> memory.v1.ProcessingControlState
-	37, // 29: memory.v1.CheckProcessingRequest.processing:type_name -> processing.v1.Snapshot
-	37, // 30: memory.v1.CheckProcessingAttemptRequest.processing:type_name -> processing.v1.Snapshot
-	7,  // 31: memory.v1.ObserveSourceEventQualifiedRequest.request:type_name -> memory.v1.ObserveSourceEventRequest
-	8,  // 32: memory.v1.ObserveSourceEventQualifiedResponse.receipt:type_name -> memory.v1.SourceEventReceipt
-	9,  // 33: memory.v1.SelectMemoryQualifiedRequest.request:type_name -> memory.v1.SelectMemoryRequest
-	14, // 34: memory.v1.SelectMemoryQualifiedResponse.context:type_name -> memory.v1.MemoryContext
-	15, // 35: memory.v1.RecordMemoryDeliveryQualifiedRequest.request:type_name -> memory.v1.MemoryDeliveryReceipt
-	16, // 36: memory.v1.RecordMemoryDeliveryQualifiedResponse.receipt:type_name -> memory.v1.ReceiptAck
-	17, // 37: memory.v1.ReportOutcomeQualifiedRequest.request:type_name -> memory.v1.ReportOutcomeRequest
-	18, // 38: memory.v1.ReportOutcomeQualifiedResponse.receipt:type_name -> memory.v1.OutcomeReceipt
-	20, // 39: memory.v1.MemoryCore.SetProcessingControl:input_type -> memory.v1.SetProcessingControlRequest
-	22, // 40: memory.v1.MemoryCore.GetProcessingControl:input_type -> memory.v1.GetProcessingControlRequest
-	24, // 41: memory.v1.MemoryCore.CheckProcessing:input_type -> memory.v1.CheckProcessingRequest
-	26, // 42: memory.v1.MemoryCore.CheckProcessingAttempt:input_type -> memory.v1.CheckProcessingAttemptRequest
-	28, // 43: memory.v1.MemoryCore.ObserveSourceEventQualified:input_type -> memory.v1.ObserveSourceEventQualifiedRequest
-	30, // 44: memory.v1.MemoryCore.SelectMemoryQualified:input_type -> memory.v1.SelectMemoryQualifiedRequest
-	32, // 45: memory.v1.MemoryCore.RecordMemoryDeliveryQualified:input_type -> memory.v1.RecordMemoryDeliveryQualifiedRequest
-	34, // 46: memory.v1.MemoryCore.ReportOutcomeQualified:input_type -> memory.v1.ReportOutcomeQualifiedRequest
-	7,  // 47: memory.v1.MemoryCore.ObserveSourceEvent:input_type -> memory.v1.ObserveSourceEventRequest
-	9,  // 48: memory.v1.MemoryCore.SelectMemory:input_type -> memory.v1.SelectMemoryRequest
-	9,  // 49: memory.v1.MemoryCore.ReplayMemoryContext:input_type -> memory.v1.SelectMemoryRequest
-	15, // 50: memory.v1.MemoryCore.RecordMemoryDelivery:input_type -> memory.v1.MemoryDeliveryReceipt
-	17, // 51: memory.v1.MemoryCore.ReportOutcome:input_type -> memory.v1.ReportOutcomeRequest
-	21, // 52: memory.v1.MemoryCore.SetProcessingControl:output_type -> memory.v1.SetProcessingControlResponse
-	23, // 53: memory.v1.MemoryCore.GetProcessingControl:output_type -> memory.v1.GetProcessingControlResponse
-	25, // 54: memory.v1.MemoryCore.CheckProcessing:output_type -> memory.v1.CheckProcessingResponse
-	27, // 55: memory.v1.MemoryCore.CheckProcessingAttempt:output_type -> memory.v1.CheckProcessingAttemptResponse
-	29, // 56: memory.v1.MemoryCore.ObserveSourceEventQualified:output_type -> memory.v1.ObserveSourceEventQualifiedResponse
-	31, // 57: memory.v1.MemoryCore.SelectMemoryQualified:output_type -> memory.v1.SelectMemoryQualifiedResponse
-	33, // 58: memory.v1.MemoryCore.RecordMemoryDeliveryQualified:output_type -> memory.v1.RecordMemoryDeliveryQualifiedResponse
-	35, // 59: memory.v1.MemoryCore.ReportOutcomeQualified:output_type -> memory.v1.ReportOutcomeQualifiedResponse
-	8,  // 60: memory.v1.MemoryCore.ObserveSourceEvent:output_type -> memory.v1.SourceEventReceipt
-	14, // 61: memory.v1.MemoryCore.SelectMemory:output_type -> memory.v1.MemoryContext
-	14, // 62: memory.v1.MemoryCore.ReplayMemoryContext:output_type -> memory.v1.MemoryContext
-	16, // 63: memory.v1.MemoryCore.RecordMemoryDelivery:output_type -> memory.v1.ReceiptAck
-	18, // 64: memory.v1.MemoryCore.ReportOutcome:output_type -> memory.v1.OutcomeReceipt
-	52, // [52:65] is the sub-list for method output_type
-	39, // [39:52] is the sub-list for method input_type
-	39, // [39:39] is the sub-list for extension type_name
-	39, // [39:39] is the sub-list for extension extendee
-	0,  // [0:39] is the sub-list for field type_name
+	37, // 11: memory.v1.SelectMemoryRequest.processing:type_name -> processing.v1.Snapshot
+	3,  // 12: memory.v1.Recollection.application_scope:type_name -> memory.v1.MemoryApplicationScope
+	3,  // 13: memory.v1.Disposition.application_scope:type_name -> memory.v1.MemoryApplicationScope
+	4,  // 14: memory.v1.MemoryContext.scope:type_name -> memory.v1.MemoryScope
+	10, // 15: memory.v1.MemoryContext.constitution:type_name -> memory.v1.Constitution
+	11, // 16: memory.v1.MemoryContext.recollections:type_name -> memory.v1.Recollection
+	12, // 17: memory.v1.MemoryContext.dispositions:type_name -> memory.v1.Disposition
+	13, // 18: memory.v1.MemoryContext.episode_evidence:type_name -> memory.v1.EpisodeEvidence
+	37, // 19: memory.v1.MemoryContext.processing:type_name -> processing.v1.Snapshot
+	4,  // 20: memory.v1.MemoryDeliveryReceipt.scope:type_name -> memory.v1.MemoryScope
+	4,  // 21: memory.v1.ReportOutcomeRequest.scope:type_name -> memory.v1.MemoryScope
+	2,  // 22: memory.v1.ReportOutcomeRequest.actor_kind:type_name -> memory.v1.SourceActorKind
+	10, // 23: memory.v1.ReportOutcomeRequest.constitution:type_name -> memory.v1.Constitution
+	36, // 24: memory.v1.ReportOutcomeRequest.provenance:type_name -> processing.v1.Source
+	37, // 25: memory.v1.ReportOutcomeRequest.processing:type_name -> processing.v1.Snapshot
+	38, // 26: memory.v1.ProcessingControlState.control:type_name -> processing.v1.Control
+	38, // 27: memory.v1.SetProcessingControlRequest.control:type_name -> processing.v1.Control
+	19, // 28: memory.v1.SetProcessingControlResponse.state:type_name -> memory.v1.ProcessingControlState
+	19, // 29: memory.v1.GetProcessingControlResponse.state:type_name -> memory.v1.ProcessingControlState
+	37, // 30: memory.v1.CheckProcessingRequest.processing:type_name -> processing.v1.Snapshot
+	37, // 31: memory.v1.CheckProcessingAttemptRequest.processing:type_name -> processing.v1.Snapshot
+	7,  // 32: memory.v1.ObserveSourceEventQualifiedRequest.request:type_name -> memory.v1.ObserveSourceEventRequest
+	8,  // 33: memory.v1.ObserveSourceEventQualifiedResponse.receipt:type_name -> memory.v1.SourceEventReceipt
+	9,  // 34: memory.v1.SelectMemoryQualifiedRequest.request:type_name -> memory.v1.SelectMemoryRequest
+	14, // 35: memory.v1.SelectMemoryQualifiedResponse.context:type_name -> memory.v1.MemoryContext
+	15, // 36: memory.v1.RecordMemoryDeliveryQualifiedRequest.request:type_name -> memory.v1.MemoryDeliveryReceipt
+	16, // 37: memory.v1.RecordMemoryDeliveryQualifiedResponse.receipt:type_name -> memory.v1.ReceiptAck
+	17, // 38: memory.v1.ReportOutcomeQualifiedRequest.request:type_name -> memory.v1.ReportOutcomeRequest
+	18, // 39: memory.v1.ReportOutcomeQualifiedResponse.receipt:type_name -> memory.v1.OutcomeReceipt
+	20, // 40: memory.v1.MemoryCore.SetProcessingControl:input_type -> memory.v1.SetProcessingControlRequest
+	22, // 41: memory.v1.MemoryCore.GetProcessingControl:input_type -> memory.v1.GetProcessingControlRequest
+	24, // 42: memory.v1.MemoryCore.CheckProcessing:input_type -> memory.v1.CheckProcessingRequest
+	26, // 43: memory.v1.MemoryCore.CheckProcessingAttempt:input_type -> memory.v1.CheckProcessingAttemptRequest
+	28, // 44: memory.v1.MemoryCore.ObserveSourceEventQualified:input_type -> memory.v1.ObserveSourceEventQualifiedRequest
+	30, // 45: memory.v1.MemoryCore.SelectMemoryQualified:input_type -> memory.v1.SelectMemoryQualifiedRequest
+	32, // 46: memory.v1.MemoryCore.RecordMemoryDeliveryQualified:input_type -> memory.v1.RecordMemoryDeliveryQualifiedRequest
+	34, // 47: memory.v1.MemoryCore.ReportOutcomeQualified:input_type -> memory.v1.ReportOutcomeQualifiedRequest
+	7,  // 48: memory.v1.MemoryCore.ObserveSourceEvent:input_type -> memory.v1.ObserveSourceEventRequest
+	9,  // 49: memory.v1.MemoryCore.SelectMemory:input_type -> memory.v1.SelectMemoryRequest
+	9,  // 50: memory.v1.MemoryCore.ReplayMemoryContext:input_type -> memory.v1.SelectMemoryRequest
+	15, // 51: memory.v1.MemoryCore.RecordMemoryDelivery:input_type -> memory.v1.MemoryDeliveryReceipt
+	17, // 52: memory.v1.MemoryCore.ReportOutcome:input_type -> memory.v1.ReportOutcomeRequest
+	21, // 53: memory.v1.MemoryCore.SetProcessingControl:output_type -> memory.v1.SetProcessingControlResponse
+	23, // 54: memory.v1.MemoryCore.GetProcessingControl:output_type -> memory.v1.GetProcessingControlResponse
+	25, // 55: memory.v1.MemoryCore.CheckProcessing:output_type -> memory.v1.CheckProcessingResponse
+	27, // 56: memory.v1.MemoryCore.CheckProcessingAttempt:output_type -> memory.v1.CheckProcessingAttemptResponse
+	29, // 57: memory.v1.MemoryCore.ObserveSourceEventQualified:output_type -> memory.v1.ObserveSourceEventQualifiedResponse
+	31, // 58: memory.v1.MemoryCore.SelectMemoryQualified:output_type -> memory.v1.SelectMemoryQualifiedResponse
+	33, // 59: memory.v1.MemoryCore.RecordMemoryDeliveryQualified:output_type -> memory.v1.RecordMemoryDeliveryQualifiedResponse
+	35, // 60: memory.v1.MemoryCore.ReportOutcomeQualified:output_type -> memory.v1.ReportOutcomeQualifiedResponse
+	8,  // 61: memory.v1.MemoryCore.ObserveSourceEvent:output_type -> memory.v1.SourceEventReceipt
+	14, // 62: memory.v1.MemoryCore.SelectMemory:output_type -> memory.v1.MemoryContext
+	14, // 63: memory.v1.MemoryCore.ReplayMemoryContext:output_type -> memory.v1.MemoryContext
+	16, // 64: memory.v1.MemoryCore.RecordMemoryDelivery:output_type -> memory.v1.ReceiptAck
+	18, // 65: memory.v1.MemoryCore.ReportOutcome:output_type -> memory.v1.OutcomeReceipt
+	53, // [53:66] is the sub-list for method output_type
+	40, // [40:53] is the sub-list for method input_type
+	40, // [40:40] is the sub-list for extension type_name
+	40, // [40:40] is the sub-list for extension extendee
+	0,  // [0:40] is the sub-list for field type_name
 }
 
 func init() { file_memory_v1_memory_proto_init() }

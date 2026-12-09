@@ -198,6 +198,15 @@ func selectCommand(ctx context.Context, request *memoryv1.SelectMemoryRequest) (
 	if constitution := request.GetConstitution(); constitution != nil {
 		command.Constitution = selection.Constitution{MemoryRef: constitution.GetMemoryRef(), Text: constitution.GetText()}
 	}
+	if declared := request.GetProcessing(); declared != nil {
+		// A declared snapshot is a claim, not an authority: Core re-derives it
+		// from stored admissions and rejects any mismatch before selecting.
+		value, err := processing.FromProto(declared)
+		if err != nil || value == nil {
+			return selection.SelectRequest{}, invalidArgument("invalid processing metadata")
+		}
+		command.Processing = value
+	}
 	return command, nil
 }
 
