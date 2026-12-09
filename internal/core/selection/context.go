@@ -24,6 +24,11 @@ type SelectRequest struct {
 	SituationSourceRefs     []string
 	Constitution            Constitution
 	EpisodeEvidenceMaxBytes int
+	// Processing is the caller-declared eligibility for this selection. Core
+	// re-derives the same snapshot from stored admissions and rejects any
+	// disagreement; a declaration can never introduce a source Core cannot
+	// verify. Nil means the caller is not enrolled in controlled processing.
+	Processing *processing.Snapshot
 }
 
 type ApplicationScope string
