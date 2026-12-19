@@ -144,6 +144,9 @@ func episodeProcessing(ctx context.Context, q consolidationQuerier, owner ownerS
 	if err := checkProcessingQuery(ctx, q, owner.TenantRef, result, false); err != nil {
 		return nil, err
 	}
+	if len(refs) == 1 {
+		return historySnapshot(q, "episode:"+refs[0], result, nil)
+	}
 	return result, nil
 }
 func outcomeProcessing(ctx context.Context, q processingQuerier, owner ownerScope, ref string) (*processing.Snapshot, error) {
@@ -168,7 +171,7 @@ func outcomeProcessing(ctx context.Context, q processingQuerier, owner ownerScop
 	if err := checkProcessingQuery(ctx, q, owner.TenantRef, result, false); err != nil {
 		return nil, err
 	}
-	return result, nil
+	return historySnapshot(q, "outcome:"+ref, result, nil)
 }
 func windowProcessing(ctx context.Context, q consolidationQuerier, owner ownerScope, episodes, outcomes []string) (*processing.Snapshot, error) {
 	result, err := episodeProcessing(ctx, q, owner, episodes)

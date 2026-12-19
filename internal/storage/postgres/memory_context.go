@@ -12,6 +12,7 @@ import (
 	"strconv"
 
 	"github.com/aig-dev/ChoraMem/internal/core/ledger"
+	controlservice "github.com/aig-dev/ChoraMem/internal/core/processing"
 	"github.com/aig-dev/ChoraMem/internal/core/selection"
 	"github.com/aig-dev/ChoraMem/memoryindex"
 	"github.com/jackc/pgx/v5"
@@ -116,20 +117,42 @@ func (store *Store) SelectMemory(ctx context.Context, request selection.SelectRe
 	if err != nil {
 		return selection.MemoryContext{}, err
 	}
-	assembly, err := store.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
-	if err != nil {
-		return selection.MemoryContext{}, storageError("begin selection snapshot", err)
+	inputs := make(controlservice.OptionalInputs)
+	prepare := func() (memorySelection, error) {
+		assembly, err := store.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+		if err != nil {
+			return memorySelection{}, storageError("begin selection snapshot", err)
+		}
+		defer func() { _ = assembly.Rollback(ctx) }()
+		prepared, err := store.assembleMemorySelection(ctx, assembly, request, queries, indexedRefs, processingSnapshot, inputs)
+		if err != nil {
+			return memorySelection{}, err
+		}
+		if err := assembly.Commit(ctx); err != nil {
+			return memorySelection{}, storageError("commit selection snapshot", err)
+		}
+		return prepared, nil
 	}
-	defer func() { _ = assembly.Rollback(ctx) }()
-	prepared, err := store.assembleMemorySelection(ctx, assembly, request, queries, indexedRefs, processingSnapshot)
+	prepared, err := prepare()
 	if err != nil {
 		return selection.MemoryContext{}, err
 	}
-	if err := assembly.Commit(ctx); err != nil {
-		return selection.MemoryContext{}, storageError("commit selection snapshot", err)
-	}
-	if err := store.qualifyProcessing(ctx, request.Scope.TenantRef, processing.PurposeSelection, prepared.value.Processing); err != nil {
-		return selection.MemoryContext{}, err
+	tenant := request.Scope.TenantRef
+	check := controlservice.NewService(store, nil, store.processingQualifier)
+	if err := check.Check(ctx, tenant, processing.PurposeSelection, prepared.value.Processing); err != nil {
+		if !errors.Is(err, processing.ErrDenied) {
+			return selection.MemoryContext{}, err
+		}
+		if err := inputs.ExcludeDenied(ctx, check, tenant, processing.PurposeSelection, processingSnapshot, prepared.value.Processing); err != nil {
+			return selection.MemoryContext{}, err
+		}
+		prepared, err = prepare()
+		if err != nil {
+			return selection.MemoryContext{}, err
+		}
+		if err := check.Check(ctx, tenant, processing.PurposeSelection, prepared.value.Processing); err != nil {
+			return selection.MemoryContext{}, err
+		}
 	}
 
 	tx, err := store.pool.BeginTx(ctx, pgx.TxOptions{})
@@ -165,7 +188,7 @@ func (store *Store) SelectMemory(ctx context.Context, request selection.SelectRe
 		}
 	}
 
-	current, err := store.assembleMemorySelection(ctx, tx, request, queries, indexedRefs, processingSnapshot)
+	current, err := store.assembleMemorySelection(ctx, tx, request, queries, indexedRefs, processingSnapshot, inputs)
 	if err != nil {
 		return selection.MemoryContext{}, err
 	}

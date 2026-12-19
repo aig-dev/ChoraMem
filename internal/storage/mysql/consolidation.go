@@ -16,6 +16,7 @@ import (
 
 	"github.com/aig-dev/ChoraMem/internal/core/consolidation"
 	"github.com/aig-dev/ChoraMem/internal/core/ledger"
+	controlservice "github.com/aig-dev/ChoraMem/internal/core/processing"
 	"github.com/aig-dev/ChoraMem/internal/core/selection"
 	"github.com/aig-dev/ChoraMem/memoryindex"
 )
@@ -137,69 +138,99 @@ func (store *Store) ConsolidateWindow(ctx context.Context, window consolidation.
 	if err := store.CheckProcessing(ctx, owner.TenantRef, processingSnapshot); err != nil {
 		return consolidation.Receipt{}, err
 	}
-	snapshot, err := store.pool.BeginTx(ctx, txOptions{IsoLevel: repeatableRead, AccessMode: readOnly})
-	if err != nil {
-		return consolidation.Receipt{}, storageError("begin consolidation snapshot", err)
-	}
-	defer func() { _ = snapshot.Rollback(ctx) }()
-	episodes, snapshotOwner, err := loadConsolidationEpisodes(ctx, snapshot, window.EpisodeRefs)
-	if err != nil {
-		return consolidation.Receipt{}, err
-	}
-	if snapshotOwner != owner {
-		return consolidation.Receipt{}, consolidation.ErrInvalidWindow
-	}
-	relatedEpisodes, err := loadIndexedConsolidationEpisodes(ctx, snapshot, owner, indexedRefs.EpisodeRefs, episodes)
-	if err != nil {
-		return consolidation.Receipt{}, err
-	}
-	if len(indexedRefs.EpisodeRefs) > 0 {
-		linkedRecollections, linkedDispositions, err := loadEpisodeLinkedMemoryRefs(ctx, snapshot, owner, indexedRefs.EpisodeRefs)
+	var targets map[string]*feedbackTarget
+	var stateHash, recollectionStateHash, workerRequestHash [32]byte
+	var workerRequest consolidation.WorkerRequest
+	inputs := make(controlservice.OptionalInputs)
+	prepare := func() error {
+		snapshot, err := store.pool.BeginTx(ctx, txOptions{IsoLevel: repeatableRead, AccessMode: readOnly})
 		if err != nil {
-			return consolidation.Receipt{}, err
+			return storageError("begin consolidation snapshot", err)
 		}
-		indexedRefs.RecollectionRefs = uniqueRefs(append(indexedRefs.RecollectionRefs, linkedRecollections...))
-		indexedRefs.DispositionRefs = uniqueRefs(append(indexedRefs.DispositionRefs, linkedDispositions...))
-	}
-	activeDispositions, err := loadActiveDispositions(ctx, snapshot, owner, episodes, indexedRefs.DispositionRefs)
-	if err != nil {
-		return consolidation.Receipt{}, err
-	}
-	targets, outcomes, err := loadFeedbackState(ctx, snapshot, episodes, window.OutcomeEventRefs, activeDispositions)
-	if err != nil {
-		return consolidation.Receipt{}, err
-	}
-	var formationPairs []dispositionFormationPair
-	if formationIndexed {
-		var formationRelated []episodeEvidence
-		formationPairs, formationRelated, err = loadDispositionFormationPairs(
-			ctx, snapshot, owner, episodes, outcomes, formationIndexedRefs,
-		)
+		defer func() { _ = snapshot.Rollback(ctx) }()
+		var snapshotOwner ownerScope
+		episodes, snapshotOwner, err = loadConsolidationEpisodes(ctx, snapshot, window.EpisodeRefs)
 		if err != nil {
-			return consolidation.Receipt{}, err
+			return err
 		}
-		relatedEpisodes, outcomes = mergeDispositionFormationEvidence(
-			relatedEpisodes, outcomes, formationPairs, formationRelated,
+		if snapshotOwner != owner {
+			return consolidation.ErrInvalidWindow
+		}
+		hints := optionalHistory{snapshot, inputs}
+		relatedEpisodes, err := loadIndexedConsolidationEpisodes(ctx, hints, owner, indexedRefs.EpisodeRefs, episodes)
+		if err != nil {
+			return err
+		}
+		if len(indexedRefs.EpisodeRefs) > 0 {
+			linkedRecollections, linkedDispositions, err := loadEpisodeLinkedMemoryRefs(ctx, snapshot, owner, indexedRefs.EpisodeRefs)
+			if err != nil {
+				return err
+			}
+			indexedRefs.RecollectionRefs = uniqueRefs(append(indexedRefs.RecollectionRefs, linkedRecollections...))
+			indexedRefs.DispositionRefs = uniqueRefs(append(indexedRefs.DispositionRefs, linkedDispositions...))
+		}
+		activeDispositions, err := loadActiveDispositions(ctx, hints, owner, episodes, indexedRefs.DispositionRefs)
+		if err != nil {
+			return err
+		}
+		var outcomes map[string]feedbackOutcome
+		targets, outcomes, err = loadFeedbackState(ctx, hints, episodes, window.OutcomeEventRefs, activeDispositions)
+		if err != nil {
+			return err
+		}
+		var formationPairs []dispositionFormationPair
+		if formationIndexed {
+			var formationRelated []episodeEvidence
+			formationPairs, formationRelated, err = loadDispositionFormationPairs(
+				ctx, hints, owner, episodes, outcomes, formationIndexedRefs,
+			)
+			if err != nil {
+				return err
+			}
+			relatedEpisodes, outcomes = mergeDispositionFormationEvidence(
+				relatedEpisodes, outcomes, formationPairs, formationRelated,
+			)
+		}
+		activeRecollections, err := loadActiveRecollections(ctx, hints, owner, episodes, indexedRefs.RecollectionRefs)
+		if err != nil {
+			return err
+		}
+		stateHash = hashFeedbackState(targets)
+		recollectionStateHash = hashRecollectionState(activeRecollections)
+		workerRequest = consolidationWorkerRequest(
+			window.JobRef, episodes, relatedEpisodes, outcomes, targets, activeDispositions, activeRecollections,
+			formationPairs,
 		)
+		workerRequest.TenantRef = owner.TenantRef
+		workerRequest.Processing, err = workerProcessing(ctx, hints, owner, processingSnapshot, workerRequest, activeDispositions, targets)
+		if err != nil {
+			return err
+		}
+		workerRequestHash = hashConsolidationWorkerRequest(workerRequest)
+		if err := snapshot.Commit(ctx); err != nil {
+			return storageError("commit consolidation snapshot", err)
+		}
+
+		return nil
 	}
-	activeRecollections, err := loadActiveRecollections(ctx, snapshot, owner, episodes, indexedRefs.RecollectionRefs)
-	if err != nil {
+	if err := prepare(); err != nil {
 		return consolidation.Receipt{}, err
 	}
-	stateHash := hashFeedbackState(targets)
-	recollectionStateHash := hashRecollectionState(activeRecollections)
-	workerRequest := consolidationWorkerRequest(
-		window.JobRef, episodes, relatedEpisodes, outcomes, targets, activeDispositions, activeRecollections,
-		formationPairs,
-	)
-	workerRequest.TenantRef = owner.TenantRef
-	workerRequest.Processing, err = workerProcessing(ctx, snapshot, owner, processingSnapshot, workerRequest, activeDispositions, targets)
-	if err != nil {
-		return consolidation.Receipt{}, err
-	}
-	workerRequestHash := hashConsolidationWorkerRequest(workerRequest)
-	if err := snapshot.Commit(ctx); err != nil {
-		return consolidation.Receipt{}, storageError("commit consolidation snapshot", err)
+	// Do not freeze a rejected comparison into an otherwise fresh window.
+	// Existing frozen inputs remain mandatory even across retries.
+	if !processing.EqualSnapshots(processingSnapshot, workerRequest.Processing) {
+		check := controlservice.NewService(store, nil, store.processingQualifier)
+		if err := check.Check(ctx, owner.TenantRef, processing.PurposeConsolidation, workerRequest.Processing); err != nil {
+			if !errors.Is(err, processing.ErrDenied) {
+				return consolidation.Receipt{}, err
+			}
+			if err := inputs.ExcludeDenied(ctx, check, owner.TenantRef, processing.PurposeConsolidation, processingSnapshot, workerRequest.Processing); err != nil {
+				return consolidation.Receipt{}, err
+			}
+			if err := prepare(); err != nil {
+				return consolidation.Receipt{}, err
+			}
+		}
 	}
 
 	if err := store.freezeConsolidationProcessing(ctx, owner, window, workerRequest.Processing); err != nil {
@@ -281,7 +312,8 @@ func (store *Store) ConsolidateWindow(ctx context.Context, window consolidation.
 	if committedOwner != owner {
 		return consolidation.Receipt{}, consolidation.ErrInvalidWindow
 	}
-	committedRelatedEpisodes, err := loadIndexedConsolidationEpisodes(ctx, tx, owner, indexedRefs.EpisodeRefs, episodes)
+	hints := optionalHistory{tx, inputs}
+	committedRelatedEpisodes, err := loadIndexedConsolidationEpisodes(ctx, hints, owner, indexedRefs.EpisodeRefs, episodes)
 	if err != nil {
 		return consolidation.Receipt{}, err
 	}
@@ -290,11 +322,11 @@ func (store *Store) ConsolidateWindow(ctx context.Context, window consolidation.
 			return consolidation.Receipt{}, storageError("lock Memory owner scope", err)
 		}
 	}
-	committedActiveDispositions, err := loadActiveDispositions(ctx, tx, owner, episodes, indexedRefs.DispositionRefs)
+	committedActiveDispositions, err := loadActiveDispositions(ctx, hints, owner, episodes, indexedRefs.DispositionRefs)
 	if err != nil {
 		return consolidation.Receipt{}, err
 	}
-	committedTargets, committedOutcomes, err := loadFeedbackState(ctx, tx, episodes, window.OutcomeEventRefs, committedActiveDispositions)
+	committedTargets, committedOutcomes, err := loadFeedbackState(ctx, hints, episodes, window.OutcomeEventRefs, committedActiveDispositions)
 	if err != nil {
 		return consolidation.Receipt{}, err
 	}
@@ -302,7 +334,7 @@ func (store *Store) ConsolidateWindow(ctx context.Context, window consolidation.
 	if formationIndexed {
 		var committedFormationRelated []episodeEvidence
 		committedFormationPairs, committedFormationRelated, err = loadDispositionFormationPairs(
-			ctx, tx, owner, episodes, committedOutcomes, formationIndexedRefs,
+			ctx, hints, owner, episodes, committedOutcomes, formationIndexedRefs,
 		)
 		if err != nil {
 			return consolidation.Receipt{}, err
@@ -311,7 +343,7 @@ func (store *Store) ConsolidateWindow(ctx context.Context, window consolidation.
 			committedRelatedEpisodes, committedOutcomes, committedFormationPairs, committedFormationRelated,
 		)
 	}
-	committedActiveRecollections, err := loadActiveRecollections(ctx, tx, owner, episodes, indexedRefs.RecollectionRefs)
+	committedActiveRecollections, err := loadActiveRecollections(ctx, hints, owner, episodes, indexedRefs.RecollectionRefs)
 	if err != nil {
 		return consolidation.Receipt{}, err
 	}
@@ -320,7 +352,7 @@ func (store *Store) ConsolidateWindow(ctx context.Context, window consolidation.
 		committedActiveDispositions, committedActiveRecollections, committedFormationPairs,
 	)
 	committedWorkerRequest.TenantRef = owner.TenantRef
-	committedWorkerRequest.Processing, err = workerProcessing(ctx, tx, owner, workerRequest.Processing, committedWorkerRequest, committedActiveDispositions, committedTargets)
+	committedWorkerRequest.Processing, err = workerProcessing(ctx, hints, owner, workerRequest.Processing, committedWorkerRequest, committedActiveDispositions, committedTargets)
 	if err != nil {
 		return consolidation.Receipt{}, err
 	}

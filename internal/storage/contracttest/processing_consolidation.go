@@ -10,6 +10,7 @@ import (
 	"github.com/aig-dev/ChoraMem/internal/storage"
 	"github.com/aig-dev/ChoraMem/memoryindex"
 	"github.com/aig-dev/ChoraMem/processing"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -17,6 +18,59 @@ import (
 
 func RunProcessingConsolidation(t *testing.T, factory ControlledFactory) {
 	t.Helper()
+	t.Run("new_window_survives_denied_comparison", func(t *testing.T) {
+		var deny atomic.Bool
+		qualifier := controlservice.QualifierFunc(func(_ context.Context, purpose processing.Purpose, s processing.Snapshot) error {
+			if purpose == processing.PurposeConsolidation && deny.Load() {
+				for _, source := range s.Sources {
+					if strings.HasPrefix(source.SourceRef, "physical:erased-") {
+						return processing.ErrDenied
+					}
+				}
+			}
+			return nil
+		})
+		var hits []memoryindex.Candidate
+		store := factory(t, &scriptedIndex{search: func(memoryindex.Query) []memoryindex.Candidate { return hits }}, qualifier)
+		t.Cleanup(store.Close)
+		ctx := testContext(t)
+		if err := store.Migrate(ctx); err != nil {
+			t.Fatal(err)
+		}
+		for _, id := range []string{"owner", "source-owner"} {
+			setQualifiedControl(t, ctx, store, qualifier, id, 1, true)
+		}
+		fresh := func(id string) (string, scheduler.Job, consolidation.Window) {
+			ep := admittedEpisode(t, ctx, store, id, "source-owner", 1)
+			j := leaseQualifiedJob(t, ctx, store)
+			return ep, j, consolidation.Window{JobRef: j.Ref, EpisodeRefs: j.EpisodeRefs, OutcomeEventRefs: j.OutcomeEventRefs}
+		}
+		ep, j, old := fresh("erased")
+		receipt, err := store.ConsolidateWindow(ctx, old, callbackWorker(func(req consolidation.WorkerRequest) (string, error) {
+			return taggedChange(consolidation.TargetNewRecollection, consolidation.ApplicationSituation, consolidation.ChangeText, "old comparator", ep), nil
+		}))
+		if err != nil || len(receipt.RecollectionVersionRefs) != 1 {
+			t.Fatalf("old memory: %v", err)
+		}
+		if err := store.CompleteConsolidationJob(ctx, j.Ref, j.LeaseToken); err != nil {
+			t.Fatal(err)
+		}
+		hits = []memoryindex.Candidate{{Kind: memoryindex.KindEpisode, Ref: ep}, {Kind: memoryindex.KindRecollection, Ref: receipt.RecollectionVersionRefs[0]}}
+		deny.Store(true)
+		_, _, newWindow := fresh("kept")
+		calls := 0
+		_, err = store.ConsolidateWindow(ctx, newWindow, callbackWorker(func(req consolidation.WorkerRequest) (string, error) {
+			calls++
+			if req.Processing == nil || len(req.Processing.Sources) != 2 || req.Evidence == nil || len(req.Evidence.Episodes) != 1 || len(req.Evidence.Recollections) != 0 || strings.Contains(req.WindowText, "old comparator") {
+				t.Error("worker saw unqualified history or lost its current window")
+			}
+			return "NO_CHANGE", nil
+		}))
+		if err != nil || calls != 1 {
+			t.Fatalf("new independent window blocked: %v calls=%d", err, calls)
+		}
+	})
+
 	t.Run("source_authority_rechecked_after_worker_without_locks", func(t *testing.T) {
 		var deny atomic.Bool
 		qualifier := controlservice.QualifierFunc(func(context.Context, processing.Purpose, processing.Snapshot) error {

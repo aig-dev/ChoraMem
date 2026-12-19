@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/aig-dev/ChoraMem/internal/core/ledger"
+	controlservice "github.com/aig-dev/ChoraMem/internal/core/processing"
 	"github.com/aig-dev/ChoraMem/internal/core/selection"
 	"github.com/aig-dev/ChoraMem/memoryindex"
 	"github.com/aig-dev/ChoraMem/processing"
@@ -51,7 +52,7 @@ func selectionCandidateOwner(scope ledger.Scope, candidate selection.Candidate) 
 	}
 	return owner
 }
-func qualifiedSelectionCandidates(ctx context.Context, q consolidationQuerier, scope ledger.Scope, candidates []selection.Candidate, base *processing.Snapshot) ([]selection.Candidate, *processing.Snapshot, error) {
+func qualifiedSelectionCandidates(ctx context.Context, q consolidationQuerier, scope ledger.Scope, candidates []selection.Candidate, base *processing.Snapshot, materials controlservice.OptionalInputs) ([]selection.Candidate, *processing.Snapshot, error) {
 	if base == nil {
 		return candidates, nil, checkProcessingQuery(ctx, q, scope.TenantRef, nil, false)
 	}
@@ -70,10 +71,6 @@ func qualifiedSelectionCandidates(ctx context.Context, q consolidationQuerier, s
 		if err != nil {
 			return nil, nil, err
 		}
-		snapshot, err = mergeProcessing(snapshot, current)
-		if err != nil {
-			return nil, nil, processing.ErrDenied
-		}
 		// Identity-only anchors remain causal proof of a completed result. Their
 		// unavailable raw text cannot contribute lexical, Index-support or veto paths.
 		candidate.Support = append([]selection.Anchor(nil), candidate.Support...)
@@ -89,12 +86,19 @@ func qualifiedSelectionCandidates(ctx context.Context, q consolidationQuerier, s
 					return nil, nil, err
 				}
 				if anchors[i].Text != "" {
-					snapshot, err = mergeProcessing(snapshot, raw)
+					current, err = mergeProcessing(current, raw)
 					if err != nil {
 						return nil, nil, processing.ErrDenied
 					}
 				}
 			}
+		}
+		if !materials.Include(fmt.Sprintf("%d:%s:%s", candidate.OwnerOrder, candidate.Kind, candidate.VersionRef), current) {
+			continue
+		}
+		snapshot, err = mergeProcessing(snapshot, current)
+		if err != nil {
+			return nil, nil, processing.ErrDenied
 		}
 		result = append(result, candidate)
 	}
@@ -117,7 +121,7 @@ func (value memorySelection) hash() [32]byte {
 // No external work occurs in this assembly. The caller qualifies the complete
 // returned closure after releasing this read transaction, then reconstructs it
 // under sorted controller and owner locks before freezing the Context.
-func (store *Store) assembleMemorySelection(ctx context.Context, tx *transaction, request selection.SelectRequest, queries []selection.Query, indexed []scopedIndexCandidate, base *processing.Snapshot) (memorySelection, error) {
+func (store *Store) assembleMemorySelection(ctx context.Context, tx *transaction, request selection.SelectRequest, queries []selection.Query, indexed []scopedIndexCandidate, base *processing.Snapshot, materials controlservice.OptionalInputs) (memorySelection, error) {
 	var result memorySelection
 	fresh, err := situationProcessing(ctx, tx, request.Scope, request.SituationSourceRefs)
 	if err != nil {
@@ -139,10 +143,11 @@ func (store *Store) assembleMemorySelection(ctx context.Context, tx *transaction
 		return result, err
 	}
 	candidates = unionSelectionCandidates(candidates, indexedCandidates)
-	candidates, snapshot, err := qualifiedSelectionCandidates(ctx, tx, request.Scope, candidates, base)
+	candidates, snapshot, err := qualifiedSelectionCandidates(ctx, tx, request.Scope, candidates, base, materials)
 	if err != nil {
 		return result, err
 	}
+	kept := evidence[:0]
 	for _, item := range evidence {
 		_, owner, err := loadConsolidationEpisodes(ctx, tx, []string{item.MemoryRef})
 		if err != nil {
@@ -152,11 +157,16 @@ func (store *Store) assembleMemorySelection(ctx context.Context, tx *transaction
 		if err != nil {
 			return result, err
 		}
+		if !materials.Include("evidence:"+item.MemoryRef, raw) {
+			continue
+		}
+		kept = append(kept, item)
 		snapshot, err = mergeProcessing(snapshot, raw)
 		if err != nil {
 			return result, processing.ErrDenied
 		}
 	}
+	evidence = kept
 	activations, err := selection.Select(queries, candidates, store.selectionRanker, store.selectionPolicy)
 	if err != nil {
 		return result, fmt.Errorf("select MemoryContext: %w", err)

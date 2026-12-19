@@ -74,6 +74,12 @@ Core 不持有产品的内容权限数据库。操作方配置固定 HTTP(S) URL
 
 完成的 Recollection／Seed 版本保存不可变来源闭包。新任务可依据当前来源权限重新取得代次并复用完成结果；旧 raw Episode 仍须原始 admission，不能借结果展开旧正文。已排队投影保留原代次，独立结果重建使用当前许可，旧 raw 投影不复活，DELETE 始终可清理。
 
+### 新选择中的可选来源
+
+一次新选择的当前 Situation 始终必需。如果只有部分历史来源被明确拒绝，不能把它们送入模型，也不能让它们永久阻止不相关的新请求。正常路径仍只核对一次完整集合。仅在明确拒绝、原控制者代次仍有效且当前 Situation 独立通过时，事务外核对每个候选版本及所用锚点组成的整体，以及每份 EpisodeEvidence。只移除明确被拒绝的整项，不从一个结果的来源中摘掉单个依赖。对剩余材料重新选择，必须通过完整资格检查、锁内重建与原有 hash 核对。服务不可用、代次变化、无法定位拒绝项或最终拒绝均停止，不写 Context。精确历史回放、控制和 Worker 协议保持原行为。
+
+巩固时当前窗口和已冻结的历史依赖始终必需。只有尚未消费的历史候选可在首次对外发送前排除。明确拒绝时按原始 Episode、Outcome、已有记忆版本的完整来源重查，重新组装一次，并在锁内按同样范围核对。不得为旧 Job 换授权或删掉已消费的来源。Worker 返回后任一来源失效仍拒绝整次写入。双数据库合同覆盖同一所有者下部分拒绝、当前请求拒绝及 authority 故障。
+
 Select 冻结并返回完整 `MemoryContext.processing`。排名时不合格的 raw anchor 只保留因果身份，不参与文字／索引匹配或 EpisodeEvidence；结果来源仍需当前资格。精确 Select／Replay 读取已冻结 Context，不刷新代次、不调用外部服务；它不是再次向模型外发的许可证。
 
 迁移 006 只向现有来源、Job、版本、投影操作和 Context 表增加 JSON 元数据，活动表仍为 20 张。Go／Python／TypeScript 薄 SDK 保留原调用方法名并使用 qualified RPC。示例 OpenAI Agents／Vercel AI Harness 尚无逐次 Provider 检查，明确拒绝带 processing 的 Context；需要受控 Harness 的调用方应使用薄 SDK 并在实际外发边界检查。

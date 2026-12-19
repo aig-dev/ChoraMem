@@ -11,6 +11,7 @@ import (
 	"github.com/aig-dev/ChoraMem/memoryindex"
 	"github.com/aig-dev/ChoraMem/processing"
 	"reflect"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -18,6 +19,75 @@ import (
 
 func RunProcessingSelection(t *testing.T, factory ControlledFactory) {
 	t.Helper()
+	t.Run("unavailable_source_is_not_a_grant_or_a_global_veto", func(t *testing.T) {
+		var denied atomic.Bool
+		var unavailable atomic.Bool
+		var hits []memoryindex.Candidate
+		qualifier := controlservice.QualifierFunc(func(ctx context.Context, purpose processing.Purpose, s processing.Snapshot) error {
+			if purpose != processing.PurposeSelection {
+				return nil
+			}
+			for _, src := range s.Sources {
+				if strings.HasPrefix(src.SourceRef, "physical:hidden-") {
+					if unavailable.Load() {
+						return processing.ErrUnavailable
+					}
+					if denied.Load() {
+						return processing.ErrDenied
+					}
+				}
+			}
+			return nil
+		})
+		store := factory(t, &scriptedIndex{search: func(memoryindex.Query) []memoryindex.Candidate { return hits }}, qualifier)
+		t.Cleanup(store.Close)
+		ctx := testContext(t)
+		if err := store.Migrate(ctx); err != nil {
+			t.Fatal(err)
+		}
+		for _, ref := range []string{"owner", "source-owner"} {
+			setQualifiedControl(t, ctx, store, qualifier, ref, 1, true)
+		}
+		hidden := admittedEpisode(t, ctx, store, "hidden-old", "source-owner", 1)
+		retained := admittedEpisode(t, ctx, store, "retained", "source-owner", 1)
+		hits = []memoryindex.Candidate{{Kind: memoryindex.KindEpisode, Ref: hidden}, {Kind: memoryindex.KindEpisode, Ref: retained}}
+		query := qualifiedSourceInput("current", 1)
+		if _, err := store.Observe(ctx, query.Ref, query, ledger.EpisodeBinding{}); err != nil {
+			t.Fatal(err)
+		}
+		req := selection.SelectRequest{Scope: query.Scope, RunRef: "proof", SituationSourceRefs: []string{query.Ref}, EpisodeEvidenceMaxBytes: 8192}
+		first, err := store.SelectMemory(ctx, req)
+		if err != nil || len(first.EpisodeEvidence) != 2 {
+			t.Fatalf("expected two authorized items, got %#v, %v", first.EpisodeEvidence, err)
+		}
+		denied.Store(true)
+		req.RunRef = "after"
+		next, err := store.SelectMemory(ctx, req)
+		if err != nil || len(next.EpisodeEvidence) != 1 || next.EpisodeEvidence[0].MemoryRef != retained || next.Processing == nil {
+			t.Fatalf("expected only independent evidence, got %#v, %v", next.EpisodeEvidence, err)
+		}
+		for _, src := range next.Processing.Sources {
+			if strings.HasPrefix(src.SourceRef, "physical:hidden-") {
+				t.Fatal("denied source retained")
+			}
+		}
+		unavailable.Store(true)
+		req.RunRef = "unavailable"
+		if _, err := store.SelectMemory(ctx, req); !errors.Is(err, processing.ErrUnavailable) {
+			t.Fatalf("lost authority must stop the whole request: %v", err)
+		}
+		unavailable.Store(false)
+		bad := qualifiedSourceInput("hidden-required", 1)
+		if _, err := store.Observe(ctx, bad.Ref, bad, ledger.EpisodeBinding{}); err != nil {
+			t.Fatal(err)
+		}
+		req.RunRef = "denied-current"
+		req.SituationSourceRefs = []string{bad.Ref}
+		if _, err := store.SelectMemory(ctx, req); !errors.Is(err, processing.ErrDenied) {
+			t.Fatalf("required input was optional: %v", err)
+		}
+	})
+
 	t.Run("new_selection_reuses_completed_memory_without_old_raw_evidence", func(t *testing.T) {
 		var calls atomic.Int32
 		var revokeDuringSelect atomic.Bool

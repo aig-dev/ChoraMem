@@ -78,6 +78,23 @@ func (store *Store) freezeConsolidationProcessing(ctx context.Context, owner own
 	return nil
 }
 
+// optionalHistory scopes exclusions to historical hints. The current
+// window, earlier attempts and the durable snapshots are never rewritten.
+type optionalHistory struct {
+	consolidationQuerier
+	inputs controlservice.OptionalInputs
+}
+
+func historySnapshot(q processingQuerier, key string, snapshot *processing.Snapshot, err error) (*processing.Snapshot, error) {
+	if err != nil {
+		return nil, err
+	}
+	if h, ok := q.(optionalHistory); ok && !h.inputs.Include(key, snapshot) {
+		return nil, processing.ErrDenied
+	}
+	return snapshot, nil
+}
+
 // Completed versions keep immutable source identity, rather than the creator's
 // grant. A new operation resolves current grants; old attempt snapshots never do.
 func versionProcessing(ctx context.Context, q processingQuerier, owner ownerScope, kind memoryindex.Kind, ref string) (*processing.Snapshot, error) {
@@ -109,7 +126,8 @@ func versionProcessing(ctx context.Context, q processingQuerier, owner ownerScop
 	if err := json.Unmarshal(data, &sources); err != nil {
 		return nil, storageError("decode completed Memory provenance", err)
 	}
-	return currentSourceProcessing(ctx, q, owner.TenantRef, sources)
+	value, err := currentSourceProcessing(ctx, q, owner.TenantRef, sources)
+	return historySnapshot(q, string(kind)+":"+ref, value, err)
 }
 func currentSourceProcessing(ctx context.Context, q processingQuerier, tenant string, sources []processing.Source) (*processing.Snapshot, error) {
 	normalized, err := processing.NormalizeSources(sources)
