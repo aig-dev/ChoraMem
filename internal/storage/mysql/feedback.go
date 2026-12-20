@@ -31,6 +31,9 @@ func (store *Store) RecordMemoryDelivery(ctx context.Context, delivery ledger.Me
 	if err := lockProcessingController(ctx, tx, delivery.Scope.TenantRef); err != nil {
 		return ledger.MemoryDeliveryReceipt{}, err
 	}
+	if _, _, err := readProcessingControl(ctx, tx, delivery.Scope.TenantRef, true); err != nil {
+		return ledger.MemoryDeliveryReceipt{}, err
+	}
 	if err := tx.acquireLock(ctx, feedbackRequestLockKey("delivery", delivery.Scope.TenantRef, delivery.IdempotencyKey)); err != nil {
 		return ledger.MemoryDeliveryReceipt{}, storageError("lock Memory delivery request", err)
 	}

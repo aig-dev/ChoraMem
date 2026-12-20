@@ -50,6 +50,11 @@ class MemoryIndexStub(object):
                 request_serializer=memoryindex_dot_v1_dot_memory__index__pb2.ApplyProcessingControlRequest.SerializeToString,
                 response_deserializer=memoryindex_dot_v1_dot_memory__index__pb2.ApplyProcessingControlResponse.FromString,
                 _registered_method=True)
+        self.RetireTenant = channel.unary_unary(
+                '/memoryindex.v1.MemoryIndex/RetireTenant',
+                request_serializer=memoryindex_dot_v1_dot_memory__index__pb2.RetireTenantRequest.SerializeToString,
+                response_deserializer=memoryindex_dot_v1_dot_memory__index__pb2.RetireTenantResponse.FromString,
+                _registered_method=True)
         self.Search = channel.unary_unary(
                 '/memoryindex.v1.MemoryIndex/Search',
                 request_serializer=memoryindex_dot_v1_dot_memory__index__pb2.SearchRequest.SerializeToString,
@@ -95,6 +100,13 @@ class MemoryIndexServicer(object):
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def RetireTenant(self, request, context):
+        """Only a signed tenant retirement, never a normal processing withdrawal.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
     def Search(self, request, context):
         """Missing associated documentation comment in .proto file."""
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
@@ -136,6 +148,11 @@ def add_MemoryIndexServicer_to_server(servicer, server):
                     servicer.ApplyProcessingControl,
                     request_deserializer=memoryindex_dot_v1_dot_memory__index__pb2.ApplyProcessingControlRequest.FromString,
                     response_serializer=memoryindex_dot_v1_dot_memory__index__pb2.ApplyProcessingControlResponse.SerializeToString,
+            ),
+            'RetireTenant': grpc.unary_unary_rpc_method_handler(
+                    servicer.RetireTenant,
+                    request_deserializer=memoryindex_dot_v1_dot_memory__index__pb2.RetireTenantRequest.FromString,
+                    response_serializer=memoryindex_dot_v1_dot_memory__index__pb2.RetireTenantResponse.SerializeToString,
             ),
             'Search': grpc.unary_unary_rpc_method_handler(
                     servicer.Search,
@@ -240,6 +257,33 @@ class MemoryIndex(object):
             '/memoryindex.v1.MemoryIndex/ApplyProcessingControl',
             memoryindex_dot_v1_dot_memory__index__pb2.ApplyProcessingControlRequest.SerializeToString,
             memoryindex_dot_v1_dot_memory__index__pb2.ApplyProcessingControlResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def RetireTenant(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/memoryindex.v1.MemoryIndex/RetireTenant',
+            memoryindex_dot_v1_dot_memory__index__pb2.RetireTenantRequest.SerializeToString,
+            memoryindex_dot_v1_dot_memory__index__pb2.RetireTenantResponse.FromString,
             options,
             channel_credentials,
             insecure,

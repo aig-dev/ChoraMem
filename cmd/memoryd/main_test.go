@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"errors"
 	"log"
 	"strings"
@@ -14,6 +15,24 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/metadata"
 )
+
+func TestRetirementRequiresExplicitDedicatedPublicKey(t *testing.T) {
+	setTrustedLoopback(t)
+	t.Setenv("MEMORYD_DATABASE_URL", "postgres://memory")
+	t.Setenv("MEMORY_RETIREMENT_PUBLIC_KEY", "")
+	if cfg, err := configFromEnvironment(); err != nil || len(cfg.retirementKey) != 0 {
+		t.Fatalf("default operator endpoint: %v", err)
+	}
+	t.Setenv("MEMORY_RETIREMENT_PUBLIC_KEY", "private-or-mistyped")
+	if _, err := configFromEnvironment(); err == nil || strings.Contains(err.Error(), "private-or-mistyped") {
+		t.Fatal("invalid public key must fail without disclosure")
+	}
+	key := bytes.Repeat([]byte{71}, 32)
+	t.Setenv("MEMORY_RETIREMENT_PUBLIC_KEY", base64.StdEncoding.EncodeToString(key))
+	if cfg, err := configFromEnvironment(); err != nil || !bytes.Equal(key, cfg.retirementKey) {
+		t.Fatalf("explicit operator public key: %v", err)
+	}
+}
 
 func TestConfigFromEnvironmentEnablesAutomaticConsolidationByDefault(t *testing.T) {
 	setTrustedLoopback(t)

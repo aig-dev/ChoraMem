@@ -133,6 +133,9 @@ func (store *Store) Migrate(ctx context.Context) error {
 	if _, err := tx.Exec(ctx, migrations.MySQLProcessingProvenanceSQL); err != nil {
 		return storageError("migrate source processing provenance", err)
 	}
+	if _, err := tx.Exec(ctx, migrations.MySQLTenantRetirementSQL); err != nil {
+		return storageError("migrate tenant retirement", err)
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return storageError("commit causal intake migration", err)
 	}

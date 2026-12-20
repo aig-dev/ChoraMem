@@ -25,7 +25,7 @@ _sym_db = _symbol_database.Default()
 from processing.v1 import processing_pb2 as processing_dot_v1_dot_processing__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n!memoryindex/v1/memory_index.proto\x12\x0ememoryindex.v1\x1a\x1eprocessing/v1/processing.proto\"H\n\x05Scope\x12\x12\n\ntenant_ref\x18\x01 \x01(\t\x12\x11\n\tagent_ref\x18\x02 \x01(\t\x12\x18\n\x10relationship_ref\x18\x03 \x01(\t\"\xa2\x01\n\x08\x44ocument\x12(\n\x04kind\x18\x01 \x01(\x0e\x32\x1a.memoryindex.v1.MemoryKind\x12\x0b\n\x03ref\x18\x02 \x01(\t\x12$\n\x05scope\x18\x03 \x01(\x0b\x32\x15.memoryindex.v1.Scope\x12\x0c\n\x04text\x18\x04 \x01(\t\x12+\n\nprocessing\x18\x05 \x01(\x0b\x32\x17.processing.v1.Snapshot\"w\n\x05Query\x12$\n\x05scope\x18\x01 \x01(\x0b\x32\x15.memoryindex.v1.Scope\x12\x0c\n\x04text\x18\x02 \x01(\t\x12\r\n\x05limit\x18\x03 \x01(\x05\x12+\n\nprocessing\x18\x04 \x01(\x0b\x32\x17.processing.v1.Snapshot\"B\n\tCandidate\x12(\n\x04kind\x18\x01 \x01(\x0e\x32\x1a.memoryindex.v1.MemoryKind\x12\x0b\n\x03ref\x18\x02 \x01(\t\"5\n\rSearchRequest\x12$\n\x05query\x18\x01 \x01(\x0b\x32\x15.memoryindex.v1.Query\"?\n\x0eSearchResponse\x12-\n\ncandidates\x18\x01 \x03(\x0b\x32\x19.memoryindex.v1.Candidate\"<\n\rUpsertRequest\x12+\n\tdocuments\x18\x01 \x03(\x0b\x32\x18.memoryindex.v1.Document\"\x10\n\x0eUpsertResponse\"d\n\rDeleteRequest\x12$\n\x05scope\x18\x01 \x01(\x0b\x32\x15.memoryindex.v1.Scope\x12-\n\ncandidates\x18\x02 \x03(\x0b\x32\x19.memoryindex.v1.Candidate\"\x10\n\x0e\x44\x65leteResponse\"\x0e\n\x0cResetRequest\"\x0f\n\rResetResponse\"H\n\x1d\x41pplyProcessingControlRequest\x12\'\n\x07\x63ontrol\x18\x01 \x01(\x0b\x32\x16.processing.v1.Control\"I\n\x1e\x41pplyProcessingControlResponse\x12\'\n\x07\x63ontrol\x18\x01 \x01(\x0b\x32\x16.processing.v1.Control\">\n\x16SearchQualifiedRequest\x12$\n\x05query\x18\x01 \x01(\x0b\x32\x15.memoryindex.v1.Query\"H\n\x17SearchQualifiedResponse\x12-\n\ncandidates\x18\x01 \x03(\x0b\x32\x19.memoryindex.v1.Candidate\"E\n\x16UpsertQualifiedRequest\x12+\n\tdocuments\x18\x01 \x03(\x0b\x32\x18.memoryindex.v1.Document\"\x19\n\x17UpsertQualifiedResponse*}\n\nMemoryKind\x12\x1b\n\x17MEMORY_KIND_UNSPECIFIED\x10\x00\x12\x17\n\x13MEMORY_KIND_EPISODE\x10\x01\x12\x1c\n\x18MEMORY_KIND_RECOLLECTION\x10\x02\x12\x1b\n\x17MEMORY_KIND_DISPOSITION\x10\x03\x32\xef\x04\n\x0bMemoryIndex\x12\x62\n\x0fSearchQualified\x12&.memoryindex.v1.SearchQualifiedRequest\x1a\'.memoryindex.v1.SearchQualifiedResponse\x12\x62\n\x0fUpsertQualified\x12&.memoryindex.v1.UpsertQualifiedRequest\x1a\'.memoryindex.v1.UpsertQualifiedResponse\x12w\n\x16\x41pplyProcessingControl\x12-.memoryindex.v1.ApplyProcessingControlRequest\x1a..memoryindex.v1.ApplyProcessingControlResponse\x12G\n\x06Search\x12\x1d.memoryindex.v1.SearchRequest\x1a\x1e.memoryindex.v1.SearchResponse\x12G\n\x06Upsert\x12\x1d.memoryindex.v1.UpsertRequest\x1a\x1e.memoryindex.v1.UpsertResponse\x12G\n\x06\x44\x65lete\x12\x1d.memoryindex.v1.DeleteRequest\x1a\x1e.memoryindex.v1.DeleteResponse\x12\x44\n\x05Reset\x12\x1c.memoryindex.v1.ResetRequest\x1a\x1d.memoryindex.v1.ResetResponseB>Z<github.com/aig-dev/ChoraMem/gen/memoryindex/v1;memoryindexv1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n!memoryindex/v1/memory_index.proto\x12\x0ememoryindex.v1\x1a\x1eprocessing/v1/processing.proto\"H\n\x05Scope\x12\x12\n\ntenant_ref\x18\x01 \x01(\t\x12\x11\n\tagent_ref\x18\x02 \x01(\t\x12\x18\n\x10relationship_ref\x18\x03 \x01(\t\"\xa2\x01\n\x08\x44ocument\x12(\n\x04kind\x18\x01 \x01(\x0e\x32\x1a.memoryindex.v1.MemoryKind\x12\x0b\n\x03ref\x18\x02 \x01(\t\x12$\n\x05scope\x18\x03 \x01(\x0b\x32\x15.memoryindex.v1.Scope\x12\x0c\n\x04text\x18\x04 \x01(\t\x12+\n\nprocessing\x18\x05 \x01(\x0b\x32\x17.processing.v1.Snapshot\"w\n\x05Query\x12$\n\x05scope\x18\x01 \x01(\x0b\x32\x15.memoryindex.v1.Scope\x12\x0c\n\x04text\x18\x02 \x01(\t\x12\r\n\x05limit\x18\x03 \x01(\x05\x12+\n\nprocessing\x18\x04 \x01(\x0b\x32\x17.processing.v1.Snapshot\"B\n\tCandidate\x12(\n\x04kind\x18\x01 \x01(\x0e\x32\x1a.memoryindex.v1.MemoryKind\x12\x0b\n\x03ref\x18\x02 \x01(\t\"5\n\rSearchRequest\x12$\n\x05query\x18\x01 \x01(\x0b\x32\x15.memoryindex.v1.Query\"?\n\x0eSearchResponse\x12-\n\ncandidates\x18\x01 \x03(\x0b\x32\x19.memoryindex.v1.Candidate\"<\n\rUpsertRequest\x12+\n\tdocuments\x18\x01 \x03(\x0b\x32\x18.memoryindex.v1.Document\"\x10\n\x0eUpsertResponse\"d\n\rDeleteRequest\x12$\n\x05scope\x18\x01 \x01(\x0b\x32\x15.memoryindex.v1.Scope\x12-\n\ncandidates\x18\x02 \x03(\x0b\x32\x19.memoryindex.v1.Candidate\"\x10\n\x0e\x44\x65leteResponse\"\x0e\n\x0cResetRequest\"\x0f\n\rResetResponse\"H\n\x1d\x41pplyProcessingControlRequest\x12\'\n\x07\x63ontrol\x18\x01 \x01(\x0b\x32\x16.processing.v1.Control\"I\n\x1e\x41pplyProcessingControlResponse\x12\'\n\x07\x63ontrol\x18\x01 \x01(\x0b\x32\x16.processing.v1.Control\"$\n\x13RetireTenantRequest\x12\r\n\x05proof\x18\x01 \x01(\t\"B\n\x14RetireTenantResponse\x12\x12\n\ntenant_ref\x18\x01 \x01(\t\x12\x16\n\x0eretirement_ref\x18\x02 \x01(\t\">\n\x16SearchQualifiedRequest\x12$\n\x05query\x18\x01 \x01(\x0b\x32\x15.memoryindex.v1.Query\"H\n\x17SearchQualifiedResponse\x12-\n\ncandidates\x18\x01 \x03(\x0b\x32\x19.memoryindex.v1.Candidate\"E\n\x16UpsertQualifiedRequest\x12+\n\tdocuments\x18\x01 \x03(\x0b\x32\x18.memoryindex.v1.Document\"\x19\n\x17UpsertQualifiedResponse*}\n\nMemoryKind\x12\x1b\n\x17MEMORY_KIND_UNSPECIFIED\x10\x00\x12\x17\n\x13MEMORY_KIND_EPISODE\x10\x01\x12\x1c\n\x18MEMORY_KIND_RECOLLECTION\x10\x02\x12\x1b\n\x17MEMORY_KIND_DISPOSITION\x10\x03\x32\xca\x05\n\x0bMemoryIndex\x12\x62\n\x0fSearchQualified\x12&.memoryindex.v1.SearchQualifiedRequest\x1a\'.memoryindex.v1.SearchQualifiedResponse\x12\x62\n\x0fUpsertQualified\x12&.memoryindex.v1.UpsertQualifiedRequest\x1a\'.memoryindex.v1.UpsertQualifiedResponse\x12w\n\x16\x41pplyProcessingControl\x12-.memoryindex.v1.ApplyProcessingControlRequest\x1a..memoryindex.v1.ApplyProcessingControlResponse\x12Y\n\x0cRetireTenant\x12#.memoryindex.v1.RetireTenantRequest\x1a$.memoryindex.v1.RetireTenantResponse\x12G\n\x06Search\x12\x1d.memoryindex.v1.SearchRequest\x1a\x1e.memoryindex.v1.SearchResponse\x12G\n\x06Upsert\x12\x1d.memoryindex.v1.UpsertRequest\x1a\x1e.memoryindex.v1.UpsertResponse\x12G\n\x06\x44\x65lete\x12\x1d.memoryindex.v1.DeleteRequest\x1a\x1e.memoryindex.v1.DeleteResponse\x12\x44\n\x05Reset\x12\x1c.memoryindex.v1.ResetRequest\x1a\x1d.memoryindex.v1.ResetResponseB>Z<github.com/aig-dev/ChoraMem/gen/memoryindex/v1;memoryindexv1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -33,8 +33,8 @@ _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'memoryindex.v1.memory_index
 if not _descriptor._USE_C_DESCRIPTORS:
   _globals['DESCRIPTOR']._loaded_options = None
   _globals['DESCRIPTOR']._serialized_options = b'Z<github.com/aig-dev/ChoraMem/gen/memoryindex/v1;memoryindexv1'
-  _globals['_MEMORYKIND']._serialized_start=1251
-  _globals['_MEMORYKIND']._serialized_end=1376
+  _globals['_MEMORYKIND']._serialized_start=1357
+  _globals['_MEMORYKIND']._serialized_end=1482
   _globals['_SCOPE']._serialized_start=85
   _globals['_SCOPE']._serialized_end=157
   _globals['_DOCUMENT']._serialized_start=160
@@ -63,14 +63,18 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_APPLYPROCESSINGCONTROLREQUEST']._serialized_end=938
   _globals['_APPLYPROCESSINGCONTROLRESPONSE']._serialized_start=940
   _globals['_APPLYPROCESSINGCONTROLRESPONSE']._serialized_end=1013
-  _globals['_SEARCHQUALIFIEDREQUEST']._serialized_start=1015
-  _globals['_SEARCHQUALIFIEDREQUEST']._serialized_end=1077
-  _globals['_SEARCHQUALIFIEDRESPONSE']._serialized_start=1079
-  _globals['_SEARCHQUALIFIEDRESPONSE']._serialized_end=1151
-  _globals['_UPSERTQUALIFIEDREQUEST']._serialized_start=1153
-  _globals['_UPSERTQUALIFIEDREQUEST']._serialized_end=1222
-  _globals['_UPSERTQUALIFIEDRESPONSE']._serialized_start=1224
-  _globals['_UPSERTQUALIFIEDRESPONSE']._serialized_end=1249
-  _globals['_MEMORYINDEX']._serialized_start=1379
-  _globals['_MEMORYINDEX']._serialized_end=2002
+  _globals['_RETIRETENANTREQUEST']._serialized_start=1015
+  _globals['_RETIRETENANTREQUEST']._serialized_end=1051
+  _globals['_RETIRETENANTRESPONSE']._serialized_start=1053
+  _globals['_RETIRETENANTRESPONSE']._serialized_end=1119
+  _globals['_SEARCHQUALIFIEDREQUEST']._serialized_start=1121
+  _globals['_SEARCHQUALIFIEDREQUEST']._serialized_end=1183
+  _globals['_SEARCHQUALIFIEDRESPONSE']._serialized_start=1185
+  _globals['_SEARCHQUALIFIEDRESPONSE']._serialized_end=1257
+  _globals['_UPSERTQUALIFIEDREQUEST']._serialized_start=1259
+  _globals['_UPSERTQUALIFIEDREQUEST']._serialized_end=1328
+  _globals['_UPSERTQUALIFIEDRESPONSE']._serialized_start=1330
+  _globals['_UPSERTQUALIFIEDRESPONSE']._serialized_end=1355
+  _globals['_MEMORYINDEX']._serialized_start=1485
+  _globals['_MEMORYINDEX']._serialized_end=2199
 # @@protoc_insertion_point(module_scope)

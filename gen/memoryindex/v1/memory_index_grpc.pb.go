@@ -22,6 +22,7 @@ const (
 	MemoryIndex_SearchQualified_FullMethodName        = "/memoryindex.v1.MemoryIndex/SearchQualified"
 	MemoryIndex_UpsertQualified_FullMethodName        = "/memoryindex.v1.MemoryIndex/UpsertQualified"
 	MemoryIndex_ApplyProcessingControl_FullMethodName = "/memoryindex.v1.MemoryIndex/ApplyProcessingControl"
+	MemoryIndex_RetireTenant_FullMethodName           = "/memoryindex.v1.MemoryIndex/RetireTenant"
 	MemoryIndex_Search_FullMethodName                 = "/memoryindex.v1.MemoryIndex/Search"
 	MemoryIndex_Upsert_FullMethodName                 = "/memoryindex.v1.MemoryIndex/Upsert"
 	MemoryIndex_Delete_FullMethodName                 = "/memoryindex.v1.MemoryIndex/Delete"
@@ -38,6 +39,8 @@ type MemoryIndexClient interface {
 	SearchQualified(ctx context.Context, in *SearchQualifiedRequest, opts ...grpc.CallOption) (*SearchQualifiedResponse, error)
 	UpsertQualified(ctx context.Context, in *UpsertQualifiedRequest, opts ...grpc.CallOption) (*UpsertQualifiedResponse, error)
 	ApplyProcessingControl(ctx context.Context, in *ApplyProcessingControlRequest, opts ...grpc.CallOption) (*ApplyProcessingControlResponse, error)
+	// Only a signed tenant retirement, never a normal processing withdrawal.
+	RetireTenant(ctx context.Context, in *RetireTenantRequest, opts ...grpc.CallOption) (*RetireTenantResponse, error)
 	Search(ctx context.Context, in *SearchRequest, opts ...grpc.CallOption) (*SearchResponse, error)
 	Upsert(ctx context.Context, in *UpsertRequest, opts ...grpc.CallOption) (*UpsertResponse, error)
 	Delete(ctx context.Context, in *DeleteRequest, opts ...grpc.CallOption) (*DeleteResponse, error)
@@ -76,6 +79,16 @@ func (c *memoryIndexClient) ApplyProcessingControl(ctx context.Context, in *Appl
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ApplyProcessingControlResponse)
 	err := c.cc.Invoke(ctx, MemoryIndex_ApplyProcessingControl_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *memoryIndexClient) RetireTenant(ctx context.Context, in *RetireTenantRequest, opts ...grpc.CallOption) (*RetireTenantResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RetireTenantResponse)
+	err := c.cc.Invoke(ctx, MemoryIndex_RetireTenant_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -132,6 +145,8 @@ type MemoryIndexServer interface {
 	SearchQualified(context.Context, *SearchQualifiedRequest) (*SearchQualifiedResponse, error)
 	UpsertQualified(context.Context, *UpsertQualifiedRequest) (*UpsertQualifiedResponse, error)
 	ApplyProcessingControl(context.Context, *ApplyProcessingControlRequest) (*ApplyProcessingControlResponse, error)
+	// Only a signed tenant retirement, never a normal processing withdrawal.
+	RetireTenant(context.Context, *RetireTenantRequest) (*RetireTenantResponse, error)
 	Search(context.Context, *SearchRequest) (*SearchResponse, error)
 	Upsert(context.Context, *UpsertRequest) (*UpsertResponse, error)
 	Delete(context.Context, *DeleteRequest) (*DeleteResponse, error)
@@ -154,6 +169,9 @@ func (UnimplementedMemoryIndexServer) UpsertQualified(context.Context, *UpsertQu
 }
 func (UnimplementedMemoryIndexServer) ApplyProcessingControl(context.Context, *ApplyProcessingControlRequest) (*ApplyProcessingControlResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ApplyProcessingControl not implemented")
+}
+func (UnimplementedMemoryIndexServer) RetireTenant(context.Context, *RetireTenantRequest) (*RetireTenantResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RetireTenant not implemented")
 }
 func (UnimplementedMemoryIndexServer) Search(context.Context, *SearchRequest) (*SearchResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Search not implemented")
@@ -238,6 +256,24 @@ func _MemoryIndex_ApplyProcessingControl_Handler(srv interface{}, ctx context.Co
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(MemoryIndexServer).ApplyProcessingControl(ctx, req.(*ApplyProcessingControlRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MemoryIndex_RetireTenant_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RetireTenantRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MemoryIndexServer).RetireTenant(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MemoryIndex_RetireTenant_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MemoryIndexServer).RetireTenant(ctx, req.(*RetireTenantRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -332,6 +368,10 @@ var MemoryIndex_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ApplyProcessingControl",
 			Handler:    _MemoryIndex_ApplyProcessingControl_Handler,
+		},
+		{
+			MethodName: "RetireTenant",
+			Handler:    _MemoryIndex_RetireTenant_Handler,
 		},
 		{
 			MethodName: "Search",

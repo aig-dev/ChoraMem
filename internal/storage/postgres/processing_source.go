@@ -98,7 +98,13 @@ func loadObserveReceipt(ctx context.Context, q processingQuerier, key string, ev
 // Acquire every controller before any run, owner, job or source mutation lock.
 func lockProcessingSnapshot(ctx context.Context, tx pgx.Tx, tenant string, input *processing.Snapshot) error {
 	if input == nil {
-		return lockProcessingController(ctx, tx, tenant)
+		if err := lockProcessingController(ctx, tx, tenant); err != nil {
+			return err
+		}
+		// Raw intake may store ordinary facts without processing permission.
+		// Retirement is the only control state that also blocks this path.
+		_, _, err := readProcessingControl(ctx, tx, tenant, true)
+		return err
 	}
 	value, err := processing.Normalize(*input)
 	if err != nil {
@@ -112,7 +118,8 @@ func lockProcessingSnapshot(ctx context.Context, tx pgx.Tx, tenant string, input
 			return err
 		}
 	}
-	return nil
+	_, _, err = readProcessingControl(ctx, tx, tenant, true)
+	return err
 }
 
 // Caller holds the complete sorted controller lock set. Locking reads also

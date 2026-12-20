@@ -51,3 +51,9 @@ var PostgresProcessingProvenanceSQL string
 
 //go:embed mysql/006_processing_provenance.sql
 var MySQLProcessingProvenanceSQL string
+
+//go:embed postgres/007_tenant_retirement.sql
+var PostgresTenantRetirementSQL string
+
+//go:embed mysql/007_tenant_retirement.sql
+var MySQLTenantRetirementSQL string

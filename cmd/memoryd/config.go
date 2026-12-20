@@ -1,6 +1,7 @@
 package main
 
 import (
+	"crypto/ed25519"
 	"errors"
 	"net"
 	"os"
@@ -11,6 +12,7 @@ import (
 	"github.com/aig-dev/ChoraMem/internal/scheduler"
 	"github.com/aig-dev/ChoraMem/internal/transport/auth"
 	"github.com/aig-dev/ChoraMem/memoryindex"
+	"github.com/aig-dev/ChoraMem/retirement"
 )
 
 type authMode string
@@ -24,6 +26,7 @@ const (
 )
 
 type config struct {
+	retirementKey              ed25519.PublicKey
 	processingAuthorityURL     string
 	processingAuthorityToken   string
 	processingAuthorityTimeout time.Duration
@@ -149,6 +152,13 @@ func configFromEnvironment() (config, error) {
 	}
 	if configuration.authMode == "" {
 		configuration.authMode = authModeJWT
+	}
+	if encoded := os.Getenv("MEMORY_RETIREMENT_PUBLIC_KEY"); encoded != "" {
+		key, err := retirement.ParsePublicKey(encoded)
+		if err != nil {
+			return config{}, errors.New("invalid MEMORY_RETIREMENT_PUBLIC_KEY")
+		}
+		configuration.retirementKey = key
 	}
 	if err := validateAuthConfiguration(configuration); err != nil {
 		return config{}, err

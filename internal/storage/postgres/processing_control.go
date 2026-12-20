@@ -65,19 +65,23 @@ func (store *Store) ReadProcessingControl(ctx context.Context, controllerRef str
 }
 
 func readProcessingControl(ctx context.Context, query processingQuerier, controllerRef string, forUpdate bool) (processing.State, bool, error) {
-	statement := `SELECT generation, enabled, applied_generation FROM processing_controls WHERE controller_ref=$1`
+	statement := `SELECT generation, enabled, applied_generation, retirement_ref IS NOT NULL FROM processing_controls WHERE controller_ref=$1`
 	// A locking read sees the latest committed intent under MySQL REPEATABLE READ.
 	// The shared controller lock also serializes absence against first enrollment.
 	if forUpdate {
 		statement += " FOR UPDATE"
 	}
 	state := processing.State{Control: processing.Control{ControllerRef: controllerRef}}
-	err := query.QueryRow(ctx, statement, controllerRef).Scan(&state.Generation, &state.Enabled, &state.AppliedGeneration)
+	var retired bool
+	err := query.QueryRow(ctx, statement, controllerRef).Scan(&state.Generation, &state.Enabled, &state.AppliedGeneration, &retired)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return processing.State{}, false, nil
 	}
 	if err != nil {
 		return processing.State{}, false, storageError("read processing control", err)
+	}
+	if retired {
+		return processing.State{}, false, processing.ErrDenied
 	}
 	return state, true, nil
 }

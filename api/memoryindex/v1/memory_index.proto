@@ -12,6 +12,8 @@ service MemoryIndex {
   rpc SearchQualified(SearchQualifiedRequest) returns (SearchQualifiedResponse);
   rpc UpsertQualified(UpsertQualifiedRequest) returns (UpsertQualifiedResponse);
   rpc ApplyProcessingControl(ApplyProcessingControlRequest) returns (ApplyProcessingControlResponse);
+  // Only a signed tenant retirement, never a normal processing withdrawal.
+  rpc RetireTenant(RetireTenantRequest) returns (RetireTenantResponse);
   rpc Search(SearchRequest) returns (SearchResponse);
   rpc Upsert(UpsertRequest) returns (UpsertResponse);
   rpc Delete(DeleteRequest) returns (DeleteResponse);
@@ -83,6 +85,15 @@ message ApplyProcessingControlRequest {
 message ApplyProcessingControlResponse {
   // The committed current intent, possibly newer than the request.
   processing.v1.Control control = 1;
+}
+
+message RetireTenantRequest {
+  string proof = 1;
+}
+
+message RetireTenantResponse {
+  string tenant_ref = 1;
+  string retirement_ref = 2;
 }
 
 message SearchQualifiedRequest { Query query = 1; }

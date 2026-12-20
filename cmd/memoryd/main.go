@@ -123,6 +123,11 @@ func run(ctx context.Context, configuration config) error {
 		connect.WithInterceptors(authenticator.ConnectInterceptor()),
 	)
 	httpHandler := http.NewServeMux()
+	var retireProjection server.RetireProjection
+	if indexClient != nil {
+		retireProjection = indexClient.RetireTenant
+	}
+	httpHandler.Handle("POST /ops/retire-tenant", server.NewRetirementHandler(configuration.retirementKey, store, retireProjection))
 	httpHandler.Handle("GET /ops/queues", server.NewDiagnosticsHandler(configuration.diagnosticsToken,
 		func(ctx context.Context) (corestorage.QueueDiagnostics, error) {
 			snapshot, err := store.QueueDiagnostics(ctx, time.Now().UTC().Add(-schedulerConfig.QuietPeriod), schedulerConfig.MaxEpisodes)
@@ -226,6 +231,7 @@ func run(ctx context.Context, configuration config) error {
 
 type operationalStore interface {
 	corestorage.CoreStore
+	server.TenantRetirer
 	QueueDiagnostics(context.Context, time.Time, int) (corestorage.QueueDiagnostics, error)
 }
 

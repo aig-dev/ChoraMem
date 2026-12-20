@@ -81,7 +81,7 @@ func TestGeneratedInternalInferenceServiceHasOnlyFrozenRPCs(t *testing.T) {
 
 func TestGeneratedMemoryIndexServiceHasOnlyTypedProjectionRPCs(t *testing.T) {
 	got := methodNames(memoryindexv1.MemoryIndex_ServiceDesc.Methods)
-	want := []string{"SearchQualified", "UpsertQualified", "ApplyProcessingControl", "Search", "Upsert", "Delete", "Reset"}
+	want := []string{"SearchQualified", "UpsertQualified", "ApplyProcessingControl", "RetireTenant", "Search", "Upsert", "Delete", "Reset"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("generated MemoryIndex RPCs = %v, want exactly %v", got, want)
 	}
@@ -147,6 +147,7 @@ func TestMemoryIndexProtocolIsTypedGeneratedProtobufWithoutScores(t *testing.T) 
 		{"SearchQualified", "SearchQualifiedRequest", "SearchQualifiedResponse"},
 		{"UpsertQualified", "UpsertQualifiedRequest", "UpsertQualifiedResponse"},
 		{"ApplyProcessingControl", "ApplyProcessingControlRequest", "ApplyProcessingControlResponse"},
+		{"RetireTenant", "RetireTenantRequest", "RetireTenantResponse"},
 		{"Search", "SearchRequest", "SearchResponse"},
 		{"Upsert", "UpsertRequest", "UpsertResponse"},
 		{"Delete", "DeleteRequest", "DeleteResponse"},
