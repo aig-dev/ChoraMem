@@ -614,8 +614,8 @@ type SelectMemoryRequest struct {
 	// Optional caller-declared eligibility for this selection. When present, Core
 	// re-verifies it against current control state before selecting, and returns
 	// the union of declared and actually retrieved dependencies in
-	// MemoryContext.processing. Absent means the caller is not enrolled in
-	// controlled processing and Core applies its legacy independent check.
+	// MemoryContext.processing. If omitted, Core still derives eligibility from
+	// persisted admissions and the tenant's processing state.
 	Processing    *v1.Snapshot `protobuf:"bytes,6,opt,name=processing,proto3" json:"processing,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

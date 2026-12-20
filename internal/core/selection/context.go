@@ -27,8 +27,23 @@ type SelectRequest struct {
 	// Processing is the caller-declared eligibility for this selection. Core
 	// re-derives the same snapshot from stored admissions and rejects any
 	// disagreement; a declaration can never introduce a source Core cannot
-	// verify. Nil means the caller is not enrolled in controlled processing.
+	// verify. If omitted, Core still uses the stored admissions.
 	Processing *processing.Snapshot
+}
+
+// VerifyDeclaredProcessing only compares a claim. The authority is always the
+// processing snapshot derived from stored situation sources.
+func (req SelectRequest) VerifyDeclaredProcessing(derived *processing.Snapshot) error {
+	if req.Processing == nil {
+		return nil
+	}
+	if req.Processing.RequesterRef != req.Scope.TenantRef {
+		return processing.ErrInvalidSnapshot
+	}
+	if !processing.EqualSnapshots(req.Processing, derived) {
+		return processing.ErrDenied
+	}
+	return nil
 }
 
 type ApplicationScope string

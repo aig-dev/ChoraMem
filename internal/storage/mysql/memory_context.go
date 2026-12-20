@@ -99,6 +99,9 @@ func (store *Store) SelectMemory(ctx context.Context, request selection.SelectRe
 	if err != nil {
 		return selection.MemoryContext{}, err
 	}
+	if err := request.VerifyDeclaredProcessing(processingSnapshot); err != nil {
+		return selection.MemoryContext{}, err
+	}
 	if err := snapshot.Commit(ctx); err != nil {
 		return selection.MemoryContext{}, storageError("commit MemoryContext input", err)
 	}
@@ -847,6 +850,17 @@ func loadMemoryContext(ctx context.Context, tx *transaction, request selection.S
 		return selection.MemoryContext{}, false, fmt.Errorf("%w: %s", selection.ErrRunConflict, request.RunRef)
 	}
 
+	if request.Processing != nil {
+		// The frozen result may include additional retrieved dependencies.
+		// Compare the claim only with its original situation sources.
+		derived, err := situationProcessing(ctx, tx, request.Scope, request.SituationSourceRefs)
+		if err != nil {
+			return selection.MemoryContext{}, false, err
+		}
+		if err := request.VerifyDeclaredProcessing(derived); err != nil {
+			return selection.MemoryContext{}, false, err
+		}
+	}
 	contextValue := selection.MemoryContext{Ref: contextRef, RunRef: request.RunRef, Scope: request.Scope}
 	contextValue.Processing, err = decodeProcessing(processingData)
 	if err != nil {

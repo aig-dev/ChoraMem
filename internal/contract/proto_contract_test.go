@@ -224,6 +224,7 @@ func TestSelectMemoryCarriesExternalConstitutionWithoutMakingItMemory(t *testing
 		"repeated string situation_source_event_refs = 3",
 		"Constitution constitution = 4",
 		"int32 episode_evidence_max_bytes = 5",
+		".processing.v1.Snapshot processing = 6",
 	})
 	if strings.Contains(proto, "PersonaContext") || strings.Contains(proto, "AssemblePersona") {
 		t.Error("public protocol must not retain PersonaContext or AssemblePersona compatibility names")

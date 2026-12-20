@@ -1,5 +1,7 @@
 # ChoraMem Memory Core V1 架构
 
+调用方可在 `SelectMemoryRequest.processing` 声明本次情境允许使用的来源和代次。两种数据库都在首次选择及同一请求重读结果时针对原情境来源核对声明，不能据此新增权限。未传声明时继续从已保存的接纳记录推导。返回结果可能包含检索到的其他依赖，不把这些依赖当作请求时声明的来源。
+
 ## 最小心智模型
 
 ```text
@@ -309,7 +311,7 @@ Select 的顺序是：
 
 `memoryd` 通过 `MEMORYD_DATABASE_DRIVER=postgres|mysql` 只选择一个关系库真源。两个 Adapter 实现完全相同的高层 `CoreStore`，但不共享 SQL 方言层：PostgreSQL 保留 advisory lock、array 与 partial index；MySQL 8 使用 connection-bound `GET_LOCK`、JSON refs 与 generated nullable unique slots。公开协议、Worker 输入、选择规则和 Harness 不知道这些差异。
 
-新安装按顺序执行对应方言的 `001_v1.sql`、幂等 `002_episode_evidence.sql`、`003_source_constitution.sql`、`004_disposition_formation_outcome.sql` 、`005_processing_control.sql` 与 `006_processing_provenance.sql`，逻辑上恰好包含 20 张活动表；006 只为现有来源、Job、结果版本、投影操作与 Context 增加处理元数据；005 新增下面的 `processing_controls` 控制权威；004 只把 Seed Outcome Basis 的合法角色扩展到 formation，003 只增加 SourceEvent 的 Constitution 快照列与首次接纳序号，二者都不新增表；002 只增加 `memory_context_episode_evidence` 派生快照表。`persona_contexts`、`seed_activations`、`context_delivery_receipts` 不属于干净 V1；普通启动也不会破坏性删除旧环境里的历史表或搬运行数据。
+新安装按顺序执行对应方言的 `001_v1.sql`、幂等 `002_episode_evidence.sql`、`003_source_constitution.sql`、`004_disposition_formation_outcome.sql` 、`005_processing_control.sql`、`006_processing_provenance.sql` 与 `007_tenant_retirement.sql`，逻辑上恰好包含 20 张活动表。007 只给现有控制行增加永久停写标记。006 只为现有来源、Job、结果版本、投影操作与 Context 增加处理元数据；005 新增下面的 `processing_controls` 控制权威；004 只把 Seed Outcome Basis 的合法角色扩展到 formation，003 只增加 SourceEvent 的 Constitution 快照列与首次接纳序号，二者都不新增表；002 只增加 `memory_context_episode_evidence` 派生快照表。`persona_contexts`、`seed_activations`、`context_delivery_receipts` 不属于干净 V1；普通启动也不会破坏性删除旧环境里的历史表或搬运行数据。
 
 
 ## 受控处理的接入边界（控制接口已接线，执行链路实施中，2026-12-06）

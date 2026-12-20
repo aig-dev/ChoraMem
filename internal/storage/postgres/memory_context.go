@@ -100,11 +100,7 @@ func (store *Store) SelectMemory(ctx context.Context, request selection.SelectRe
 	if err != nil {
 		return selection.MemoryContext{}, err
 	}
-	// A caller-declared snapshot must agree with what Core derives from stored
-	// admissions. This keeps the declaration a claim rather than an authority:
-	// it can never add a source Core cannot verify, and a controlled caller may
-	// not silently fall back to the legacy path by omitting it.
-	if err := verifyDeclaredProcessing(request.Processing, processingSnapshot, request.Scope.TenantRef); err != nil {
+	if err := request.VerifyDeclaredProcessing(processingSnapshot); err != nil {
 		return selection.MemoryContext{}, err
 	}
 	if err := snapshot.Commit(ctx); err != nil {
@@ -254,25 +250,6 @@ func (store *Store) SelectMemory(ctx context.Context, request selection.SelectRe
 		return selection.MemoryContext{}, storageError("commit MemoryContext assembly", err)
 	}
 	return current.value, nil
-}
-
-// verifyDeclaredProcessing requires a caller-declared snapshot to match the one
-// Core derives from stored admissions. The declaration is a claim, never an
-// authority: it may not add a source Core cannot verify, and an enrolled caller
-// may not omit it to slip into the legacy path.
-func verifyDeclaredProcessing(declared, derived *processing.Snapshot, tenant string) error {
-	if declared == nil {
-		return nil
-	}
-	if declared.RequesterRef != tenant {
-		return processing.ErrInvalidSnapshot
-	}
-	if !processing.EqualSnapshots(declared, derived) {
-		// Mirrors a stale or invented declaration: the caller's view of what may
-		// be processed no longer matches Core's recorded admissions.
-		return processing.ErrDenied
-	}
-	return nil
 }
 
 func validSelectRequest(request selection.SelectRequest) bool {
@@ -870,6 +847,17 @@ func loadMemoryContext(ctx context.Context, tx pgx.Tx, request selection.SelectR
 		return selection.MemoryContext{}, false, fmt.Errorf("%w: %s", selection.ErrRunConflict, request.RunRef)
 	}
 
+	if request.Processing != nil {
+		// The frozen result may include additional retrieved dependencies.
+		// Compare the claim only with its original situation sources.
+		derived, err := situationProcessing(ctx, tx, request.Scope, request.SituationSourceRefs)
+		if err != nil {
+			return selection.MemoryContext{}, false, err
+		}
+		if err := request.VerifyDeclaredProcessing(derived); err != nil {
+			return selection.MemoryContext{}, false, err
+		}
+	}
 	contextValue := selection.MemoryContext{Ref: contextRef, RunRef: request.RunRef, Scope: request.Scope}
 	contextValue.Processing, err = decodeProcessing(processingData)
 	if err != nil {

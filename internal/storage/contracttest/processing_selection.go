@@ -19,6 +19,42 @@ import (
 
 func RunProcessingSelection(t *testing.T, factory ControlledFactory) {
 	t.Helper()
+	t.Run("caller_declaration_matches_persisted_input_even_for_frozen_runs", func(t *testing.T) {
+		qualifier := controlservice.QualifierFunc(func(context.Context, processing.Purpose, processing.Snapshot) error { return nil })
+		store := factory(t, nil, qualifier)
+		t.Cleanup(store.Close)
+		ctx := testContext(t)
+		if err := store.Migrate(ctx); err != nil {
+			t.Fatal(err)
+		}
+		for _, ref := range []string{"owner", "source-owner"} {
+			setQualifiedControl(t, ctx, store, qualifier, ref, 1, true)
+		}
+		query := qualifiedSourceInput("current", 1)
+		if _, err := store.Observe(ctx, query.Ref, query, ledger.EpisodeBinding{}); err != nil {
+			t.Fatal(err)
+		}
+		req := selection.SelectRequest{Scope: query.Scope, RunRef: "proof", SituationSourceRefs: []string{query.Ref}, EpisodeEvidenceMaxBytes: 8192}
+		for _, phase := range []string{"initial", "frozen"} {
+			req.Processing = qualifiedSourceInput("invented", 1).Processing
+			if _, err := store.SelectMemory(ctx, req); !errors.Is(err, processing.ErrDenied) {
+				t.Fatalf("%s source mismatch: %v", phase, err)
+			}
+			req.Processing.RequesterRef = "other"
+			if _, err := store.SelectMemory(ctx, req); !errors.Is(err, processing.ErrInvalidSnapshot) {
+				t.Fatalf("%s foreign requester: %v", phase, err)
+			}
+			req.Processing = query.Processing
+			if _, err := store.SelectMemory(ctx, req); err != nil {
+				t.Fatalf("%s valid declaration: %v", phase, err)
+			}
+		}
+		req.Processing = nil
+		if _, err := store.SelectMemory(ctx, req); err != nil {
+			t.Fatalf("omitted declaration must still use stored processing: %v", err)
+		}
+	})
+
 	t.Run("unavailable_source_is_not_a_grant_or_a_global_veto", func(t *testing.T) {
 		var denied atomic.Bool
 		var unavailable atomic.Bool
